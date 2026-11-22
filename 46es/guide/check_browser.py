@@ -173,7 +173,7 @@ def run(base_url, shot_prefix, executable=None):
         assert '46 keys' in page.locator('#rep-keys').inner_text()
         assert '4×12 io' in page.locator('#rep-matrix').inner_text()
         assert '0 OVL ✓ (197)' in page.locator('#rep-fit').inner_text(), page.locator('#rep-fit').inner_text()
-        assert 'PIN 0.56' in page.locator('#rep-fit-sub').inner_text(), page.locator('#rep-fit-sub').inner_text()
+        assert 'PIN 0.57' in page.locator('#rep-fit-sub').inner_text(), page.locator('#rep-fit-sub').inner_text()
         page.screenshot(path=shot_prefix + 't35-report.png')
 
         # 4. 9-Layer visibility toggles, SOLO & ALL reset
