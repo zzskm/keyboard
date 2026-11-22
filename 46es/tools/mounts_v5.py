@@ -1,18 +1,22 @@
 """The four v5 mounts, built directly from the CADCraft drawing.
 
-model/mounts_cadcraft_phase1.dxf is the plan-view source: outlines and plate
-pads are extruded as drawn (the Rear spine shim was removed on 2026-11-11;
-the spine bears on the Rear frame top, spine_v5.py). Fastener holes, SO
-insert bosses and head recesses follow the document parameters at the
-GH60/SO anchors; the drawing's hole layers are checked against them.
+model/mounts_cadcraft_phase1.dxf is the plan-view source: each mount outline is
+extruded full-height (Z 0-8) as one monolithic body, then only the functional
+step-down pockets (Z 3-8, outside the drawn top plateaus: switch 16.5 mm
+openings, plate downturned flanges, case fastener access, and the Rear spine
+channel) are cut away (2026-11-22 simplification). Fastener holes, integrated
+SO insert seats and head recesses follow the document parameters at the GH60/SO
+anchors; the drawing's hole layers are checked against them.
 
-SO1-SO6 since 2026-11-12: a printed boss (Z 1.5-8) with a heat-set M3 insert
-from the stock (round brass, OD 5 x 4) replaces the brass hex standoff, its
-1 mm hex pocket in the frame and the lower M3 screw. The upper M3 (stock black
-M3x10 button head) runs through the plate, the insert and the frame bore.
-Pin reliefs
-are derived from the switch layout (make_key_dxf) and the KS-3X1 pin
-positions, so a changed outline gets its reliefs recomputed.
+SO1-SO6 since 2026-11-12: heat-set M3 inserts from stock (round brass, OD 5 x 4)
+replace the brass hex standoffs, their 1 mm hex pockets in the frame and the
+lower M3 screws. Since 2026-11-22 the SO1-SO6 seats are integrated flush into
+the full-height mount ends instead of standalone Ø8 cylindrical pillars, while
+still guaranteeing at least the Ø8 keep-solid ring (wall >= BOSS_WALL_MIN)
+around each Ø4.2 x 5 insert hole. The upper M3 (stock black M3x10 button head)
+runs through the plate, the insert and the frame bore. Pin reliefs are derived
+from the switch layout (make_key_dxf) and the KS-3X1 pin positions, so a
+changed outline gets its reliefs recomputed.
 
 Used by tools/build_seam_v5.py (feature emission) and
 inspection/scripts/verify_seam_v5.py (expected section profiles).
@@ -217,10 +221,10 @@ def read_drawing(path=DRAWING):
     pads = {
         'L': sorted([p for p in layer0 if p.bounds[2] < 40], key=lambda p: p.bounds[1]),
         'FRONT': sorted([p for p in layer0 if 120 < p.bounds[0] < 200], key=lambda p: p.bounds[0]),
-        'R': sorted([p for p in layer0 if p.bounds[0] > 240], key=lambda p: -p.bounds[3]),
+        'R': sorted([p for p in layer0 if p.bounds[0] >= 239], key=lambda p: -p.bounds[3]),
         'REAR': sorted(polylines('REAR_PLATE_SEATS'), key=lambda p: (p.bounds[1], p.bounds[0])),
     }
-    for suffix, count in [('L', 3), ('R', 4), ('REAR', 4), ('FRONT', 1)]:
+    for suffix, count in [('L', 1), ('R', 2), ('REAR', 3), ('FRONT', 1)]:
         if len(pads[suffix]) != count or any(not p.is_valid for p in pads[suffix]):
             raise ValueError(f'{suffix} must have {count} valid plate pad profiles')
     # Pads are drawn to the rail edges; keep them clear of the plate's downturned flanges.
@@ -385,15 +389,19 @@ def profiles(drawing=None):
         slots = {name: slot(a, axis, half, CASE_SLOT_W) for name, (a, axis, half, _) in case.items()}
         heads = {name: slot(a, axis, half, CASE_HEAD_W) for name, (a, axis, half, head) in case.items() if head}
         reliefs = pin_reliefs(outline, pads, list(bosses.values()), list(heads.values()), keys)
+        pads_union = unary_union(pads)
         for name, boss in bosses.items():
             wall = inserts[name].boundary.distance(boss.boundary)
             if boss.geom_type != 'Polygon' or wall < BOSS_WALL_MIN - 1e-6:
                 raise ValueError(f'{name} boss: insert hole wall {wall:.3f} < {BOSS_WALL_MIN}')
             if not lands[name].buffer(1e-6).covers(boss):
                 raise ValueError(f'{name} boss leaves its AF {LAND_AF} land')
+            if not pads_union.buffer(0.02).covers(boss):
+                raise ValueError(f'{name} integrated SO seat does not cover its minimum Ø{BOSS_D:g} keep-solid ring')
             hit = [k['index'] for k in keys if boss.intersects(k['body'].buffer(SWITCH_BODY_CLR, join_style='mitre'))]
             if hit:
                 raise ValueError(f'{name} boss meets switch bodies {hit}')
+        step_pockets = parts(clean(outline.difference(pads_union)))
         # Switch bodies above SWITCH_BODY_Z: cut the pads where a 13.98 housing (+0.15) overlaps.
         nut = None
         if suffix == 'FRONT':
@@ -418,7 +426,8 @@ def profiles(drawing=None):
             wall = shape.boundary.distance(outline.boundary)
             if wall < MIN_WALL - 1e-6:
                 raise ValueError(f'{suffix} {name}: wall to the outline is {wall:.3f} < {MIN_WALL}; widen the drawing there')
-        out[suffix] = dict(mount=mount, outline=outline, pads=pads, bores=bores, inserts=inserts, bosses=bosses,
+        out[suffix] = dict(mount=mount, outline=outline, pads=pads, step_pockets=step_pockets,
+                           bores=bores, inserts=inserts, bosses=bosses,
                            lands=lands, slots=slots, heads=heads, reliefs=reliefs, clearances=clearances, nut=nut)
         # No knife-edge of material next to anything the generator cuts, in any Z band.
         cuts = [*bores.values(), *inserts.values(), *slots.values(), *heads.values(), *reliefs.values(),
@@ -445,8 +454,8 @@ def layers(profile):
     frame_nut = frame.difference(nut)                       # the nut clearance starts at PAD_ROOT_Z
     frame_cut = frame_nut.difference(pockets)
     frame_relieved = frame_cut.difference(reliefs)
-    # above the frame: plate pads and SO insert bosses; the insert holes run from the frame top to the plate
-    pads_cut = pads.union(bosses).difference(through).difference(pockets).difference(nut).difference(inserts)
+    # above the frame: full-height monolithic top plateaus (with SO1-SO6 integrated flush); insert holes run Z 3-8
+    pads_cut = pads.difference(through).difference(pockets).difference(nut).difference(inserts)
     return [(z0, z1, clean(shape)) for z0, z1, shape in (
         (0.0, PAD_ROOT_Z, frame),
         (PAD_ROOT_Z, SO_POCKET_Z, frame_nut),
@@ -497,14 +506,14 @@ def emit(feature, sketch, profile_set):
 
     for suffix, p in profile_set.items():
         mount = p['mount']
-        sk = sketch(f'SK_MOUNT_{suffix}_FRAME', xy, ring(p['outline']))
-        extrude(f'MOUNT_{suffix}_FRAME', sk, 'TBD_frame_T', 'new_body', mount, new=True)
-        for i, pad in enumerate(p['pads'], 1):
-            sk = sketch(f'SK_MOUNT_{suffix}_PAD_{i}', plane(PAD_ROOT_Z), ring(pad))
-            extrude(f'MOUNT_{suffix}_PAD_{i}', sk, f'plate_top_Z - TBD_plate_T - {PAD_ROOT_Z}', 'join', mount)
-        for name, boss in p['bosses'].items():
-            sk = sketch(f'SK_MOUNT_{suffix}_{name}_BOSS', plane(PAD_ROOT_Z), ring(boss))
-            extrude(f'MOUNT_{suffix}_{name}_BOSS', sk, f'plate_top_Z - TBD_plate_T - {PAD_ROOT_Z}', 'join', mount)
+        sk = sketch(f'SK_MOUNT_{suffix}_BODY', xy, ring(p['outline']))
+        extrude(f'MOUNT_{suffix}_BODY', sk, 'plate_top_Z - TBD_plate_T', 'new_body', mount, new=True)
+        for i, pocket in enumerate(p['step_pockets'], 1):
+            # Extend exterior open edges +0.5 mm past the outline so SolidCraft never faces coplanar side tangency,
+            # while keeping every interior wall facing the Z 8 plateau exact.
+            cut_poly = clean(pocket.union(pocket.buffer(0.5, join_style='mitre').difference(p['outline'])))
+            sk = sketch(f'SK_MOUNT_{suffix}_POCKET_{i}', plane('TBD_frame_T'), ring(cut_poly))
+            extrude(f'MOUNT_{suffix}_POCKET_{i}', sk, 'plate_top_Z - TBD_plate_T - TBD_frame_T + 0.1', 'cut', mount)
         for (i, key), hit in p['clearances'].items():
             sk = sketch(f'SK_MOUNT_{suffix}_PAD_{i}_SWITCH_{key}', plane('TBD_frame_T + TBD_standoff_H - 3 - 0.05'),
                         ring(hit))
@@ -512,7 +521,7 @@ def emit(feature, sketch, profile_set):
                     'plate_top_Z - TBD_plate_T - (TBD_frame_T + TBD_standoff_H - 3) + 0.1', 'cut', mount)
         if p['nut'] is not None:
             cylinder(f'MOUNT_{suffix}_SEAM_NUT_CLEARANCE', ('seam_M2_X', 'seam_M2_Y'), str(PAD_ROOT_Z),
-                     f'plate_top_Z - TBD_plate_T - {PAD_ROOT_Z}', str(SEAM_NUT_CLEARANCE[1]), mount)
+                     f'plate_top_Z - TBD_plate_T - {PAD_ROOT_Z} + 0.1', str(SEAM_NUT_CLEARANCE[1]), mount)
         for name in p['bores']:
             _, _, expr = SO_ANCHORS[name]
             cylinder(f'MOUNT_{suffix}_{name}_BORE', expr, -1.0, 'plate_top_Z - TBD_plate_T + 2',

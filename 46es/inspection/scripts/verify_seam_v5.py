@@ -392,38 +392,39 @@ def verify_mounts(bodies):
     return out
 
 
+MOUNT_TARGET_PLATES = {
+    'L': ('PLATE_L_SPLIT_V1',),
+    'R': ('PLATE_R_SPLIT_V1',),
+    'REAR': ('PLATE_L_SPLIT_V1', 'PLATE_R_SPLIT_V1'),
+    'FRONT': ('PLATE_L_SPLIT_V1', 'PLATE_R_SPLIT_V1'),
+}
+
+
 def support_contact_plan(params):
     """Build bearing probes so contacts and assembly clearances share one CLI model load."""
     z = params['plate_top_Z'] - params['TBD_plate_T']
+    frame_t = params['TBD_frame_T']
     mounts = sorted(PLATE_SUPPORT_MOUNTS)
     plates = sorted({'PLATE_L_SPLIT_V1', 'PLATE_R_SPLIT_V1'})
     commands = [dict(command='inspect.clearance', params=dict(
         bodies=mounts, against=plates, clearance=0.01, min_volume=0.000001))]
     probes, faces = {}, {}
-    support_number = 0
     for suffix, profile in mount_profiles().items():
         mount = profile['mount']
-        top = layers(profile)[-1][2]                      # pad tops: pads minus fasteners, nut and switch bodies
-        for index, pad in enumerate(profile['pads'], 1):
-            support_number += 1
-            plate = pad_target_plate(suffix, pad)
-            feature_name = f'MOUNT_{suffix}_PAD_{index}'
-            probe_name = f'SEAT_PROBE_{support_number}'
+        top = layers(profile)[-1][2]                      # monolithic top plateaus minus fasteners, nut and switch bodies
+        probe_name = f'SEAT_PROBE_{suffix}'
+        # Keep Z 2.5..3.0 base intact so multi-plateau mounts (R, REAR) stay one connected probe body;
+        # only the Z 8.0..8.05 top plateaus intersect the plates (plate flanges stop at Z 5.0).
+        commands.append(dict(command='solid.extrude', params=dict(
+            name=probe_name, body_name=probe_name,
+            sketch=f'SK_MOUNT_{suffix}_BODY', profiles='all',
+            start_offset=2.5, distance=z - 2.5 + 0.05, operation='new')))
+        for index in range(1, len(profile['step_pockets']) + 1):
             commands.append(dict(command='solid.extrude', params=dict(
-                name=probe_name, body_name=probe_name,
-                sketch=f'SK_{feature_name}', profiles='all',
-                start_offset=z - SEAT_ROOT_Z - 0.05, distance=0.1, operation='new')))
-            probes[probe_name] = (mount, plate, pad.intersection(top).area, feature_name)
-        # SO insert bosses (2026-11-12) carry the plate like the standoffs did: their annular tops are seats too
-        for name, boss in profile['bosses'].items():
-            support_number += 1
-            feature_name = f'MOUNT_{suffix}_{name}_BOSS'
-            probe_name = f'SEAT_PROBE_{support_number}'
-            commands.append(dict(command='solid.extrude', params=dict(
-                name=probe_name, body_name=probe_name,
-                sketch=f'SK_{feature_name}', profiles='all',
-                start_offset=z - SEAT_ROOT_Z - 0.05, distance=0.1, operation='new')))
-            probes[probe_name] = (mount, SO_PLATES[name], boss.intersection(top).area, feature_name)
+                name=f'{probe_name}_CUT_{index}', targets=[probe_name],
+                sketch=f'SK_MOUNT_{suffix}_POCKET_{index}', profiles='all',
+                start_offset=0.0, distance=z - frame_t + 0.1, operation='cut')))
+        probes[probe_name] = (mount, MOUNT_TARGET_PLATES[suffix], top.area, f'MOUNT_{suffix}_BODY')
         faces[mount] = sorted(part.area for part in mount_parts(top))
     commands.append(dict(command='inspect.clearance', params=dict(
         bodies=list(probes), against=plates, clearance=0.01, min_volume=0.000001)))
@@ -431,29 +432,33 @@ def support_contact_plan(params):
 
 
 def support_contacts(params, shapes, plan, results):
-    """Confirm the CADCraft bearing faces, without solid overlap."""
+    """Confirm the monolithic top bearing faces against both plate halves, without solid overlap."""
     probes, mounts, plates, z = plan['probes'], plan['mounts'], plan['plates'], plan['z']
     contact, bearing = results[0], results[-1]
     assert not contact['overlaps'] and not contact['unchecked'], contact
     assert not bearing['unchecked'], bearing
     contacts = {frozenset((p['a'], p['b'])) for p in contact['near'] if p['distance_mm'] < 1e-6}
     volumes = {frozenset((p['a'], p['b'])): p['volume_mm3'] for p in bearing['overlaps']}
-    # Identical curved side faces make the probe/mount Boolean ambiguous.
+    # Identical side faces make a probe/mount Boolean ambiguous.
     # Read the upward bearing faces directly, and use the probes on the plate side.
     for mount in mounts:
-        expected = plan['faces'][mount]          # one face per connected seat region (a pad and a boss may join)
+        expected = plan['faces'][mount]          # one face per connected monolithic top plateau
         faces = sorted(area for solid in shapes[mount] for height, area in horizontal_faces(solid)
                        if abs(height - z) < 5e-4 and area > 1e-6)
         assert len(faces) == len(expected), (mount, faces, expected)
         assert all(abs(a - b) < 0.01 for a, b in zip(faces, expected)), (mount, faces, expected)
     seats = []
-    for probe, (mount, plate, area, feature_name) in probes.items():
-        assert frozenset((mount, plate)) in contacts, (mount, plate, contact)
-        volume = volumes[frozenset((probe, plate))]
-        contact_area = volume / 0.05
-        assert contact_area >= area * 0.5, (probe, plate, area, contact_area)
-        seats.append(dict(mount=mount, target=plate, feature=feature_name, top_Z=z,
-                          profile_area_mm2=round(area, 3), contact_area_mm2=round(contact_area, 3)))
+    for probe, (mount, target_plates, area, feature_name) in probes.items():
+        total_contact = 0.0
+        for plate in target_plates:
+            assert frozenset((mount, plate)) in contacts, (mount, plate, contact)
+            volume = volumes[frozenset((probe, plate))]
+            contact_area = volume / 0.05
+            assert contact_area > 1.0, (probe, plate, contact_area)
+            total_contact += contact_area
+            seats.append(dict(mount=mount, target=plate, feature=feature_name, top_Z=z,
+                              profile_area_mm2=round(area, 3), contact_area_mm2=round(contact_area, 3)))
+        assert total_contact >= area * 0.85, (probe, target_plates, area, total_contact)
     return seats
 
 
