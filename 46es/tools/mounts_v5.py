@@ -42,6 +42,13 @@ PLATE_SUPPORT_MOUNTS = {
     FRONT_MOUNT: 'PLATE_R_SPLIT_V1',
 }
 
+
+def pad_target_plate(suffix, pad):
+    """Plate body a pad supports: REAR pads span both halves across split_center_X (SO3)."""
+    if suffix == 'REAR':
+        return 'PLATE_L_SPLIT_V1' if pad.centroid.x < SO_ANCHORS['SO3'][1][0] else 'PLATE_R_SPLIT_V1'
+    return PLATE_SUPPORT_MOUNTS[MOUNTS[suffix]]
+
 # Document values the drawing is checked against (parameters_seam_v5.csv).
 FRAME_T = 3.0
 PAD_TOP_Z = 8.0                    # plate_top_Z - TBD_plate_T
@@ -211,9 +218,9 @@ def read_drawing(path=DRAWING):
         'L': sorted([p for p in layer0 if p.bounds[2] < 40], key=lambda p: p.bounds[1]),
         'FRONT': sorted([p for p in layer0 if 120 < p.bounds[0] < 200], key=lambda p: p.bounds[0]),
         'R': sorted([p for p in layer0 if p.bounds[0] > 240], key=lambda p: -p.bounds[3]),
-        'REAR': [single('REAR_PLATE_SEATS')],
+        'REAR': sorted(polylines('REAR_PLATE_SEATS'), key=lambda p: (p.bounds[1], p.bounds[0])),
     }
-    for suffix, count in [('L', 2), ('R', 2), ('REAR', 1), ('FRONT', 1)]:
+    for suffix, count in [('L', 3), ('R', 4), ('REAR', 4), ('FRONT', 1)]:
         if len(pads[suffix]) != count or any(not p.is_valid for p in pads[suffix]):
             raise ValueError(f'{suffix} must have {count} valid plate pad profiles')
     # Pads are drawn to the rail edges; keep them clear of the plate's downturned flanges.

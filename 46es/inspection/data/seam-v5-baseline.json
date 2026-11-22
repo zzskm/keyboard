@@ -82,29 +82,29 @@
    ]
   },
   "MOUNT_H02_SO3_MIN_V2": {
-   "shape_sha256": "6c33949cc4e18936d502538784a45f44390db0a38031b38868bdbcfb603dfb86",
-   "volume_mm3": 1759.331,
+   "shape_sha256": "7c0ee7465e0a49e38ae11f0445bed53b709ac026b9b15039a6ff2061eee63177",
+   "volume_mm3": 2449.646,
    "bbox": [
     [
-     123.0452,
-     42.8778,
-     -0.0
+     123.045,
+     42.878,
+     0.0
     ],
     [
-     136.0358,
+     138.8,
      92.634,
      8.0
     ]
    ]
   },
   "MOUNT_H03_SO6_MIN_V2": {
-   "shape_sha256": "c8beb3a461fc50b2e587116ecbc27d477a4dc248fedbccc50abff05d3176309e",
-   "volume_mm3": 2931.862,
+   "shape_sha256": "a51d8176f77932c5f1b2c553ae57d775e77b6bf34938a30bb9be352ca03b5d7a",
+   "volume_mm3": 2899.023,
    "bbox": [
     [
      125.881,
      2.52,
-     -0.0
+     0.0
     ],
     [
      194.499,
@@ -114,13 +114,13 @@
    ]
   },
   "MOUNT_L_PAIR_V3": {
-   "shape_sha256": "dd43cb58f50fed491572fd7e5ffb7ffd29d664929646b5ed851513dfdca931ff",
-   "volume_mm3": 4313.317,
+   "shape_sha256": "945ae8242fe8fd5210f442bae13e918546e961cd3dfe15e4acf5768b0e2011cf",
+   "volume_mm3": 5328.224,
    "bbox": [
     [
      -0.393,
      2.32,
-     -0.0
+     0.0
     ],
     [
      29.8993,
@@ -130,13 +130,13 @@
    ]
   },
   "MOUNT_R_PAIR_V3": {
-   "shape_sha256": "3b529ef43a39bd765f7168dca417f86596a9cee7926445676f15c4617370df97",
-   "volume_mm3": 4338.423,
+   "shape_sha256": "9d04bc29ff1a2f8e54a68765c8dc9f5b402ad36e8fa33138421a84473cf37e05",
+   "volume_mm3": 5829.518,
    "bbox": [
     [
-     244.046,
-     1.6001,
-     0.0
+     240.0,
+     2.32,
+     -0.0
     ],
     [
      285.05,

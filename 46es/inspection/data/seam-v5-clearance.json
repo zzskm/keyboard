@@ -69,6 +69,7 @@
    "PLATE_L_SPLIT_V1 | REF_M2_SEAM_FRONT",
    "PLATE_R_SPLIT_V1 | COVER_R_DRAFT_TBD",
    "PLATE_R_SPLIT_V1 | COVER_T_DRAFT_TBD",
+   "PLATE_R_SPLIT_V1 | MOUNT_H02_SO3_MIN_V2",
    "PLATE_R_SPLIT_V1 | MOUNT_H03_SO6_MIN_V2",
    "PLATE_R_SPLIT_V1 | MOUNT_R_PAIR_V3",
    "PLATE_R_SPLIT_V1 | REAR_REST_3_V5",
@@ -103,9 +104,9 @@
    2.5
   ],
   "bore_radii_mm": [
-   1.699999999999985,
-   1.6999999999999869,
-   1.6999999999999864
+   1.6999999999999598,
+   1.6999999999999615,
+   1.699999999999963
   ],
   "bore_radial_clearances_mm": [
    0.2,
@@ -117,10 +118,10 @@
    4.5
   ],
   "insert_hole_radii_mm": [
-   2.1000000000000054,
-   2.1000000000000063
+   2.1000000000000085,
+   2.1000000000000076
   ],
-  "boss_wall_min_mm": 1.8998,
+  "boss_wall_min_mm": 2.745,
   "check": "SolidCraft XY sections of the left mount at SO2 + the reference M3 cylinder"
  }
 }

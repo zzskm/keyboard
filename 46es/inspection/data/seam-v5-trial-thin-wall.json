@@ -150,118 +150,173 @@
   },
   {
    "file": "46es_v5_mount_L",
-   "stl_sha256": "9b697767c82fe6943de3de5d6713d1d0b75f356a864d476216303e7c8a5c126f",
-   "facets": 6460,
-   "samples": 240113,
-   "min_mm": 1.494,
+   "stl_sha256": "02ee63562fda0655445e0e40ed4f08dac112844f2d01adbf016fb351bf417a3b",
+   "facets": 6652,
+   "samples": 261888,
+   "min_mm": null,
    "wall_min_mm": null,
    "below_limit": [],
-   "below_warn_count": 1
+   "below_warn_count": 0
   },
   {
    "file": "46es_v5_mount_R",
-   "stl_sha256": "79a58f4baf164b75931bc50c795be6d9e6e5c2333f36b082d296a4358300bcd9",
-   "facets": 6968,
-   "samples": 235456,
-   "min_mm": 0.441,
-   "wall_min_mm": null,
+   "stl_sha256": "b0d023d63e8cb4c90a39466aad38068a2f79b282910e57fcd3b0257bcdaf513a",
+   "facets": 6930,
+   "samples": 203318,
+   "min_mm": 0.11,
+   "wall_min_mm": 1.438,
    "below_limit": [
     {
-     "min_mm": 0.441,
-     "points": 28,
-     "wall_min_mm": null,
+     "min_mm": 0.11,
+     "points": 313,
+     "wall_min_mm": 1.438,
      "wall_points_below_limit": 0,
      "at_print": [
-      31.349,
-      25.634,
-      5.967
+      22.916,
+      69.724,
+      3.303
      ],
      "to_print": [
-      31.311,
-      26.074,
-      5.967
+      22.815,
+      69.68,
+      3.303
      ],
      "dir_print": [
-      -0.087,
-      0.996,
-      -0.0
-     ],
-     "box_print": [
-      [
-       31.28,
-       25.63,
-       5.06
-      ],
-      [
-       31.43,
-       25.78,
-       7.95
-      ]
-     ],
-     "at_assembly": [
-      275.395,
-      27.234,
-      5.967
-     ],
-     "to_assembly": [
-      275.357,
-      27.674,
-      5.967
-     ],
-     "box_assembly": [
-      [
-       275.33,
-       27.23,
-       5.06
-      ],
-      [
-       275.48,
-       27.38,
-       7.95
-      ]
-     ]
-    },
-    {
-     "min_mm": 0.931,
-     "points": 5,
-     "wall_min_mm": null,
-     "wall_points_below_limit": 0,
-     "at_print": [
-      20.884,
-      64.747,
-      2.88
-     ],
-     "to_print": [
-      20.884,
-      65.678,
-      2.88
-     ],
-     "dir_print": [
-      0.0,
-      1.0,
+      -0.918,
+      -0.396,
       0.0
      ],
      "box_print": [
       [
-       20.88,
-       64.75,
+       20.52,
+       69.68,
+       3.08
+      ],
+      [
+       22.92,
+       71.12,
+       7.92
+      ]
+     ],
+     "at_assembly": [
+      262.916,
+      72.044,
+      3.303
+     ],
+     "to_assembly": [
+      262.815,
+      72.0,
+      3.303
+     ],
+     "box_assembly": [
+      [
+       260.52,
+       72.0,
+       3.08
+      ],
+      [
+       262.92,
+       73.44,
+       7.92
+      ]
+     ]
+    },
+    {
+     "min_mm": 0.784,
+     "points": 23,
+     "wall_min_mm": null,
+     "wall_points_below_limit": 0,
+     "at_print": [
+      9.5,
+      81.927,
+      3.303
+     ],
+     "to_print": [
+      10.284,
+      81.927,
+      3.303
+     ],
+     "dir_print": [
+      1.0,
+      -0.0,
+      -0.0
+     ],
+     "box_print": [
+      [
+       9.5,
+       80.27,
+       3.15
+      ],
+      [
+       9.5,
+       81.93,
+       7.85
+      ]
+     ],
+     "at_assembly": [
+      249.5,
+      84.247,
+      3.303
+     ],
+     "to_assembly": [
+      250.284,
+      84.247,
+      3.303
+     ],
+     "box_assembly": [
+      [
+       249.5,
+       82.59,
+       3.15
+      ],
+      [
+       249.5,
+       84.25,
+       7.85
+      ]
+     ]
+    },
+    {
+     "min_mm": 0.93,
+     "points": 5,
+     "wall_min_mm": null,
+     "wall_points_below_limit": 0,
+     "at_print": [
+      24.93,
+      64.027,
+      2.16
+     ],
+     "to_print": [
+      24.93,
+      64.958,
+      2.16
+     ],
+     "dir_print": [
+      0.0,
+      1.0,
+      -0.0
+     ],
+     "box_print": [
+      [
+       24.93,
+       64.03,
        2.16
       ],
       [
-       20.88,
-       64.75,
+       24.93,
+       64.03,
        2.88
       ]
      ],
      "at_assembly": [
       264.93,
       66.347,
-      2.88
+      2.16
      ],
      "to_assembly": [
       264.93,
       67.278,
-      2.88
+      2.16
      ],
      "box_assembly": [
       [
@@ -277,51 +332,272 @@
      ]
     }
    ],
-   "below_warn_count": 1
-  },
-  {
-   "file": "46es_v5_mount_H02_SO3",
-   "stl_sha256": "8a93bd6703783ce7c8048c879a3262b2894410c89edabfa95047f05e1ef2e5fd",
-   "facets": 6556,
-   "samples": 296133,
-   "min_mm": 1.22,
-   "wall_min_mm": 1.304,
-   "below_limit": [],
    "below_warn_count": 2
   },
   {
-   "file": "46es_v5_mount_H03_SO6",
-   "stl_sha256": "3940d84242898562ea668b1ae8709275348244dfa9cb57db060c060b9b9d6c42",
-   "facets": 7250,
-   "samples": 145140,
-   "min_mm": 0.408,
-   "wall_min_mm": 1.12,
+   "file": "46es_v5_mount_H02_SO3",
+   "stl_sha256": "976a7c7a7614744cb22439c692ecaa11786af69d4744bae7eab64426ca75eedb",
+   "facets": 6318,
+   "samples": 130443,
+   "min_mm": 0.099,
+   "wall_min_mm": 1.304,
    "below_limit": [
     {
-     "min_mm": 0.408,
-     "points": 1213,
-     "wall_min_mm": 1.33,
+     "min_mm": 0.099,
+     "points": 60,
+     "wall_min_mm": null,
      "wall_points_below_limit": 0,
      "at_print": [
-      68.023,
-      3.34,
-      3.758
+      1.076,
+      16.304,
+      7.697
      ],
      "to_print": [
-      68.023,
-      2.932,
-      3.758
+      1.057,
+      16.208,
+      7.697
+     ],
+     "dir_print": [
+      -0.191,
+      -0.982,
+      -0.0
+     ],
+     "box_print": [
+      [
+       1.08,
+       16.27,
+       3.15
+      ],
+      [
+       1.24,
+       16.3,
+       7.85
+      ]
+     ],
+     "at_assembly": [
+      124.121,
+      59.182,
+      7.697
+     ],
+     "to_assembly": [
+      124.102,
+      59.086,
+      7.697
+     ],
+     "box_assembly": [
+      [
+       124.12,
+       59.15,
+       3.15
+      ],
+      [
+       124.28,
+       59.18,
+       7.85
+      ]
+     ]
+    },
+    {
+     "min_mm": 0.222,
+     "points": 46,
+     "wall_min_mm": null,
+     "wall_points_below_limit": 0,
+     "at_print": [
+      15.563,
+      16.492,
+      7.848
+     ],
+     "to_print": [
+      15.605,
+      16.274,
+      7.848
+     ],
+     "dir_print": [
+      0.191,
+      -0.982,
+      -0.0
+     ],
+     "box_print": [
+      [
+       15.39,
+       16.26,
+       3.15
+      ],
+      [
+       15.6,
+       16.49,
+       7.85
+      ]
+     ],
+     "at_assembly": [
+      138.608,
+      59.37,
+      7.848
+     ],
+     "to_assembly": [
+      138.65,
+      59.152,
+      7.848
+     ],
+     "box_assembly": [
+      [
+       138.44,
+       59.14,
+       3.15
+      ],
+      [
+       138.64,
+       59.37,
+       7.85
+      ]
+     ]
+    },
+    {
+     "min_mm": 0.361,
+     "points": 38,
+     "wall_min_mm": null,
+     "wall_points_below_limit": 0,
+     "at_print": [
+      2.878,
+      23.122,
+      7.444
+     ],
+     "to_print": [
+      2.878,
+      23.483,
+      7.444
      ],
      "dir_print": [
       -0.0,
-      -1.0,
+      1.0,
+      -0.0
+     ],
+     "box_print": [
+      [
+       2.83,
+       23.12,
+       3.13
+      ],
+      [
+       3.09,
+       23.33,
+       7.87
+      ]
+     ],
+     "at_assembly": [
+      125.923,
+      66.0,
+      7.444
+     ],
+     "to_assembly": [
+      125.923,
+      66.361,
+      7.444
+     ],
+     "box_assembly": [
+      [
+       125.87,
+       66.0,
+       3.13
+      ],
+      [
+       126.13,
+       66.21,
+       7.87
+      ]
+     ]
+    },
+    {
+     "min_mm": 0.361,
+     "points": 38,
+     "wall_min_mm": null,
+     "wall_points_below_limit": 0,
+     "at_print": [
+      12.795,
+      23.122,
+      7.722
+     ],
+     "to_print": [
+      12.795,
+      23.483,
+      7.722
+     ],
+     "dir_print": [
+      -0.0,
+      1.0,
       0.0
      ],
      "box_print": [
       [
+       12.58,
+       23.12,
+       3.13
+      ],
+      [
+       12.85,
+       23.33,
+       7.87
+      ]
+     ],
+     "at_assembly": [
+      135.84,
+      66.0,
+      7.722
+     ],
+     "to_assembly": [
+      135.84,
+      66.361,
+      7.722
+     ],
+     "box_assembly": [
+      [
+       135.62,
+       66.0,
+       3.13
+      ],
+      [
+       135.89,
+       66.21,
+       7.87
+      ]
+     ]
+    }
+   ],
+   "below_warn_count": 1
+  },
+  {
+   "file": "46es_v5_mount_H03_SO6",
+   "stl_sha256": "07fd5093f928780a543421e38e85722ace1a03112ab93ce1b2b72493e0c8db2b",
+   "facets": 7210,
+   "samples": 144324,
+   "min_mm": 0.405,
+   "wall_min_mm": 1.118,
+   "below_limit": [
+    {
+     "min_mm": 0.405,
+     "points": 702,
+     "wall_min_mm": 1.331,
+     "wall_points_below_limit": 0,
+     "at_print": [
+      68.023,
+      3.34,
+      7.848
+     ],
+     "to_print": [
+      68.023,
+      2.935,
+      7.848
+     ],
+     "dir_print": [
+      -0.0,
+      -1.0,
+      -0.0
+     ],
+     "box_print": [
+      [
        66.11,
-       1.92,
-       3.04
+       1.99,
+       3.12
       ],
       [
        68.02,
@@ -332,18 +608,18 @@
      "at_assembly": [
       193.904,
       5.86,
-      3.758
+      7.848
      ],
      "to_assembly": [
       193.904,
-      5.452,
-      3.758
+      5.455,
+      7.848
      ],
      "box_assembly": [
       [
        191.99,
-       4.44,
-       3.04
+       4.51,
+       3.12
       ],
       [
        193.9,

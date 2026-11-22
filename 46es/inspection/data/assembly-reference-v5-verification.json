@@ -35,15 +35,15 @@
   "ok": true,
   "inputs": {
     "inspection/scripts/verify_assembly_reference_v5.py": "ast:d3a2b656cc5fafda10b3da1cac596502469705f53f4dc971ddd6039380049460",
-    "model/46es_assembly_review_v5.sc": "171e3fc7d5dbdedc84de713a81cc9a6eb8ece49029397d541e2947ec6b688304",
-    "model/assembly_reference_v5.json": "e92bd9613004caf5c83a563970ef3380d32cdc2035afad1f2dfa84933796eec3",
-    "model/46es_mount_seam_v5.sc": "67cedcbca317f5805d83ff729199a531524b9b3cec675d141720cc697bd59007",
-    "inspection/data/seam-v5-trial-print-set.json": "67525049088008523265f3a8feb94af02b593af211d4917fb0e5c75e7ebbc3a1"
+    "model/46es_assembly_review_v5.sc": "5a27f52b9222ff3842be9be39fdc3969ac32250c9e6a8a19b2185c85a0ae7141",
+    "model/assembly_reference_v5.json": "c37974b4cbe3d526fd5058121c24956812b71d10a033b660f945568c848ba45d",
+    "model/46es_mount_seam_v5.sc": "01689e7bc72a63b8ca537f255da06779f5965ea603ae6d4ccbb4e960bcd0fefa",
+    "inspection/data/seam-v5-trial-print-set.json": "42fb07668dda7cf3142cb4da5b6caf6b1957ab4ffb44cecba1da762113d6090f"
   },
   "mount_review_fit": {
     "overlaps": 0,
     "unchecked": 0,
-    "pairs_checked": 42,
+    "pairs_checked": 44,
     "rear_boss_within_1mm": [
       [
         0.0,
@@ -94,7 +94,7 @@
     "search_radius_mm": 1.0,
     "mounts": {
       "MOUNT_H02_SO3_MIN_V2": {
-        "pairs_checked": 1,
+        "pairs_checked": 3,
         "min_distance_mm": 0.9558,
         "closest_reference": "REF_MX_GUIDE (9)"
       },
@@ -109,14 +109,14 @@
         "closest_reference": "REF_MX_GUIDE (32)"
       },
       "MOUNT_R_PAIR_V3": {
-        "pairs_checked": 32,
-        "min_distance_mm": 0.5582,
+        "pairs_checked": 35,
+        "min_distance_mm": 0.566,
         "closest_reference": "REF_MX_CONTACT (66)"
       }
     }
   },
-  "model_sha": "171e3fc7d5dbdedc84de713a81cc9a6eb8ece49029397d541e2947ec6b688304",
-  "source_sha": "67cedcbca317f5805d83ff729199a531524b9b3cec675d141720cc697bd59007",
+  "model_sha": "5a27f52b9222ff3842be9be39fdc3969ac32250c9e6a8a19b2185c85a0ae7141",
+  "source_sha": "01689e7bc72a63b8ca537f255da06779f5965ea603ae6d4ccbb4e960bcd0fefa",
   "rim_Z": 14.000000000000007,
   "cover_top_Z": 18.999999999999996,
   "cover_above_rim_mm": 5.0,

@@ -12,7 +12,7 @@ commit message (AGENTS.md §5).
 import argparse, csv, json, math, subprocess, sys
 from pathlib import Path
 
-from shapely.geometry import LineString, Point
+from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
 from cad_model import ROOT, live_shapes, document, shape_digest
 from check_stl import check
@@ -20,14 +20,14 @@ from check_stl import check
 sys.path.insert(0, str(ROOT / 'tools'))
 from make_key_dxf import load_keys, rect  # noqa: E402
 from build_seam_v5 import (COVERS, PLATE_SUPPORT_MOUNTS, SEAT_ROOT_Z, REAR_RESTS, REAR_REST_BODY,  # noqa: E402
-                           trial_bodies,
+                           trial_bodies, switch_openings,
                            horizontal_faces, top_levels, cover_windows)
 import coupon_v5  # noqa: E402
 import ctrl_v5  # noqa: E402
 import cover_pattern_v5  # noqa: E402
 from common import CLI, sha, fingerprints, write_json  # noqa: E402
 from cad_eval_cache import evaluation  # noqa: E402
-from mounts_v5 import SO_ANCHORS, SO_PLATES, LAND_AF, MIN_WALL, INSERT_HOLE_D, BOSS_WALL_MIN, parts as mount_parts, profiles as mount_profiles, expected_sections, expected_volume, layers  # noqa: E402
+from mounts_v5 import SO_ANCHORS, SO_PLATES, LAND_AF, MIN_WALL, INSERT_HOLE_D, BOSS_WALL_MIN, pad_target_plate, parts as mount_parts, profiles as mount_profiles, expected_sections, expected_volume, layers  # noqa: E402
 from mesh_section import read_stl, align, compare, section  # noqa: E402
 from parts_v5 import ORDERS, WALL_SCAN, by_file, mount_part  # noqa: E402
 
@@ -220,14 +220,15 @@ def verify_mount_screw_interface(section_sketches):
     def circle_at(section):
         circles = [curve for curve in section['curves'] if curve['type'] == 'circle'
                    and math.dist(curve['center_at'], center) < 1e-3]
-        assert len(circles) == 1, circles
-        return circles[0]['radius']
+        assert circles, circles
+        return min(circles, key=lambda c: c['radius'])['radius']
 
-    def others(section):
+    def others(section, hole_r):
         """Distance from the axis to the nearest section curve that is not the hole circle around it."""
         best = math.inf
         for curve in section['curves']:
-            if curve['type'] == 'circle' and math.dist(curve['center_at'], center) < 1e-3:
+            if (curve['type'] == 'circle' and math.dist(curve['center_at'], center) < 1e-3
+                    and abs(curve['radius'] - hole_r) < 1e-2):
                 continue
             if curve['type'] == 'line':
                 best = min(best, point_segment_distance(center, curve['start_at'], curve['end_at']))
@@ -240,7 +241,7 @@ def verify_mount_screw_interface(section_sketches):
     assert all(abs(r - 1.7) < 0.002 for r in bore_radii), bore_radii
     insert_radii = [circle_at(section) for section in section_sketches[3:]]
     assert all(abs(r - INSERT_HOLE_D / 2) < 0.002 for r in insert_radii), insert_radii
-    boss_walls = [others(section) - r for section, r in zip(section_sketches[3:], insert_radii)]
+    boss_walls = [others(section, r) - r for section, r in zip(section_sketches[3:], insert_radii)]
     assert min(boss_walls) >= BOSS_WALL_MIN - 1e-3, boss_walls
     return dict(pair=['REF_SO2_M3_UPPER', 'MOUNT_L_PAIR_V3'], center_mm=list(center), shaft_radius_mm=shaft_radius,
                 shaft_z_mm=[-0.5, 9.5], head_bottom_z_mm=9.5,
@@ -351,9 +352,14 @@ def verify_mounts(bodies):
     """Each printed mount equals the drawing: sections of the order-1 STL at four heights, the AF 8.5 keep-clear
     land around every SO bore at the frame top, the SO insert boss around its heat-set hole (2026-11-12; a hex
     pocket before), and the evaluated volume against the layered profile."""
+    sw_open_union = unary_union([Polygon(pts) for pts in switch_openings()])
     out = {}
     for suffix, profile in mount_profiles().items():
         mount = profile['mount']
+        top_band = layers(profile)[-1][2]
+        for idx, pad in enumerate(profile['pads'], 1):
+            overhang = pad.intersection(top_band).intersection(sw_open_union).area
+            assert overhang < 1e-4, (mount, f'pad {idx} overhangs 16.5 mm switch openings by {overhang:.4f} mm2')
         part = mount_part(mount)
         stl = part.folder / (part.file + '.stl')
         tris = align(read_stl(stl), profile['outline'].bounds)
@@ -390,17 +396,17 @@ def support_contact_plan(params):
     """Build bearing probes so contacts and assembly clearances share one CLI model load."""
     z = params['plate_top_Z'] - params['TBD_plate_T']
     mounts = sorted(PLATE_SUPPORT_MOUNTS)
-    plates = sorted(set(PLATE_SUPPORT_MOUNTS.values()))
+    plates = sorted({'PLATE_L_SPLIT_V1', 'PLATE_R_SPLIT_V1'})
     commands = [dict(command='inspect.clearance', params=dict(
         bodies=mounts, against=plates, clearance=0.01, min_volume=0.000001))]
     probes, faces = {}, {}
     support_number = 0
     for suffix, profile in mount_profiles().items():
         mount = profile['mount']
-        plate = PLATE_SUPPORT_MOUNTS[mount]
         top = layers(profile)[-1][2]                      # pad tops: pads minus fasteners, nut and switch bodies
         for index, pad in enumerate(profile['pads'], 1):
             support_number += 1
+            plate = pad_target_plate(suffix, pad)
             feature_name = f'MOUNT_{suffix}_PAD_{index}'
             probe_name = f'SEAT_PROBE_{support_number}'
             commands.append(dict(command='solid.extrude', params=dict(
