@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from common import ROOT
 
 MODEL = ROOT / 'model/46es_mount_seam_v5.sc'
-TRIALS = ROOT / 'model/ctrl_trials_v5.sc'            # snap coupon, seam coupons, B coupon, boss tab
+TRIALS = ROOT / 'model/ctrl_trials_v5.sc'            # mate coupon, B coupon, boss tab
 
 MJF = 'MJF PA12S-HP 검정'
 RESIN = '8001 레진 투명'
@@ -65,18 +65,17 @@ PARTS = (
         # pad thickness (and sanding) fits them at assembly. Order 1 until 2026-11-16, with two height variants
         ('rear_rest', 'REAR_REST_1_V5', MODEL, MJF, False),
     ]),
-    # order 1: test parts (8 parts: consolidated B coupon + boss tab + standalone seam L + 4 mounts + 3-seat snap trial)
+    # order 1: 7 parts: three test coupons (B coupon, boss tab, mate coupon) and the four mounts, which stay in the build
     *_rows('order1', [
         # B coupon and boss tab (tools/coupon_v5.py): the guide describes them in its trial table, not as parts
         ('sw_hole_coupon', 'SW_HOLE_SAMPLE', TRIALS, MJF, True),
         ('boss_tab', 'BOSS_TAB_SAMPLE', TRIALS, RESIN, False),
-        # standalone front-seam L tab (tools/seam_v5.py COUPON_PIECES); mates with S1/S2/S3 R pockets on sw_hole_coupon
-        ('seam_coupon_L', 'SEAM_COUPON_L', TRIALS, MJF, True),
         ('mount_L', 'MOUNT_L_PAIR_V3', MODEL, MJF, False),
         ('mount_R', 'MOUNT_R_PAIR_V3', MODEL, MJF, False),
         ('mount_H02_SO3', 'MOUNT_H02_SO3_MIN_V2', MODEL, MJF, False),
         ('mount_H03_SO6', 'MOUNT_H03_SO6_MIN_V2', MODEL, MJF, False),
-        # snap coupon (tools/ctrl_v5.py TRIAL_SEATS): seats A shallower, B = production, C deeper in one body
+        # mate coupon (tools/mate_v5.py): seam tab end, snap seats A/B/C, insert bosses and a rest block in one body;
+        # it keeps the name of the snap trial it grew from
         ('ctrl_snap_trial', 'CTRL_SNAP_TRIAL', TRIALS, MJF, True),
     ]),
 )

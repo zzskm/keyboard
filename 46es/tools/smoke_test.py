@@ -10,7 +10,9 @@ import sys
 import time
 
 from common import ROOT
+import coupon_v5
 import ctrl_v5
+import mate_v5
 from mounts_v5 import profiles, expected_volume
 from build_seam_v5 import cover_windows, switch_openings
 import seam_v5
@@ -77,14 +79,14 @@ def main():
         cad = order1[name]['cad_volume_mm3']
         assert abs(cad - layered) / layered < 0.002, f'{name}: order-1 CAD volume {cad} far from the profile {layered:.3f}'
 
-    # Controller bracket (production, order 2) and the seats of the snap coupon (order 1): keep-outs and wall checks,
+    # Controller bracket (production, order 2) and the snap seats of the mate coupon (order 1): keep-outs and wall checks,
     # volume estimate vs the export records.
     designs = {ctrl_v5.BODY: ctrl_v5.bracket()}
     designs.update({f'{ctrl_v5.TRIAL_BODY}_{seat}': ctrl_v5.bracket(**spec) for seat, spec, _ in ctrl_v5.trial_seats()})
     for design in designs.values():
         ctrl_v5.check(design)
     for body, estimate, record in ((ctrl_v5.BODY, ctrl_v5.expected_volume(), order2),
-                                   (ctrl_v5.TRIAL_BODY, ctrl_v5.trial_volume(), order1)):
+                                   (mate_v5.BODY, mate_v5.expected_volume(), order1)):
         cad = record[body]['cad_volume_mm3']
         assert abs(cad - estimate) / estimate < 0.015, f'{body}: exported CAD volume {cad} far from the estimate {estimate:.3f}'
 
@@ -92,14 +94,16 @@ def main():
     openings = switch_openings()
     seams = {'production': seam_v5.check(seam_v5.PRODUCTION, openings)}
     seams.update({name: seam_v5.check(variant) for name, variant in seam_v5.VARIANTS.items()})
-    assert all(len(seam_v5.coupon_blank(body)) == 6 for body in seam_v5.COUPON_PIECES)
+
+    # Order-1 coupons put together (and the B coupon on the mounts): no overlap but where a joint is meant to touch.
+    fits = coupon_v5.check_fits(coupon_v5.with_params(read('inspection/data/seam-v5-baseline.json')['values']))
 
     # Cover silhouette window: the generator asserts keycap coverage and the keep-outs itself.
     windows = cover_windows()
 
     orders = guide_order_mutations()
     print(f'OK: {len(mounts)} mount profiles, {len(designs)} bracket seats, {len(seams)} seam variants, {len(windows)} cover windows, '
-          f'{orders} wrong guide orders rejected '
+          f'{len(fits["overlap_mm2"])} coupon fits, {orders} wrong guide orders rejected '
           f'({time.perf_counter() - started:.1f} s, no SolidCraft)')
 
 

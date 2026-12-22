@@ -2,18 +2,18 @@
  "ok": true,
  "inputs": {
   "inspection/scripts/verify_seam_v5.py": "ast:f614a9217ae03e5f85529bd564cfa900b4ca24f2215785bbdad7206079593126",
-  "tools/parts_v5.py": "ast:4be5b9e893ae0de7fc487b37275d1f0ec0ddd04830a72bc7bf25add19d4423d6",
+  "tools/parts_v5.py": "ast:c6aef5b85e801ed728b0e8114f06eef4db7f00f74051b83f466dbf3b4274340d",
   "model/46es_mount_seam_v5.sc": "51f62a3d1f120a77f6c036c2219356e25d82e40bc28e3b57838e5813327b1048",
-  "model/ctrl_trials_v5.sc": "8aef7a9e16c5a2e3bbc6908b6c00cdc0aed0349075de2f6441a835a76824bf30",
+  "model/ctrl_trials_v5.sc": "f4f71c6f0766b50cdee20bffc7656c1da9525f032abd5a512809baade17dee58",
   "model/parameters_seam_v5.csv": "94ec8e12c8b364e403a4f959f9591353714e79569f0c1cde8e8bbef80f6f43ca",
-  "inspection/data/seam-v5-baseline.json": "730ae12414fe60eab0f109fff79311accd1d75785ae25c665e2521934e4ae6c3",
+  "inspection/data/seam-v5-baseline.json": "a09f82a1de8b9a2de0db5aa5c7d43bdca4c96c2b489057d92748fa5fb08afa68",
   "inspection/data/seam-v5-print-set.json": "548445b51b8ab43db690c0d6ee0f4134560b785c712027eaf99671ecf81a23fa",
   "inspection/data/seam-v5-mjf-thin-wall.json": "1a209fe1beb89b21c2ff0fac966809268292b0f1ca1dc5aa1e31ff976f7aca05",
-  "inspection/data/seam-v5-trial-print-set.json": "261c4d330c4e0c09d7914b6ae2d8c9ebb6739ca9a706ba3bd6014f4b80943e13"
+  "inspection/data/seam-v5-trial-print-set.json": "b8bc3c568d94f255dd536d5380cb5209f7fbcde1d6d1f0cfcf1a66110500a856"
  },
  "v5_sha": "51f62a3d1f120a77f6c036c2219356e25d82e40bc28e3b57838e5813327b1048",
- "baseline_sha": "730ae12414fe60eab0f109fff79311accd1d75785ae25c665e2521934e4ae6c3",
- "baseline_bodies": 62,
+ "baseline_sha": "a09f82a1de8b9a2de0db5aa5c7d43bdca4c96c2b489057d92748fa5fb08afa68",
+ "baseline_bodies": 61,
  "print_set": [
   {
    "file": "46es_v5_plate_L",

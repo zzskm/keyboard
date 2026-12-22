@@ -4,8 +4,7 @@
   "closeup_key_id": 40,
   "tilt_source": "housing_bottom_mesh",
   "exclude_from_scene": [
-    "CTRL_SNAP_TRIAL",
-    "SEAM_COUPON_L"
+    "CTRL_SNAP_TRIAL"
   ],
   "non_countable_parts": [
     "matrix-wires"
