@@ -36,9 +36,12 @@ def read(path):
 
 def source_checks():
     # The index defines the intended commit. Run after git add, including deletions.
-    paths = subprocess.check_output(['git', '-C', str(ROOT), 'ls-files', '-z']).decode().split('\0')
+    # From the top folder: in a linked worktree the pre-commit hook runs with GIT_DIR set, and git then takes the
+    # current folder for the top of the work tree, so listing from 46es/ named files of the whole repository.
+    top = ROOT.parent
+    paths = subprocess.check_output(['git', '-C', str(top), 'ls-files', '-z', '--', ROOT.name]).decode().split('\0')
     for rel in filter(None, paths):
-        path = ROOT / rel
+        path = top / rel
         require(path.is_file(), f'tracked file is missing: {rel}')
         require(not rel.endswith(('.bak', '.tmp', '.sc~')), f'backup file tracked: {rel}')
         if path.suffix == '.sc':
