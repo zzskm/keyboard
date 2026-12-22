@@ -52,13 +52,17 @@ def main():
     seams = {'production': seam_v5.check(seam_v5.PRODUCTION, openings)}
     seams.update({name: seam_v5.check(variant) for name, variant in seam_v5.VARIANTS.items()})
 
+    # Middle and rear laps: walls, play, and the nut against the tops of the Rear mount below.
+    tops = mounts['REAR']['pads']
+    laps = {name: seam_v5.check_lap(lap, openings, tops) for name, lap in seam_v5.LAPS.items()}
+
     # Order-1 coupons put together (and the B coupon on the mounts): no overlap but where a joint is meant to touch.
     fits = coupon_v5.check_fits(coupon_v5.with_params(read('inspection/data/seam-v5-baseline.json')['values']))
 
     # Cover silhouette window: the generator asserts keycap coverage and the keep-outs itself.
     windows = cover_windows()
 
-    print(f'OK: {len(mounts)} mount profiles, {len(designs)} bracket seats, {len(seams)} seam variants, {len(windows)} cover windows, '
+    print(f'OK: {len(mounts)} mount profiles, {len(designs)} bracket seats, {len(seams)} seam variants, {len(laps)} laps, {len(windows)} cover windows, '
           f'{len(fits["overlap_mm2"])} coupon fits '
           f'({time.perf_counter() - started:.1f} s, no SolidCraft)')
 

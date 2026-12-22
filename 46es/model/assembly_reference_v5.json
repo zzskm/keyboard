@@ -2,11 +2,11 @@
   "version": "v5",
   "generator": "tools/build_assembly_reference_v5.py",
   "source": "46es_mount_seam_v5.sc",
-  "source_sha": "87ef7a4370e875109d176efca91443085264321e9e69262eae97d6193ab0f1db",
+  "source_sha": "d1a32299552db9b1b1370e3dafea6813dc6a433485360d6d5346bbda4905982f",
   "measurement_sha": "7d0ddf7c509903db706e2a0cef6506bb90d9e1e67abac1c18636e22f483bebf0",
-  "trials_sha": "e4f6d0f738c14044e8fdf136b0a9dee9dcb6bc53cb46400190141b8bb2dfdf30",
+  "trials_sha": "f33e1600daa6b3748f5057251fc7314aa938f735eaf0031349bb7358966635b7",
   "generator_sha": "5b09141b1c18e59d03ef35b13863ef5ead95629309b4edab6cdae58f50e27163",
-  "output_sha": "c2c86d5159f39c1cbede39aa504b0c428e879078bafc3bf3680bc82412090786",
+  "output_sha": "9e9a361673527cd199298439bcbd3db6b3dc7dfa6bf8b39b61e3dc3c7183c3e9",
   "keys": [
     {
       "x": 110.46542391096345,
@@ -477,5 +477,5 @@
   "cover_top_above_rim": 5.0,
   "rim_ref_Z": 14.0,
   "housing": "REF_HOUSING_PSD60_MEASURED",
-  "body_count": 534
+  "body_count": 529
 }

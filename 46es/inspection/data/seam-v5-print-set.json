@@ -5,22 +5,22 @@
   "body": "PLATE_L_SPLIT_V1",
   "material": "MJF PA12S-HP 검정",
   "print_flip_about_X": true,
-  "cad_volume_mm3": 38210.2416,
-  "stl_triangles": 40606,
+  "cad_volume_mm3": 38862.9737,
+  "stl_triangles": 36874,
   "stl_components": 1,
   "stl_bad_edges": 0,
-  "stl_volume_mm3": 38211.7668,
-  "stl_rel_volume_error": 4e-05,
+  "stl_volume_mm3": 38864.4401,
+  "stl_rel_volume_error": 3.8e-05,
   "print_bbox_mm": [
    147.793,
    95.334,
    8.0
   ],
   "bed_zmin": 0.0,
-  "stl_sha256": "c3be3b2f51835a318bf1be4fb0b4b045ad397ae29364c0cef0c2b9d24f8fcec3",
-  "step_sha256": "cef60d962a2491ddf3c78ea62c5aa224fea2ab3cb7d214ddccd0fe46adbe4b73",
-  "source_sha256": "87ef7a4370e875109d176efca91443085264321e9e69262eae97d6193ab0f1db",
-  "shape_sha256": "dda13517e8d2475ef460af21cc92f79f832963dbe4d3d3945a4be16f39ca89d6"
+  "stl_sha256": "fec5d07b7d186865234ca7c089435c349e05c0ec87bcc3babb11ccf15927cad6",
+  "step_sha256": "f24974351fbe567d2fc65065ad9e87ebec95765c3b61fdcaebba8299254a323c",
+  "source_sha256": "d1a32299552db9b1b1370e3dafea6813dc6a433485360d6d5346bbda4905982f",
+  "shape_sha256": "7ba7c49f80c5b959d1998aa915b888b713f51b805e589cfe587f1e8466e7294f"
  },
  {
   "order": "order2",
@@ -28,45 +28,22 @@
   "body": "PLATE_R_SPLIT_V1",
   "material": "MJF PA12S-HP 검정",
   "print_flip_about_X": true,
-  "cad_volume_mm3": 40452.999,
-  "stl_triangles": 33490,
+  "cad_volume_mm3": 40101.7644,
+  "stl_triangles": 28312,
   "stl_components": 1,
   "stl_bad_edges": 0,
-  "stl_volume_mm3": 40453.7822,
-  "stl_rel_volume_error": 1.9e-05,
+  "stl_volume_mm3": 40102.3492,
+  "stl_rel_volume_error": 1.5e-05,
   "print_bbox_mm": [
    154.257,
    95.334,
    8.0
   ],
   "bed_zmin": 0.0,
-  "stl_sha256": "40a8b262fa9bf11c65cce6cdf20143ed38741beb6d92d26a25b24f4104dfc284",
-  "step_sha256": "303ab4641b5bb61e0d9465fa507fb0590a9c03a5c57a13d4a988cb674ef8ced1",
-  "source_sha256": "87ef7a4370e875109d176efca91443085264321e9e69262eae97d6193ab0f1db",
-  "shape_sha256": "d1c59efa249a0e1d896680699965dab5e6cd56386dc081c946239ecbc755c5a6"
- },
- {
-  "order": "order2",
-  "file": "46es_v5_spine",
-  "body": "PLATE_SPINE_V1",
-  "material": "MJF PA12S-HP 검정",
-  "print_flip_about_X": true,
-  "cad_volume_mm3": 1821.2431,
-  "stl_triangles": 16038,
-  "stl_components": 1,
-  "stl_bad_edges": 0,
-  "stl_volume_mm3": 1821.3168,
-  "stl_rel_volume_error": 4e-05,
-  "print_bbox_mm": [
-   31.4,
-   49.0,
-   5.45
-  ],
-  "bed_zmin": 0.0,
-  "stl_sha256": "f3e903ce30d9f4a56ad304f3e901f624621a44467f603a34c6471f6f1a95e768",
-  "step_sha256": "5d087cbb428c4b9294b86f194ebe43fdc318d407abe4307f9d6355b688afd1f7",
-  "source_sha256": "87ef7a4370e875109d176efca91443085264321e9e69262eae97d6193ab0f1db",
-  "shape_sha256": "56280f6e5a534dc15080d2cda98f80f2eed4c8e3209f591877cd07b149a5d0fb"
+  "stl_sha256": "5b58b75bcbd99ea19bbe2a17eb349fe686ab78881808f042ae9bd20b86f7d52c",
+  "step_sha256": "fcf973b139f82fbfab96bdb5478bdfa7623edff7e445d694c1ca17ba1f7255cf",
+  "source_sha256": "d1a32299552db9b1b1370e3dafea6813dc6a433485360d6d5346bbda4905982f",
+  "shape_sha256": "517fa57f97d4735565b42b8925a98b739577a09c07f6d606fcdae96f407ef964"
  },
  {
   "order": "order2",
@@ -88,7 +65,7 @@
   "bed_zmin": 0.0,
   "stl_sha256": "e4db1c1898a5f11004561f7ab400817152e040475b6f66da282ab3e58d5823bd",
   "step_sha256": "7bb9bf2ed8fa0b9cb0b56bd7a7d4820329c6c14f57167fedf469f08458c2b3cb",
-  "source_sha256": "87ef7a4370e875109d176efca91443085264321e9e69262eae97d6193ab0f1db",
+  "source_sha256": "d1a32299552db9b1b1370e3dafea6813dc6a433485360d6d5346bbda4905982f",
   "shape_sha256": "95762a6e90367992d09675a3a43a52d8cdfeeea5f063e7a26de711d5445194c5"
  },
  {
@@ -111,7 +88,7 @@
   "bed_zmin": 0.0,
   "stl_sha256": "6a2a51413ca4a375af9ae0806e5a949d8276ec0840c72605c3411b744459767c",
   "step_sha256": "7c0d94f38c4bc527cd4dae57870a654066cf04f23979aa4f14684ce17d5c6316",
-  "source_sha256": "87ef7a4370e875109d176efca91443085264321e9e69262eae97d6193ab0f1db",
+  "source_sha256": "d1a32299552db9b1b1370e3dafea6813dc6a433485360d6d5346bbda4905982f",
   "shape_sha256": "a54de0c1818f3201af276f6752246849ce6f6689a5289c32f7e719f1def3ed3c"
  },
  {
@@ -134,7 +111,7 @@
   "bed_zmin": 0.0,
   "stl_sha256": "4ae035abcddb1c0f91391f2a6b2fa468127ff019ed476aadb800dc4b91edefea",
   "step_sha256": "1627169b65f0bb14b69f62ca9da4ea68e3a617145e05de4427b816cdaf59c3fd",
-  "source_sha256": "87ef7a4370e875109d176efca91443085264321e9e69262eae97d6193ab0f1db",
+  "source_sha256": "d1a32299552db9b1b1370e3dafea6813dc6a433485360d6d5346bbda4905982f",
   "shape_sha256": "a5daf7c8e45e0a99407b427c8489ecf79d6234b68fcd7ee7ba4651aedfa07f8f"
  },
  {
@@ -157,7 +134,7 @@
   "bed_zmin": 0.0,
   "stl_sha256": "59dabd609b22649b4f1d43fef14fa146544ecd465d9dce1bed9f1eedf3234a27",
   "step_sha256": "412c6589110d78f7ab0f0bd7c14644772fd4c51b6ba0ae170e7e59fefd97cc6f",
-  "source_sha256": "87ef7a4370e875109d176efca91443085264321e9e69262eae97d6193ab0f1db",
+  "source_sha256": "d1a32299552db9b1b1370e3dafea6813dc6a433485360d6d5346bbda4905982f",
   "shape_sha256": "c89f29bb65a99fd9ff2a019d9cf3e5b77ebdd66769d48b3f191aa84553debf22"
  },
  {
@@ -180,7 +157,7 @@
   "bed_zmin": 0.0,
   "stl_sha256": "0ecbbbaf7fd92f1e121831c44dda2c77dd1e9ca2d80d664bd83b7f4a2cbd18d9",
   "step_sha256": "c225db53bab49c63b21c514c2d7165dcac2aa54b2ed773658406a1cd0d639830",
-  "source_sha256": "87ef7a4370e875109d176efca91443085264321e9e69262eae97d6193ab0f1db",
+  "source_sha256": "d1a32299552db9b1b1370e3dafea6813dc6a433485360d6d5346bbda4905982f",
   "shape_sha256": "2dd44db574f10c5458ee62a97c08ca8fd4357a7a23186458c2375b6ea2493139"
  }
 ]

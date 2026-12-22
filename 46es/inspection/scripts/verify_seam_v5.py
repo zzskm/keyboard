@@ -25,6 +25,7 @@ from build_seam_v5 import (COVERS, PLATE_SUPPORT_MOUNTS, SEAT_ROOT_Z, REAR_RESTS
 import coupon_v5  # noqa: E402
 import ctrl_v5  # noqa: E402
 import cover_pattern_v5  # noqa: E402
+import seam_v5  # noqa: E402
 from common import CLI, sha, fingerprints, write_json  # noqa: E402
 from cad_eval_cache import evaluation  # noqa: E402
 from mounts_v5 import SO_ANCHORS, SO_PLATES, LAND_AF, MIN_WALL, INSERT_HOLE_D, BOSS_WALL_MIN, pad_target_plate, parts as mount_parts, profiles as mount_profiles, expected_sections, expected_volume, layers  # noqa: E402
@@ -46,7 +47,7 @@ GENERATED = set(PLATE_SUPPORT_MOUNTS) | {'PLATE_L_SPLIT_V1', 'PLATE_R_SPLIT_V1',
                                          'REF_M2_PLATE_1_NUT', 'REF_M2_PLATE_2_NUT', 'REF_LEGMAG_L_COVER',
                                          'REF_LEGMAG_L_PLATE', 'REF_LEGMAG_R_COVER', 'REF_LEGMAG_R_PLATE',
                                          *(REAR_REST_BODY.format(i) for i in REAR_RESTS),
-                                         'REF_M2_SEAM_FRONT', 'REF_M2_SEAM_FRONT_NUT'}
+                                         *(f'REF_M2_SEAM_{lap}{part}' for lap in ('FRONT', *seam_v5.LAPS) for part in ('', '_NUT'))}
 CACHE = ROOT / '.cache/v5'
 
 

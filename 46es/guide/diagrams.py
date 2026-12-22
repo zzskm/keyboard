@@ -2,7 +2,7 @@
 
 Geometry comes from the same modules that build the CAD: the Pro Micro frame, pads and snap bracket from
 tools/ctrl_v5.py, switch positions and pins from tools/mounts_v5.py (make_key_dxf), mount outlines from the
-mount drawing, plate/spine extents from the evaluated review model. The matrix comes from
+mount drawing, plate extents from the evaluated review model. The matrix comes from
 firmware/46es_kbfirmware.json and guide/matrix_v5.json (switch number -> firmware key).
 
 Views use the guide's conventions: "bottom" = the module turned over about X as on the bench
@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT / 'tools'))
 
 import ctrl_v5 as c  # noqa: E402
 from make_key_dxf import load_keys, rect  # noqa: E402
-from mounts_v5 import MX_GUIDES, profiles as mount_profiles  # noqa: E402
+from mounts_v5 import MX_GUIDES, REAR_MOUNT, REAR_WIRE_W, REAR_WIRE_Y, profiles as mount_profiles  # noqa: E402
 
 FONT = "IBM Plex Sans KR, Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif"
 MONO = "IBM Plex Mono, Consolas, Menlo, monospace"
@@ -31,7 +31,6 @@ PLATE, PLATE_EDGE = '#eef1ee', '#9aa49f'
 RISK, RISK_SOFT = '#ae352e', '#f6dedb'
 BOARD, PAD_GOLD = '#24564a', '#d9a640'
 ACCENT = '#0e6a75'
-SPINE_GROOVES_Y = (49.0, 64.0, 72.0)     # spine underside wire grooves (v4 CAD; the guide text cites the same Y)
 LEGENDS = {'BSPC': '⌫', 'PGUP': 'PgUp', 'PGDN': 'PgDn', 'SCLN': ';', 'QUOT': "'", 'COMM': ',', 'DOT': '.', 'SLSH': '/',
            'ESC': 'Esc', 'TAB': 'Tab', 'LCTL': 'Ctrl', 'LGUI': 'Win', 'RALT': 'AltGr', 'UP': '↑', 'LEFT': '←',
            'DOWN': '↓', 'RGHT': '→', 'SPC': 'Spc'}
@@ -172,7 +171,6 @@ def greedy_path(points):
 # ------------------------------------------------------------------ wiring map
 def wiring_map(ctx, keys, pins, role):
     plates = [ctx.bodies[n]['bbox'] for n in ('PLATE_L_SPLIT_V1', 'PLATE_R_SPLIT_V1')]
-    spine = ctx.bodies['PLATE_SPINE_V1']['bbox']
     x_lo = min(b['min'][0] for b in plates) - 6
     x_hi = max(b['max'][0] for b in plates) + 6
     y_lo = min(b['min'][1] for b in plates) - 6
@@ -200,11 +198,9 @@ def wiring_map(ctx, keys, pins, role):
             if max(abs(ox0 - bb['min'][0]), abs(oy0 - bb['min'][1]), abs(ox1 - bb['max'][0]), abs(oy1 - bb['max'][1])) > .8:
                 raise SystemExit(f'diagrams: mount outline {suffix} does not match {name} in the review CAD')
         body.append(shape(prof['outline'], fill='url(#hatch)', stroke=RISK, width=1.2, extra=' stroke-opacity=".7"'))
-    body.append(box(*P(spine['min'][0], spine['min'][1]), *P(spine['max'][0], spine['max'][1]), fill='#d7dcd8',
-                    stroke=PLATE_EDGE, width=1))
-    half = ctx.params.get('spine_wire_W', 3.0) / 2
-    for gy in SPINE_GROOVES_Y:
-        body.append(box(*P(spine['min'][0] - 1.5, gy - half), *P(spine['max'][0] + 1.5, gy + half), fill=ACCENT))
+    rear, half = ctx.bodies[REAR_MOUNT]['bbox'], REAR_WIRE_W / 2
+    for gy in REAR_WIRE_Y:                   # open channels under the seam
+        body.append(box(*P(rear['min'][0] - 1.5, gy - half), *P(rear['max'][0] + 1.5, gy + half), fill=ACCENT))
     f = c.frame()
     body.append(box(*P(f['x0'], f['y0']), *P(f['x1'], f['y1']), fill=BOARD, stroke='#10302a', width=1.5))
     body.append(box(*P(f['x0'] - .75, f['yc'] - 3.8), *P(f['x0'] + 5.4, f['yc'] + 3.8), fill='#b9c2c9'))
@@ -260,7 +256,7 @@ def wiring_map(ctx, keys, pins, role):
         body.append(text(gx + 46, gy, desc, 12, INK, 'start', mono=True))
     y += 3 * 30 + 6
     marks = [(box(14, y - 9, 38, y + 9, fill='url(#hatch)', stroke=RISK, width=1.2), 'mount 자리 · 배선이 지나면 안 됨'),
-             (box(14, y - 4, 38, y + 4, fill=ACCENT), f'spine 배선 홈 Y {" · ".join(f"{g:.0f}" for g in SPINE_GROOVES_Y)} · 행 선이 이음을 건너는 곳'),
+             (box(14, y - 4, 38, y + 4, fill=ACCENT), f'가운데 뒤 mount의 배선 통로 Y {" · ".join(f"{g:.0f}" for g in REAR_WIRE_Y)} · 행 선이 이음을 건너는 곳'),
              (line([(14, y), (38, y)], ROW_COLORS[0], 4), '실선 = 행 선(색), 점선 = 열 선(C 번호)')]
     for i, (mark, desc) in enumerate(marks):
         gx = 14 + i * (W / 3)

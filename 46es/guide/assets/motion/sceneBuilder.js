@@ -581,8 +581,8 @@ export async function buildAssemblyScene(data, onProgress) {
   if (switchGroups.length !== 46 || keycapGroups.length !== 46) {
     throw new Error(`Expected 46 switches/keycaps, got ${switchGroups.length}/${keycapGroups.length}`);
   }
-  if (fastenerNodes.size !== 42) {
-    throw new Error(`Expected 42 fastener instances, got ${fastenerNodes.size}`);
+  if (fastenerNodes.size !== 38) {
+    throw new Error(`Expected 38 fastener instances, got ${fastenerNodes.size}`);
   }
 
   // Procedural G2-CORE electronics: 46 diodes & 4x12 matrix wires

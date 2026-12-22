@@ -52,7 +52,6 @@
       "parts": [
         "PLATE_L_SPLIT_V1",
         "PLATE_R_SPLIT_V1",
-        "PLATE_SPINE_V1",
         "m2-5",
         "m2-plate",
         "m2-nuts-plate",
@@ -130,11 +129,10 @@
     {
       "id": "plate",
       "label": "PLT",
-      "title": "3-Layer Split Plate & Spine",
+      "title": "3-Layer Split Plate",
       "parts": [
         "PLATE_L_SPLIT_V1",
-        "PLATE_R_SPLIT_V1",
-        "PLATE_SPINE_V1"
+        "PLATE_R_SPLIT_V1"
       ]
     },
     {
@@ -262,7 +260,7 @@
       "length_mm": 6.0,
       "axis_local": [0, 0, -1],
       "stroke_mm": 24.0,
-      "target": "PLATE_L/R → SPINE",
+      "target": "PLATE_L rear/middle tab → PLATE_R",
       "step": 3,
       "stage": "3a",
       "kind": "screw",
@@ -288,7 +286,7 @@
       "length_mm": 1.6,
       "axis_local": [0, 0, 1],
       "stroke_mm": 12.0,
-      "target": "SPINE / PLATE_R pocket",
+      "target": "PLATE_R pocket",
       "step": 3,
       "stage": "3a",
       "kind": "nut",
@@ -333,10 +331,8 @@
       "REF_M2_PLATE_2"
     ],
     "m2-plate": [
-      "REF_M2_PLATE_3",
-      "REF_M2_PLATE_4",
-      "REF_M2_PLATE_5",
-      "REF_M2_PLATE_6"
+      "REF_M2_SEAM_REAR",
+      "REF_M2_SEAM_MID"
     ],
     "m2-5": [
       "REF_M2_SEAM_FRONT"
@@ -346,10 +342,8 @@
       "REF_M2_PLATE_2_NUT"
     ],
     "m2-nuts-plate": [
-      "REF_M2_PLATE_3_NUT",
-      "REF_M2_PLATE_4_NUT",
-      "REF_M2_PLATE_5_NUT",
-      "REF_M2_PLATE_6_NUT",
+      "REF_M2_SEAM_REAR_NUT",
+      "REF_M2_SEAM_MID_NUT",
       "REF_M2_SEAM_FRONT_NUT"
     ],
     "case-screws": [
@@ -373,9 +367,9 @@
   },
   "hardware_labels": {
     "m2-bracket": "M2×6 브래킷 나사",
-    "m2-plate": "M2×6 spine 나사",
+    "m2-plate": "M2×6 이음 나사(뒤·가운데)",
     "m2-nuts-bracket": "M2 브래킷 너트",
-    "m2-nuts-plate": "M2 plate·spine 너트"
+    "m2-nuts-plate": "M2 이음 너트"
   },
   "piece_colors": {
     "controller": {
@@ -411,7 +405,6 @@
     "COVER_L_DRAFT_TBD": "#98b8d6",
     "COVER_T_DRAFT_TBD": "#98b8d6",
     "COVER_R_DRAFT_TBD": "#98b8d6",
-    "PLATE_SPINE_V1": "#686258",
     "REAR_REST_1_V5": "#7a7265",
     "housing": "#cfc9be",
     "controller": "#1f6d60",
@@ -484,9 +477,9 @@
     {
       "id": "bom-plate",
       "code": "PLT-3L",
-      "spec": "MJF PA12 ×3",
+      "spec": "MJF PA12 ×2",
       "group": "G3-PLATE",
-      "parts": ["PLATE_L_SPLIT_V1", "PLATE_R_SPLIT_V1", "PLATE_SPINE_V1"],
+      "parts": ["PLATE_L_SPLIT_V1", "PLATE_R_SPLIT_V1"],
       "sample": "PLATE_L_SPLIT_V1",
       "thumbnail_body": "PLATE_L_SPLIT_V1"
     },
@@ -564,7 +557,7 @@
       "group": "G3-PLATE",
       "parts": ["case-screws", "m2-bracket", "m2-plate", "m2-5", "m2-nuts-bracket", "m2-nuts-plate"],
       "sample": "m2-plate",
-      "thumbnail_body": "REF_M2_PLATE_3"
+      "thumbnail_body": "REF_M2_SEAM_REAR"
     }
   ]
 }
