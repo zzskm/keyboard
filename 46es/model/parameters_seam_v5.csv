@@ -70,7 +70,7 @@ REF_SO_dY5,mm,7.187 mm,7.187,[DWG참고] r2 적층 볼트 위치 5 Y,false
 REF_SO_dX6,mm,131.574 mm,131.574,[DWG참고] r2 적층 볼트 위치 6 X,false
 REF_SO_dY6,mm,7.187 mm,7.187,[DWG참고] r2 적층 볼트 위치 6 Y,false
 TBD_so_screw_D,mm,3 mm,3,"[DWG참고·미확정] 프레임–plate 나사 호칭경. r2 최하층 Ø3.0 구멍 참고. 기존 육각 부품 실측 M13. 커버 자석이 이 나사의 머리를 끌어당기므로 탄소강(흑색·아연도금) 버튼헤드여야 함, 스테인리스 A2 불가",false
-TBD_so_clr,mm,0.4 mm,0.4,"[설계 후보 2026-11-04] M3 나사 구멍 직경 여유0.4, Ø3.4. 실물·출력 미검증",false
+TBD_so_clr,mm,0.8 mm,0.8,[설계 2026-12-22] plate의 M3 나사 구멍 지름 여유 0.8 = Ø3.8(ISO 273의 거친 등급 3.6 + 출력 편차 0.2). 이전 0.4(Ø3.4). mount 관통홀은 v5_so_bore_D,false
 TBD_standoff_H,mm,REF_draft_standoff_H,5,[높이 유지 2026-11-05 · SO 보스 2026-11-12] mount 프레임 윗면 Z3 → plate 밑면 Z8 간격 5 = SO 인서트 보스 높이. 2026-11-12 전에는 황동 지지대(길이 6 = 5 + 포켓 1). 배선 8 mm로 자동 상승하지 않음.,false
 TBD_ctrl_X,mm,REF_SO_dX6 - TBD_pcb0_dx - TBD_ctrl_L/2,114.381,[사용자 결정 2026-11-04·치수 미확정] 컨트롤러 PCB 좌하단 X. 키보드 중앙 하단(좌·우 썸키 사이 빈 공간) 근처: 스탠드오프 6 X(=좌우 ±11° 열 가운데)에 PCB 중심을 맞춤. 실측 M15,false
 TBD_ctrl_Y,mm,13.064485 mm,13.064485,[위치 보존 2026-11-05] SO AF 변경과 분리한 고정 PCB 좌하단Y. 실제 PCB/플러그는 미확정.,false
@@ -96,8 +96,8 @@ TBD_cover_wall,mm,2 mm,2,[설계 미확정] 커버 테두리 립 폭(평판 베�
 TBD_cover_gap,mm,0.3 mm,0.3,[미확정] 커버 외곽↔하우징 내벽 간격. M18,false
 TBD_cover_R,mm,2.5 mm,2.5,"[미확정] 커버 외곽 코너 R. 샘플 R2/R2.5/R3/R3.5 시험 후 결정. 하우징 내측 R(M03)−간격 이상이어야 코너 간섭 없음, 너무 크면 r2처럼 유격",false
 TBD_cover_boss_H,mm,1.5,1.5,[사용자 결정 2026-11-04·치수 미확정] 커버 밑면 위치결정 보스 높이. plate 카운터보어(나사머리 위 빈 공간)에 꽂힌다,false
-TBD_cover_boss_clr,mm,0.3 mm,0.3,"[설계 후보 2026-11-04] 보스 편측여유0.3, 카운터보어Ø6 / 보스Ø5.4. 쿠폰 검증 필요",false
-TBD_cover_boss_D,mm,TBD_so_head_D - 2*TBD_cover_boss_clr,5.4,[유도값] 커버 보스 지름 = 카운터보어 Ø − 2·여유 (5.4),false
+TBD_cover_boss_clr,mm,0.3 mm,0.3,"[설계 후보 2026-11-04] 보스 편측여유0.3, 카운터보어Ø6.6 / 보스Ø6.0(2026-12-22, 이전 6.0/5.4). 쿠폰 검증 필요",false
+TBD_cover_boss_D,mm,TBD_so_head_D - 2*TBD_cover_boss_clr,6,[유도값] 커버 보스 지름 = 카운터보어 Ø − 2·여유 (6.0),false
 TBD_magnet_D,mm,3,3,"[MJF 변경 2026-11-05] 네오디뮴 원형 자석 지름 Ø3(×2). Ø4면 보스 Ø5.4 둘레 살이 0.6으로 MJF 최소 벽 1.0 미달 → Ø3에서 1.1. 커버 보스 끝 포켓에 접착, 강철 나사머리를 끌어당김",false
 TBD_magnet_T,mm,2,2,[규격 미확정] 자석 두께. 포켓 깊이 = 두께 + 여유,false
 TBD_magnet_clr,mm,0.1,0.1,[미확정] 자석 포켓 반경·깊이 여유(접착제 포함). M18,false
@@ -115,7 +115,7 @@ REF_draft_standoff_H,mm,5 mm,5,[초안 가정·미확정] 스탠드오프 높이
 REF_draft_cover_H,mm,8 mm,8,[폐기·미사용] 벽형 커버 높이 가정값. 뒤쪽 키캡↔하우징 내벽 여유 2.15 < 간격 0.3 + 벽 2 라 성립 불가(2026-11-04). 기록용,false
 TBD_sw_notch_L,mm,8 mm,8,[참고·미확정] 걸쇠 노치 길이(키 변 중앙 기준). 3×3 fidget 8.0 참고. 쿠폰 행 A 결과 후 확정. SK23 DXF는 고정 숫자 → 값 변경 시 tools/make_key_dxf.py notch 로 재생성,false
 TBD_sw_notch_H,mm,TBD_plate_T - TBD_upper_plate_T - TBD_sw_ledge_T,1.8,[설계 미확정] plate 하면 쪽 16.5 릴리프 층 높이(=1.5): 걸쇠 아래 공간. r2에서는 P1 5T 큰 개구부가 하던 역할. 이전 의미(걸쇠 노치 높이)는 2026-11-04 폐기,false
-TBD_so_head_D,mm,6 mm,6,[2026-11-12 보유품] plate 상면 카운터보어 지름. 보유 M3×10 버튼헤드(ISO 7380) 머리 Ø5.7 + 0.3. 커버 보스가 여기서 위치를 잡는다,false
+TBD_so_head_D,mm,6.6 mm,6.6,"[2026-11-12 보유품] plate 상면 카운터보어 지름. 보유 M3×10 버튼헤드(ISO 7380) 머리 Ø5.7 + 0.9(편측 0.45, 이전 Ø6.0은 0.15). 커버 보스가 여기서 위치를 잡는다",false
 TBD_so_head_H,mm,2 mm,2,[2026-11-12 보유품] 카운터보어 안 나사머리 공간. 보유 M3×10 버튼헤드 머리 높이 1.65 + 0.35,false
 TBD_so_cb_D,mm,TBD_so_head_H + TBD_cover_boss_H,3.5,[유도값] plate 카운터보어 깊이 = 나사머리 공간 + 커버 보스 높이 (3.5). 나사머리 아래 plate 살 = TBD_plate_T − 이 값 = 1.5,false
 TBD_frame_bar_W,mm,10 mm,10,[설계 미확정] 프레임 중앙 세로 바 폭(H02 장공 + 스탠드오프 3·6 수용),false
@@ -205,7 +205,8 @@ v5_so_insert_D,mm,5 mm,5,"[보유품 2026-11-12] SO 열압입 인서트 외경. 
 v5_so_insert_H,mm,4 mm,4,[보유품 2026-11-12] SO 인서트 높이. 보스 윗면(plate 밑면)과 같은 높이로 넣는다,false
 v5_so_insert_hole_D,mm,4.2 mm,4.2,[설계 후보 2026-11-12] SO 인서트 열압입 구멍. 외경 5 인서트의 일반 권장 4.0–4.4 중간. MJF 출력 편차는 주문 1 B 쿠폰 행 D(4.0/4.2/4.4/4.6)와 mount 4개로 확인,false
 v5_so_boss_D,mm,8 mm,8,"[설계 2026-11-12] SO 인서트 보스 지름(Z 1.5–8). AF 8.5 팔각 보존 구역 안. 외곽선·plate 플랜지에 걸리면 잘리고, 그때도 구멍까지 살 1.2 이상",false
-v5_so_insert_hole_depth,mm,plate_top_Z - TBD_plate_T - TBD_frame_T,5,[유도값 2026-11-12] 인서트 구멍 깊이 = 보스 윗면 Z 8 − 프레임 윗면 Z 3 = 5. 인서트 4 + 녹은 수지 자리 1. 아래 프레임에는 M3 관통 Ø3.4,false
+v5_so_insert_hole_depth,mm,plate_top_Z - TBD_plate_T - TBD_frame_T,5,[유도값 2026-11-12] 인서트 구멍 깊이 = 보스 윗면 Z 8 − 프레임 윗면 Z 3 = 5. 인서트 4 + 녹은 수지 자리 1. 아래 프레임에는 M3 관통 v5_so_bore_D,false
+v5_so_bore_D,mm,3.4 mm,3.4,[설계 2026-12-22] mount 프레임의 M3 관통홀. 나사 위치는 인서트가 잡으므로 plate 구멍(TBD_so_clr)을 넓힐 때 따라가지 않는다,false
 v5_seam_fit,mm,0.15,0.15,[2026-11-10 tools/seam_v5.py] 앞 이음 tab 옆면·걸림 턱의 위치결정 여유(편측). 주문 1 B 쿠폰의 S2 포켓은 0.25,false
 v5_seam_nut_AF,mm,4.0,4,"[2026-11-10 tools/seam_v5.py] 앞 이음 너트 포켓 맞변(닫힌 육각, M2 너트 4.0을 눌러 끼움). 주문 1 B 쿠폰의 S2 포켓은 4.2",false
 v5_seam_tab_end_X,mm,147.4,147.4,[2026-11-10 tools/seam_v5.py] 앞 이음 tab 끝 X(L 조각의 오른쪽 끝). 걸림 턱은 X 144.2부터 +Y로 2.4,false

@@ -770,6 +770,7 @@ def check_seam(evaluated):
                - s.RABBET_INNER_Y) < 1e-9
     assert abs(-values['TBD_pcb0_dy'] + values['TBD_plate_gap'] - s.PLATE_FRONT_Y) < 1e-9
     assert (seam.screw, s.FRONT_PAD_HOLE_R) == SEAM_NUT_CLEARANCE, SEAM_NUT_CLEARANCE
+    assert s.FRONT_PAD_HOLE_Z == PAD_ROOT_Z and s.SCREW_L == hardware_v5.SPINE_SCREW_L      # one M2 length (2026-12-22)
     openings = switch_openings()
     report = dict(production=s.check(seam, openings))
     bodies = {b['name']: b for b in evaluated['bodies']}

@@ -2,8 +2,8 @@
  "about": "Expected v5 state: verify_seam_v5.py fails on any difference; --accept rewrites this file and prints the differences for the commit message. check_repository.py compares the fingerprints.",
  "bodies": {
   "COVER_L_DRAFT_TBD": {
-   "shape_sha256": "8d5c3e1242cc9825c1850e71e875426fcb97bd5986996c808586be0d1e9c6996",
-   "volume_mm3": 15571.15,
+   "shape_sha256": "a54de0c1818f3201af276f6752246849ce6f6689a5289c32f7e719f1def3ed3c",
+   "volume_mm3": 15587.267,
    "bbox": [
     [
      -0.393,
@@ -18,8 +18,8 @@
    ]
   },
   "COVER_R_DRAFT_TBD": {
-   "shape_sha256": "9a3f541055cecce881a44810ca273655f7005ca19249a7c28d0fcc45c87cde8c",
-   "volume_mm3": 15756.636,
+   "shape_sha256": "c89f29bb65a99fd9ff2a019d9cf3e5b77ebdd66769d48b3f191aa84553debf22",
+   "volume_mm3": 15772.753,
    "bbox": [
     [
      156.7139,
@@ -34,8 +34,8 @@
    ]
   },
   "COVER_T_DRAFT_TBD": {
-   "shape_sha256": "af4daf26336bcb6240e08beda5d6f81284425fdb1a3cae40bfe15e7bf23381b0",
-   "volume_mm3": 14177.263,
+   "shape_sha256": "a5daf7c8e45e0a99407b427c8489ecf79d6234b68fcd7ee7ba4651aedfa07f8f",
+   "volume_mm3": 14193.379,
    "bbox": [
     [
      87.6835,
@@ -146,8 +146,8 @@
    ]
   },
   "PLATE_L_SPLIT_V1": {
-   "shape_sha256": "42c783cf7078572b160c3d8c6c051e0c1a3ddae9b3ec803536f75e6830601fba",
-   "volume_mm3": 38306.94,
+   "shape_sha256": "dda13517e8d2475ef460af21cc92f79f832963dbe4d3d3945a4be16f39ca89d6",
+   "volume_mm3": 38210.242,
    "bbox": [
     [
      -0.393,
@@ -162,8 +162,8 @@
    ]
   },
   "PLATE_R_SPLIT_V1": {
-   "shape_sha256": "638f7cbee778392a9a84d8b258a0264ccdece5c7bad28e2a0c8b636b6e96bcf7",
-   "volume_mm3": 40501.505,
+   "shape_sha256": "d1c59efa249a0e1d896680699965dab5e6cd56386dc081c946239ecbc755c5a6",
+   "volume_mm3": 40452.999,
    "bbox": [
     [
      131.131,
@@ -594,13 +594,13 @@
    ]
   },
   "REF_M2_SEAM_FRONT": {
-   "shape_sha256": "6829d0e2c19de7d6edfd9e914dab06353f221f9640d79b172cf16378d6424483",
-   "volume_mm3": 30.451,
+   "shape_sha256": "a8c23fbd25ea3a386dc2a5390354683b76251a20fcfdcebb8db2dc2de956c847",
+   "volume_mm3": 33.593,
    "bbox": [
     [
      138.5,
      4.7,
-     6.6
+     5.6
     ],
     [
      142.3,
@@ -932,8 +932,8 @@
  },
  "trials": {
   "BOSS_TAB_SAMPLE": {
-   "shape_sha256": "8a3a2c840db613c47916d59010bb59b252ea05decc0bdd6f9642d2c8ba17b074",
-   "volume_mm3": 3482.869,
+   "shape_sha256": "637b619f5c46d355fdb01e498d0080d83966545da99e4685e301335e2a55821c",
+   "volume_mm3": 3490.928,
    "bbox": [
     [
      160.0,
@@ -948,8 +948,8 @@
    ]
   },
   "CTRL_SNAP_TRIAL": {
-   "shape_sha256": "807306a2c05b8f6bb79ac4afd9499235bd2daa832035417bdb7b3bac4609f157",
-   "volume_mm3": 9232.661,
+   "shape_sha256": "635f67f4c49b6558cb174c0364dff778657ef99ee28f27474ff73e119bd2ad88",
+   "volume_mm3": 9208.486,
    "bbox": [
     [
      113.0,
@@ -964,8 +964,8 @@
    ]
   },
   "SW_HOLE_SAMPLE": {
-   "shape_sha256": "7fd88ec738051aeb2fa6c5167f11dac946d0a4e1aa26965e4f819d9c00b2705f",
-   "volume_mm3": 13976.646,
+   "shape_sha256": "f7c0e09304d8fb2e3168ed3593a741566eed6ab248f6a75d5f6addef70c1c5ee",
+   "volume_mm3": 13860.14,
    "bbox": [
     [
      0.0,
@@ -1097,8 +1097,8 @@
   "TBD_plate_T": "5 mm",
   "TBD_plate_gap": "0.3 mm",
   "TBD_so_cb_D": "TBD_so_head_H + TBD_cover_boss_H",
-  "TBD_so_clr": "0.4 mm",
-  "TBD_so_head_D": "6 mm",
+  "TBD_so_clr": "0.8 mm",
+  "TBD_so_head_D": "6.6 mm",
   "TBD_so_head_H": "2 mm",
   "TBD_so_screw_D": "3 mm",
   "TBD_standoff_H": "REF_draft_standoff_H",
@@ -1213,6 +1213,7 @@
   "v5_seam_nut_AF": "4.0",
   "v5_seam_tab_end_X": "147.4",
   "v5_skirt_cover_H": "1.7",
+  "v5_so_bore_D": "3.4 mm",
   "v5_so_boss_D": "8 mm",
   "v5_so_insert_D": "5 mm",
   "v5_so_insert_H": "4 mm",
@@ -1302,7 +1303,7 @@
   "TBD_cover_H": 6.0,
   "TBD_cover_R": 2.5,
   "TBD_cover_T": 6.0,
-  "TBD_cover_boss_D": 5.4,
+  "TBD_cover_boss_D": 6.0,
   "TBD_cover_boss_H": 1.5,
   "TBD_cover_boss_clr": 0.3,
   "TBD_cover_cell": 18.5,
@@ -1336,8 +1337,8 @@
   "TBD_plate_T": 5.0,
   "TBD_plate_gap": 0.3,
   "TBD_so_cb_D": 3.5,
-  "TBD_so_clr": 0.4,
-  "TBD_so_head_D": 6.0,
+  "TBD_so_clr": 0.8,
+  "TBD_so_head_D": 6.6,
   "TBD_so_head_H": 2.0,
   "TBD_so_screw_D": 3.0,
   "TBD_standoff_H": 5.0,
@@ -1452,6 +1453,7 @@
   "v5_seam_nut_AF": 4.0,
   "v5_seam_tab_end_X": 147.4,
   "v5_skirt_cover_H": 1.7,
+  "v5_so_bore_D": 3.4,
   "v5_so_boss_D": 8.0,
   "v5_so_insert_D": 5.0,
   "v5_so_insert_H": 4.0,

@@ -57,7 +57,7 @@ def pad_target_plate(suffix, pad):
 FRAME_T = 3.0
 PAD_TOP_Z = 8.0                    # plate_top_Z - TBD_plate_T
 PAD_ROOT_Z = 1.5                   # pads start inside the frame
-SO_BORE_D = 3.4                    # TBD_so_screw_D + TBD_so_clr
+SO_BORE_D = 3.4                    # v5_so_bore_D: under the insert, which holds the screw; the plate hole is wider (3.8)
 SO_POCKET_Z = 2.0                  # band boundary kept from the hex pocket era: the case head recesses start here too
 INSERT_D, INSERT_H = 5.0, 4.0      # v5_so_insert_D, v5_so_insert_H: stock round brass M3 insert (PURCHASE.md)
 INSERT_HOLE_D = 4.2                # v5_so_insert_hole_D: heat-set hole; the B coupon row D tries 4.0-4.6
@@ -86,7 +86,9 @@ PARAMS = [
     ('v5_so_boss_D', f'{BOSS_D:g} mm', '[설계 2026-11-12] SO 인서트 보스 지름(Z 1.5–8). AF 8.5 팔각 보존 구역 안. 외곽선·plate 플랜지에 걸리면 잘리고, '
      f'그때도 구멍까지 살 {BOSS_WALL_MIN:g} 이상'),
     ('v5_so_insert_hole_depth', 'plate_top_Z - TBD_plate_T - TBD_frame_T', '[유도값 2026-11-12] 인서트 구멍 깊이 = 보스 윗면 Z 8 − 프레임 윗면 Z 3 = 5. '
-     '인서트 4 + 녹은 수지 자리 1. 아래 프레임에는 M3 관통 Ø3.4'),
+     '인서트 4 + 녹은 수지 자리 1. 아래 프레임에는 M3 관통 v5_so_bore_D'),
+    ('v5_so_bore_D', f'{SO_BORE_D:g} mm', '[설계 2026-12-22] mount 프레임의 M3 관통홀. 나사 위치는 인서트가 잡으므로 plate 구멍(TBD_so_clr)을 '
+     '넓힐 때 따라가지 않는다'),
 ]
 
 # KS-3X1 drawing XY, with conservative cylindrical guides and rectangular contacts.
@@ -542,7 +544,7 @@ def emit(feature, sketch, profile_set):
         for name in p['bores']:
             _, _, expr = SO_ANCHORS[name]
             cylinder(f'MOUNT_{suffix}_{name}_BORE', expr, -1.0, 'plate_top_Z - TBD_plate_T + 2',
-                     '(TBD_so_screw_D + TBD_so_clr) / 2', mount)
+                     '(v5_so_bore_D) / 2', mount)
             cylinder(f'MOUNT_{suffix}_{name}_INSERT', expr, 'TBD_frame_T', 'v5_so_insert_hole_depth + 0.1',
                      '(v5_so_insert_hole_D) / 2', mount)
         for name, (anchor, axis, half, head) in ((n, v[1:]) for n, v in CASE_ANCHORS.items() if v[0] == suffix):
