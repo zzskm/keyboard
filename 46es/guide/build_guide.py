@@ -628,6 +628,7 @@ def build_page(spec, ctx, model_name, model_sha, n_renders):
     foot = "".join(f"<p>{ctx.text(p)}</p>" for p in spec.get("footer", [])) + f"<p>{auto_foot}</p>"
     robots = '<meta name="robots" content="noindex, nofollow">\n' if pg.get("noindex") else ""
     css = (HERE / "assets" / "guide.css").read_text(encoding="utf-8")
+    start = (HERE / "assets" / "start.js").read_text(encoding="utf-8")
     fallback_hero = f'img/{pg["hero"]}.png' if pg.get("hero") and pg["hero"] in ctx.sizes else ''
     stage = assembly.markup(ctx.interactive, fallback_hero=fallback_hero)
     links = "".join(f'<a href="#{s["id"]}">{ctx.text(s["title"])}</a>' for s in spec["sections"] if s["type"] in SECTIONS)
@@ -662,7 +663,8 @@ def build_page(spec, ctx, model_name, model_sha, n_renders):
 <dialog id="figure-box"><button type="button" class="close" aria-label="닫기">닫기</button><div class="scroll"><img id="figure-img" alt=""></div><p id="figure-cap"></p></dialog>
 <noscript><style>.cards .card{{display:block!important}}.turn,.list-box .meter,#motion-stage{{display:none!important}}</style></noscript>
 <script type="module" src="motion/steps.js"></script>
-<script type="module" src="motion/controller.js"></script>
+<script type="module">
+{start}</script>
 </body>
 </html>
 """

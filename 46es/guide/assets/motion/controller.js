@@ -18,24 +18,6 @@ import { chooseLevel, watchFrames } from './quality.js';
 
 const $ = (id) => document.getElementById(id);
 
-function activateFallback(reason) {
-  const loading = $('motion-loading');
-  const canvasHost = $('motion-canvas');
-  const overlay = $('motion-overlay');
-  const fallback = $('motion-fallback');
-  const playBtn = $('btn-play');
-  const scrubber = $('timeline-scrubber');
-
-  if (loading) loading.hidden = true;
-  if (canvasHost) canvasHost.hidden = true;
-  if (overlay) overlay.style.display = 'none';
-  if (fallback) fallback.hidden = false;
-  if (playBtn) playBtn.disabled = true;
-  if (scrubber) scrubber.disabled = true;
-  document.documentElement.dataset.motionFallback = '1';
-  if (reason) console.warn('46es motion fallback:', reason);
-}
-
 async function main() {
   const stageFrame = $('stage-frame');
   const canvasHost = $('motion-canvas');
@@ -70,7 +52,7 @@ async function main() {
       preserveDrawingBuffer: true,
     });
   } catch (err) {
-    activateFallback(err);
+    window.__showStills(err, false);
     return;
   }
 
@@ -80,7 +62,7 @@ async function main() {
 
   renderer.domElement.addEventListener('webglcontextlost', (ev) => {
     ev.preventDefault();
-    activateFallback('webglcontextlost');
+    window.__showStills('webglcontextlost');
   });
 
   let data;
@@ -94,7 +76,7 @@ async function main() {
       if (statusTextEl) statusTextEl.textContent = `3D 불러오는 중 ${Math.round(pct * 100)}%`;
     });
   } catch (err) {
-    activateFallback(err);
+    window.__showStills(err);
     return;
   }
 
@@ -1104,4 +1086,7 @@ async function main() {
   bomGrid.workWhenIdle(assets.materialRecords.map((rec) => () => buildEdges(rec.edge)));
 }
 
-main();
+main().catch((err) => {
+  window.__showStills(err); // start.js, in the page itself
+  throw err;
+});

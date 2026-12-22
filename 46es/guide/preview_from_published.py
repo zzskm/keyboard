@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Look at the current page code (motion/*.js, motion.css, guide.css) on an already published build, without SolidCraft.
+"""Look at the current page code (motion/*.js, motion.css, guide.css, start.js) on an already published build, without SolidCraft.
 
 The text, the figures and the meshes are those of the published build; only the code and the styles are the local ones.
 It stops when the published build is for another CAD model or another data format. The result is a UI preview, not a
@@ -37,6 +37,9 @@ def build(source, out):
     page = (source / 'index.html').read_text(encoding='utf-8')
     page, styles = re.subn(r'(<style>\n).*?(</style>\n<link rel="stylesheet" href="motion/motion.css">)',
                            lambda m: m[1] + css + m[2], page, count=1, flags=re.S)
+    # a build from before start.js loads controller.js by its own tag and is left as it is
+    start = (HERE / 'assets/start.js').read_text(encoding='utf-8')
+    page = re.sub(r'(<script type="module">\n).*?(</script>\n</body>)', lambda m: m[1] + start + m[2], page, count=1, flags=re.S)
     page, titles = re.subn(r'<title>(.*?)</title>', r'<title>UI 미리보기 · \1</title>', page, count=1)
     if (styles, titles) != (1, 1):
         raise SystemExit('The published index.html does not have the expected head.')

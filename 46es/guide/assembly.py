@@ -547,7 +547,8 @@ def markup(config=None, fallback_hero='img/hero.png', status_badge=''):
     <div id="motion-loading" class="motion-loading" role="status"><span id="motion-status-text">3D 불러오는 중</span></div>
     <div id="motion-fallback" class="motion-fallback" hidden>
       {hero_html}
-      <div class="fallback-badge">이 기기에서는 3D를 볼 수 없다. 단계마다 있는 그림과 글로 조립한다.</div>
+      <div id="motion-fallback-text" class="fallback-badge">이 기기에서는 3D를 볼 수 없다. 단계마다 있는 그림과 글로 조립한다.</div>
+      <button id="btn-reload" class="fallback-reload" type="button" hidden>다시 불러오기</button>
     </div>
   </div>
   <div class="control-bar" role="region" aria-label="3D 조작">

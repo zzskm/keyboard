@@ -15,7 +15,9 @@ Verifies:
   7. The movement of a step ends at the same place as with reduced motion.
   8. The three quality levels of the 3D view: chosen by itself or by ?quality=, a picture without shader errors in each,
      no drawing while nothing moves, and the stills when WebGL is lost while the page is open.
-  9. Without WebGL and without JavaScript, and in print, all steps can be read with their stills and figures.
+  9. A script file that does not arrive (page code, 3D library, step code): asked for once more, then the stills, the
+     steps still work and a button loads the page again.
+ 10. Without WebGL and without JavaScript, and in print, all steps can be read with their stills and figures.
 """
 import argparse
 import json
@@ -448,6 +450,54 @@ def check_quality(browser, base_url, errors):
     return found
 
 
+def check_missing_scripts(browser, base_url, data, errors):
+    """A script of the page or of the 3D library that does not arrive: asked for once more, then the stills and a button."""
+    gave_up = "document.documentElement.dataset.motionFallback === '1'"
+    tries = {}
+    for name in ('motion/surface.js', 'vendor/GLTFLoader.js', 'motion/steps.js'):
+        page = browser.new_page(viewport={'width': 390, 'height': 844}, reduced_motion='reduce')
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        asked = []
+
+        def refuse(route):
+            asked.append(route.request.url)
+            route.abort('connectionrefused')
+
+        page.route(f'**/{name}*', refuse)
+        page.goto(base_url + '#step-spine')
+        page.wait_for_function(gave_up, timeout=12000)
+        assert len(asked) == 2, f'{name}: asked for {len(asked)} times'
+        assert page.locator('#motion-loading').is_hidden() and page.locator('#motion-fallback').is_visible(), name
+        assert page.locator('#btn-reload').is_visible() and not page.evaluate(OVERFLOW), name
+        if name == 'motion/steps.js':
+            assert page.locator('.card .todo:visible').count() == STEPS, 'without steps.js every step must be open'
+        else:
+            page.click('#step-next')
+            step = page.evaluate('window.__guide.getState()')
+            following = [s['id'] for s in data['work_steps']].index('spine') + 1
+            assert step['id'] == data['work_steps'][following]['id'] and step['done'] == ['spine'], (name, step)
+            assert page.locator(f"#card-{step['id']} .todo li").first.is_visible(), name
+            if page.locator('.card img.still').count():
+                assert page.locator(f"#card-{step['id']} img.still").is_visible(), name
+        page.unroute(f'**/{name}*')
+        page.click('#btn-reload')
+        page.wait_for_function(READY, timeout=120000)
+        assert page.locator('#motion-fallback').is_hidden() and page.locator('#motion-canvas canvas').is_visible(), name
+        page.close()
+
+        # one lost request: the second one brings the 3D view without the reader doing anything
+        page = browser.new_page(viewport={'width': 390, 'height': 844}, reduced_motion='reduce')
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        asked = []
+        page.route(f'**/{name}*', lambda route: (asked.append(1), route.abort('connectionrefused') if len(asked) == 1 else route.continue_()))
+        page.goto(base_url)
+        page.wait_for_function(READY, timeout=120000)
+        assert page.locator('#motion-fallback').is_hidden(), name
+        tries[name] = len(asked)
+        page.close()
+    return tries
+
+
 def check_reading(browser, base_url, data):
     """No WebGL, no JavaScript, print: every step with its instructions, its still and its figures."""
     page = browser.new_page(viewport={'width': 1280, 'height': 800})
@@ -460,7 +510,7 @@ def check_reading(browser, base_url, data):
     """)
     page.goto(base_url)
     page.wait_for_function("document.documentElement.dataset.motionFallback === '1'", timeout=30000)
-    assert page.locator('#motion-fallback').is_visible()
+    assert page.locator('#motion-fallback').is_visible() and page.locator('#btn-reload').is_hidden()
     page.evaluate("window.__guide.open('trial')")
     assert page.locator('#card-trial .todo li').first.is_visible()
     has_stills = page.locator('.card img.still').count()
@@ -501,6 +551,7 @@ def run(base_url, shot_prefix, executable=None):
         places = check_places(browser, base_url, errors)
         check_movement(browser, base_url, errors)
         quality = check_quality(browser, base_url, errors)
+        missing = check_missing_scripts(browser, base_url, data, errors)
         stills = check_reading(browser, base_url, data)
         browser.close()
 
@@ -522,6 +573,7 @@ def run(base_url, shot_prefix, executable=None):
         'step_scroll_y': places,
         'stills': stills,
         'quality_colours': quality,
+        'missing_scripts': missing,
         'page_errors': errors,
         'fallback': 'passed',
     }

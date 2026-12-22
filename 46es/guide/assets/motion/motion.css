@@ -590,6 +590,15 @@ html, body.motion-page {
   letter-spacing: 0.08em;
 }
 
+.motion-fallback {
+  font-family: var(--m-sans);
+}
+
+html[data-motion-fallback] .control-bar :disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 .motion-fallback img {
   max-width: min(92%, 1200px);
   max-height: 76%;
@@ -599,7 +608,25 @@ html, body.motion-page {
   background: #fff;
 }
 
+.fallback-reload {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--m-ink);
+  color: #fff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fallback-reload[hidden] {
+  display: none;
+}
+
 .fallback-badge {
+  max-width: calc(100% - 32px);
   padding: 5px 12px;
   border: 1px solid var(--m-orange);
   border-radius: 3px;
@@ -1144,6 +1171,16 @@ html, body.motion-page {
 
 html[data-motion-fallback] .still {
   display: block;
+}
+
+/* steps.js did not load: every step is open, as without JavaScript */
+html[data-plain] .cards .card {
+  display: block;
+}
+
+html[data-plain] .turn,
+html[data-plain] .list-box .meter {
+  display: none;
 }
 
 .todo {
