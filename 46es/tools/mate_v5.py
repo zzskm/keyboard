@@ -38,7 +38,7 @@ FUSE = ctrl_v5.FUSE
 PLATE_FRONT_Y = seam_v5.PLATE_FRONT_Y
 STRIP_X0, STRIP_Y1 = 111.0, 16.0           # strip of plate L: back face X, rear edge Y (past the seam bend at Y 11)
 SO6 = mounts_v5.SO_ANCHORS['SO6'][1]
-CB_D, CB_DEPTH, BORE_D = 6.0, 3.5, 3.4     # TBD_so_head_D, TBD_so_cb_D, TBD_so_screw_D + TBD_so_clr
+CB_D, CB_DEPTH, BORE_D = 6.6, 3.5, 3.8     # TBD_so_head_D, TBD_so_cb_D, TBD_so_screw_D + TBD_so_clr
 LEGMAG_DX = -15.0                          # leg magnet beside SO6: near enough for the boss tab to cover both
 LEGMAG_AT = (round(SO6[0] + LEGMAG_DX, 6), 2.5)       # v5_legmag_*_Y: the real distance from the plate edge
 LEGMAG_D, LEGMAG_DEPTH = 3.3, 2.1          # TBD_magnet_D + 2 v5_legmag_plate_clr, TBD_magnet_T + TBD_magnet_clr
@@ -118,7 +118,7 @@ def prisms():
                 -over, TOP_Z - FRAME_T))
     for i, d in enumerate(INSERT_D):
         out.append((MOUNT_END, f'INSERT_{i}', 'cut', (insert_x(i), INSERT_Y, d), -over, INSERT_DEPTH))
-        out.append((MOUNT_END, f'INSERT_BORE_{i}', 'cut', (insert_x(i), INSERT_Y, BORE_D), -over, TOP_Z + over))
+        out.append((MOUNT_END, f'INSERT_BORE_{i}', 'cut', (insert_x(i), INSERT_Y, mounts_v5.SO_BORE_D), -over, TOP_Z + over))
     r, y0 = REST, rest_face()
     up = lambda z: TOP_Z - z                     # assembly Z -> part Z on this end
     seat = r['gap'] + r['H']
@@ -231,6 +231,7 @@ def check(evaluated, values):
     for name, value in [('TBD_so_head_D', CB_D), ('TBD_so_cb_D', CB_DEPTH), ('TBD_magnet_D', LEGMAG_D - 2 * values['v5_legmag_plate_clr']),
                         ('v5_legmag_L_Y', LEGMAG_AT[1]), ('v5_legpad_L', 2 * LEGPAD_HALF), ('TBD_frame_T', FRAME_T),
                         ('v5_so_insert_hole_D', INSERT_D[SO4_INDEX]), ('v5_so_insert_hole_depth', INSERT_DEPTH),
+                        ('v5_so_bore_D', mounts_v5.SO_BORE_D),
                         ('v5_so_boss_D', mounts_v5.BOSS_D), ('v5_rear_rest_L', r['L']), ('v5_rear_rest_W', r['W']),
                         ('v5_rear_rest_H', r['H']), ('v5_rear_rest_lip_W', r['lip_W']), ('v5_rear_rest_lip_H', r['lip_H']),
                         ('v5_rear_rest_tenon_L', r['tenon_L']), ('v5_rear_rest_tenon_H', r['tenon_H']),

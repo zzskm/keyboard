@@ -73,7 +73,7 @@ PARAMS = [
     ('SMP_m2_step', '0.2 mm', '[쿠폰] M2 구멍 단계'),
     ('SMP_m2_min', 'split_M2_clear_D - 2 * SMP_m2_step', '[쿠폰] M2 구멍 첫 값. 셋째가 split_M2_clear_D'),
     ('SMP_m3_step', '0.2 mm', '[쿠폰] M3 관통 단계'),
-    ('SMP_m3_min', 'TBD_so_screw_D + TBD_so_clr - 2 * SMP_m3_step', '[쿠폰] M3 관통 첫 값. 셋째가 plate·mount M3 구멍'),
+    ('SMP_m3_min', 'TBD_so_screw_D + TBD_so_clr - 2 * SMP_m3_step', '[쿠폰] M3 관통 첫 값 = mount 관통홀. 셋째가 plate M3 구멍'),
     ('SMP_cb_step', '0.2 mm', '[쿠폰] 카운터보어 단계'),
     ('SMP_cb_min', 'TBD_so_head_D - SMP_cb_step', '[쿠폰] 카운터보어 첫 값. 둘째가 plate 카운터보어(보스 편측 여유 0.2/0.3/0.4)'),
     ('SMP_legmag_step', '0.1 mm', '[쿠폰] plate 다리 자석 포켓 단계'),

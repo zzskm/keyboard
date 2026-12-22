@@ -4,22 +4,22 @@
   "firmware/46es_kbfirmware.json": "1b0dbb379cfec7261b49bc7074cef33837958754ebdd0528759a4f424e757951",
   "inspection/data/features_by_panel.json": "371b21a41b714b1694d1f7c43e97121821d22f60dd8840bea91220dcb88d0c14",
   "model/mounts_cadcraft_phase1.dxf": "8bf9ba7c9f06a1cbeeb276935114c135bceb89c183b6a99e7402ec5123d703b5",
-  "model/seam_v5_base.json": "3de4d2feaeab9a6fc48b15bb1da16f6f730bca98143cfbfd6f680c85c326dd3c",
+  "model/seam_v5_base.json": "9b58b4af1216d5b16669b2080d4921d96397cda18c2f5c8ba46278d38d49e918",
   "tools/build_seam_v5.py": "ast:30b1f74d5bc9680b5b1f441c9cd3c37eb1c99877655f7729c4fe5a564cdc4ff0",
-  "tools/coupon_v5.py": "ast:340dae68e5390d0e216622a77cc55f083e5a1dd3cc31caae7598836ca7ba55c2",
+  "tools/coupon_v5.py": "ast:fed3c9255d04bedfbfab3ef199f50c8ab81da07b154500a4bca134da4d0c7bd1",
   "tools/cover_logo_xifiction.json": "953d82c25ee394e16a754c1aa1e1600a6d619a5d716fc815b7df51f3cfa51773",
   "tools/cover_pattern_v5.py": "ast:34e7ec6c845c3198746d777c2a2e5615e6412315b51beaddc3e5eb4c1429ecaf",
   "tools/cover_v5.py": "ast:f51ff8618d92471353b1f7adcad2c7dcc415cdf9b1a4d0b5d12e4c8155f909c1",
   "tools/ctrl_v5.py": "ast:41b7f7a0488dd8579ec145fd94d3b68f7012f7950b319407a74e26c41e3e93f8",
   "tools/hardware_v5.py": "ast:ce6906ca058a044972578991ae08ddff9247b8ae940c135d771d9ca48e1061b0",
   "tools/make_key_dxf.py": "ast:55f2262eea711da74fb9777051a6e0c954e537eec613ff83925822c7b9829a52",
-  "tools/mate_v5.py": "ast:16f873b13fe2a037e61ab3ccf7a20fb0bfd13e2ff206e8ccccb26ee5effa6908",
-  "tools/mounts_v5.py": "ast:9a207ef94489637ead162e3219e82d32074fcddc3b67e16b88d8250ba5f18951",
+  "tools/mate_v5.py": "ast:5dab62622f4a263be247bd66c54220cd6d20bfce218b5d77f03d25579afe13f8",
+  "tools/mounts_v5.py": "ast:b541479b69929c2af8246a8afc7d367797d00141988a94ac7831c0974dd5a8b9",
   "tools/seam_v5.py": "ast:a72315a92ecf170ef975290f322395ae034eef2d33f5e3977c53c7659b3fa77f",
   "tools/spine_v5.py": "ast:57c0534b5757096718cef8fb91718733ca4d8f3153422f90550864911d73795e"
  },
  "output": "model/46es_mount_seam_v5.sc",
- "output_sha": "7a51984805a2255c6e797d928cfa1e2ab742e49f5826689dc0540908c1d54d6b",
+ "output_sha": "87ef7a4370e875109d176efca91443085264321e9e69262eae97d6193ab0f1db",
  "trials_output": "model/ctrl_trials_v5.sc",
- "trials_output_sha": "85bd98d49989c722d88e90352857bd68cf5a70beaa0b5d104ad03c63882f872a"
+ "trials_output_sha": "e4f6d0f738c14044e8fdf136b0a9dee9dcb6bc53cb46400190141b8bb2dfdf30"
 }
