@@ -78,7 +78,7 @@ function cloneSampleForThumbnail(item, sampleObjects, partsById) {
       : sampleKey === 'controller' || sampleKey === 'diodes' ? (obj.material?.color?.clone() || new THREE.Color(0x2e7d6c))
       : sampleKey.startsWith('keycap:') ? new THREE.Color(0xebe6dc)
       : sampleKey.startsWith('COVER_') ? new THREE.Color(0xa6c4df)
-      : sampleKey === 'magnets' ? new THREE.Color(0xd8e0e8)
+      : sampleKey === 'magnets-cover' ? new THREE.Color(0xd8e0e8)
       : sampleKey === 'm3-upper' ? new THREE.Color(0x2a3038)
       : sampleKey === 'm2-plate' ? new THREE.Color(0xb8c2cc)
       : new THREE.Color(0x6e757d);
@@ -86,7 +86,7 @@ function cloneSampleForThumbnail(item, sampleObjects, partsById) {
     const mat = new THREE.MeshStandardMaterial({
       color: baseColor,
       roughness: isTransparent ? 0.3 : 0.62,
-      metalness: sampleKey === 'magnets' || sampleKey === 'm3-upper' || sampleKey === 'm2-plate' ? 0.45 : 0.06,
+      metalness: sampleKey === 'magnets-cover' || sampleKey === 'm3-upper' || sampleKey === 'm2-plate' ? 0.45 : 0.06,
       flatShading: true,
       transparent: isTransparent,
       opacity: isTransparent ? 0.66 : 1.0,
@@ -171,15 +171,15 @@ export function buildBomGrid(renderer, data, sceneAssets, domRefs, callbacks = {
   const prevPixelRatio = renderer.getPixelRatio();
   renderer.setPixelRatio(1);
 
-  // Build 6-group legend inside .bom-head
+  // Build 7-group legend inside .bom-head
   if (legendEl) {
     legendEl.innerHTML = '';
     for (const g of metrics.groups) {
       const chip = document.createElement('span');
       chip.className = 'bom-leg-chip';
       chip.dataset.group = g.code;
-      chip.innerHTML = `<i style="background:${g.color}"></i>${g.code.split('-')[0]}`;
-      chip.title = `${g.code} · ${g.label} (${g.count} pcs)`;
+      chip.innerHTML = `<i style="background:${g.color}"></i>${g.label}`;
+      chip.title = `${g.label} (${g.count}개)`;
       chip.addEventListener('mouseenter', () => onGroupHover(g));
       chip.addEventListener('mouseleave', () => onGroupHover(null));
       legendEl.appendChild(chip);
@@ -243,10 +243,10 @@ export function buildBomGrid(renderer, data, sceneAssets, domRefs, callbacks = {
     card.dataset.group = item.group;
     card.dataset.count = String(item.count);
     card.setAttribute('aria-pressed', 'false');
-    card.title = `${item.code} · ${item.spec} · ${item.group} (×${item.count})`;
+    card.title = `${item.code} · ${item.spec} (×${item.count})`;
     card.innerHTML =
       `<div class="bom-thumb"><img src="${dataUrl}" width="${W}" height="${H}" alt="${item.code}">` +
-      `<span class="bom-hidden-tag" hidden>HIDDEN</span></div>` +
+      `<span class="bom-hidden-tag" hidden>숨김</span></div>` +
       `<div class="bom-meta"><span class="bom-pip" style="background:${item.groupColor}"></span>` +
       `<span class="bom-code">${item.code}</span><span class="bom-spec">${item.spec}</span>` +
       `<span class="bom-qty">×${item.count}</span></div>`;
@@ -268,7 +268,7 @@ export function buildBomGrid(renderer, data, sceneAssets, domRefs, callbacks = {
   renderer.setPixelRatio(prevPixelRatio);
   target.dispose();
 
-  totalBadgeEl.textContent = `${metrics.totalParts} pcs`;
+  totalBadgeEl.textContent = `${metrics.totalParts}개`;
   container.dataset.bomCount = String(cards.length);
   container.dataset.bomSum = String(metrics.totalParts);
 

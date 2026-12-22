@@ -20,7 +20,10 @@ sys.path.insert(0, str(ROOT / 'tools'))
 
 import ctrl_v5 as c  # noqa: E402
 from make_key_dxf import load_keys, rect  # noqa: E402
-from mounts_v5 import MX_GUIDES, profiles as mount_profiles  # noqa: E402
+import hardware_v5 as hw  # noqa: E402
+from mounts_v5 import (CASE_ANCHORS, MX_CONTACT_SIZE, MX_CONTACTS, MX_GUIDES, SO_ANCHORS, SO_BORE_D, SO_PLATES,  # noqa: E402
+                       profiles as mount_profiles)
+import seam_v5  # noqa: E402
 
 FONT = "IBM Plex Sans KR, Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif"
 MONO = "IBM Plex Mono, Consolas, Menlo, monospace"
@@ -400,7 +403,7 @@ def snap_panels():
 
     def first(P, R):
         b = [arrow(*P(x0 + 10, -2.2), *P(x1 - 5, -1.1), ACCENT, 3, 11),
-             text(P(x0 + 12, -2.6)[0], P(x0 + 12, -2.6)[1] - 4, '+X 끝을 끝 립 아래로', 14, ACCENT, 'start', 700)]
+             text(P(x0 + 12, -2.6)[0], P(x0 + 12, -2.6)[1] - 4, 'USB 반대쪽 끝을 끝 립 아래로', 14, ACCENT, 'start', 700)]
         lx, lz = P(x1 - .3, c.CATCH_Z - c.LIP_FLAT)
         b.append(text(lx, lz - 12, '끝 립', 12, INK, 'end', 600))
         return b
@@ -413,8 +416,8 @@ def snap_panels():
         return b
 
     W1, H1 = (X1 - X0) * S + 20, (Z1 - Z0) * S + 40
-    out.append((svg(W1, H1, ''.join(bench(first, tilt=8.0)), '스냅 끼우기 1: +X 끝을 끝 립 아래로'),
-                '① 모듈을 뒤집어 놓고 +X 끝을 기울여 끝 립 아래로 넣는다(측면).'))
+    out.append((svg(W1, H1, ''.join(bench(first, tilt=8.0)), '스냅 끼우기 1: USB 반대쪽 끝을 끝 립 아래로'),
+                '① 모듈을 뒤집어 놓고, USB 반대쪽 끝을 기울여 끝 립 아래로 넣는다(옆에서 본 모습).'))
     out.append((svg(W1, H1, ''.join(bench(second)), '스냅 끼우기 2: USB 쪽을 누른다'),
                 '② USB 쪽을 누르면 양옆 암이 벌어졌다가 PCB 긴 변 위로 걸린다.'))
 
@@ -478,7 +481,7 @@ def snap_panels():
         b.append(arrow(sx, sy, sx, sy + sgn * 34, RISK, 3, 10))
     b.append(text(*T(c.ARM_FREE_X + 3.0, y0 - 4.6), '① 암 끝을 바깥으로', 13, RISK, 'start', 700))
     b.append(arrow(*T(x0 + 6, f['yc']), *T(x0 - 8, f['yc']), ACCENT, 3.5, 12))
-    b.append(text(*T(x0 - 2, f['yc'] - 2.6), '② USB 쪽을 들고 −X로', 13, ACCENT, 'end', 700))
+    b.append(text(*T(x0 - 2, f['yc'] - 2.6), '② 들어서 뺀다', 13, ACCENT, 'end', 700))
     for n, side in sorted(c.CLIPPED_PEGS):
         key = load_keys(.693, .667)[n - 1]
         a = math.radians(key['rot'])
@@ -491,7 +494,7 @@ def snap_panels():
                 b.append(text(cx + (-14 if n == 1 else 14), cy + 30, f'✂ {n}번 다리', 13, RISK, 'end' if n == 1 else 'start', 700))
     W4, H4 = (BX1 - BX0) * S4 + 20, (BY1 - BY0) * S4 + 20
     out.append((svg(W4, H4, ''.join(b), '스냅 빼기와 자를 스위치 다리'),
-                '모듈을 뒤집은 상태. 빼기: 양옆 암 끝을 벌리고 USB 쪽을 들어 −X로. 빨간 점은 처음 끼우기 전에 자르는 1·23번 스위치 다리.'))
+                '모듈을 뒤집은 모습. 빨간 점은 처음에 자르는 1번·23번 다리다. 보드를 뺄 때는 양옆 암 끝을 벌리고 USB 쪽을 들어 USB 방향으로 뺀다.'))
     return out
 
 
@@ -597,15 +600,269 @@ def keycap_map(keys):
     return svg((x_hi - x_lo) * S, H + 24, ''.join(b), '키캡 폭 배치')
 
 
+# ------------------------------------------------------------------ mounts in the case
+MOUNT_FILL, STEEL, BRASS, CASE_FILL, NEW = '#c3c9cf', '#7d8790', '#d6a13a', '#ddd8cd', '#f4d9b8'
+MOUNT_LABELS = {'L': '왼쪽', 'R': '오른쪽', 'REAR': '가운데', 'FRONT': '앞'}
+
+
+def case_map(ctx):
+    """Top view: the four mounts, their case screws with the slot direction, the SO seats and the rear bosses."""
+    boxes = [ctx.bodies[n]['bbox'] for n in ('PLATE_L_SPLIT_V1', 'PLATE_R_SPLIT_V1')]
+    x_lo, x_hi = min(b['min'][0] for b in boxes) - 8, max(b['max'][0] for b in boxes) + 8
+    y_lo, y_hi = min(b['min'][1] for b in boxes) - 8, max(b['max'][1] for b in boxes) + 14
+    S = 2.5
+
+    def P(x, y):
+        return (x - x_lo) * S, (y_hi - y) * S
+
+    W, H = (x_hi - x_lo) * S, (y_hi - y_lo) * S
+    b = [box(*P(x_lo + 5, y_hi - 7), *P(x_hi - 5, y_lo + 4), fill='#faf8f3', stroke=CASE_FILL, width=8),
+         text(W * .27, 14, '케이스 뒤쪽 (USB)', 14, MUTED), text(W * .33, H - 30, '케이스 앞쪽', 14, MUTED)]
+    for n in range(1, 5):
+        bb = ctx.bodies[f'REF_PSD_REAR_BOSS_{n}']['bbox']
+        cx, cy = P((bb['min'][0] + bb['max'][0]) / 2, bb['max'][1])
+        r = (bb['max'][0] - bb['min'][0]) / 2 * S
+        b.append(f'<path d="M {cx - r:.1f} {cy:.1f} A {r:.1f} {r:.1f} 0 0 0 {cx + r:.1f} {cy:.1f} Z" fill="{CASE_FILL}" stroke="{MUTED}"/>')
+        b.append(text(cx, cy - 14, f'보스 {"①②③④"[n - 1]}', 14, INK, weight=700))
+    for suffix, prof in mount_profiles().items():
+        b.append(poly([P(*q) for q in list(prof['outline'].exterior.coords)[:-1]], fill=MOUNT_FILL, stroke='#5f6770', width=1.4))
+    for suffix, (x, y) in {'L': (12.5, 26), 'R': (252, 34), 'REAR': (118, 66), 'FRONT': (160, 20)}.items():
+        cx, cy = P(x, y)
+        b.append(text(cx + (56 if suffix == 'L' else -50 if suffix == 'REAR' else 0), cy, f'{MOUNT_LABELS[suffix]} mount', 14, ACCENT, weight=700))
+    for name, (_, (x, y), axis, half, _) in CASE_ANCHORS.items():
+        cx, cy = P(x, y)
+        d = (19, 0) if axis == 'X' else (0, 19)
+        for sign in (-1, 1):
+            b.append(arrow(cx, cy, cx + sign * d[0], cy + sign * d[1], RISK, 2.5, 8))
+        b.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="5.5" fill="{RISK}"/>')
+        right = name not in ('H04', 'H06')
+        b.append(text(cx + (28 if right else -28), cy - 14, name, 14, RISK, 'start' if right else 'end', 700))
+    for name, (_, (x, y), _) in SO_ANCHORS.items():
+        cx, cy = P(x, y)
+        b.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{ctx.params["v5_so_insert_D"] / 2 * S:.1f}" fill="{BRASS}" stroke="{INK}"/>')
+        b.append(text(cx + (20 if x < 200 else -22), cy, name, 14, INK, 'start' if x < 200 else 'end', 700))
+    y = H + 18
+    b.append(f'<circle cx="20" cy="{y}" r="7" fill="{RISK}"/>' + text(34, y, '케이스 나사. 화살표 방향으로 자리를 옮길 수 있다', 14, INK, 'start'))
+    b.append(f'<circle cx="20" cy="{y + 24}" r="8" fill="{BRASS}" stroke="{INK}"/>' + text(34, y + 24, 'M3 인서트. plate를 고정하는 자리', 14, INK, 'start'))
+    return svg(W, H + 60, ''.join(b), 'mount 4개와 케이스 나사 자리')
+
+
+# ------------------------------------------------------------------ heat-set insert
+def insert_panels(ctx):
+    v = ctx.params
+    D, L, hole, deep = v['v5_so_insert_D'], v['v5_so_insert_H'], v['v5_so_insert_hole_D'], v['v5_so_insert_hole_depth']
+    top, S, wall = v['plate_top_Z'] - v['TBD_plate_T'], 15.0, 5.0
+
+    def panel(title, lift, tone, mark, caption, iron=False):
+        W, H = 250, 285
+
+        def P(x, z):
+            return W / 2 + x * S, H - 34 - z * S
+
+        b = [text(W / 2, 18, title, 14, tone, weight=700)]
+        for sign in (-1, 1):
+            b.append(poly([P(sign * wall, 0), P(sign * SO_BORE_D / 2, 0), P(sign * SO_BORE_D / 2, top - deep), P(sign * hole / 2, top - deep),
+                           P(sign * hole / 2, top), P(sign * wall, top)], fill=MOUNT_FILL, stroke='#5f6770', width=1.2))
+            b.append(box(*P(sign * 1.5, top - L + lift), *P(sign * D / 2, top + lift), fill=BRASS, stroke='#8a6415', width=1.2))
+        b.append(line([P(-wall - 1.4, top), P(wall + 1.4, top)], ACCENT, 1.5, ' stroke-dasharray="5 4"'))
+        b.append(text(W / 2, H - 14, 'mount', 12, MUTED))
+        if iron:
+            tip = P(0, top + lift + .1)
+            b.append(poly([(tip[0] - 22, tip[1]), (tip[0] + 22, tip[1]), (tip[0] + 14, tip[1] - 34), (tip[0] - 14, tip[1] - 34)], fill='#4a525a'))
+            b.append(arrow(tip[0] + 48, tip[1] - 24, tip[0] + 48, tip[1] + 26, RISK, 3.5, 11))
+        if mark:
+            b.append(text(W - 26, 70, mark, 30, tone, weight=700))
+        return svg(W, H, ''.join(b), title), caption
+
+    return [panel('인두로 수직으로', 2.6, INK, '', f'① 인서트(Ø{D:g} × {L:g})를 구멍(Ø{hole:g} × 깊이 {deep:g})에 세우고 인두로 천천히 누른다.', iron=True),
+            panel('윗면이 같으면 끝', 0, '#2a7849', '✓', '② 점선까지만 누른다. 식을 때까지 누르고 있는다.'),
+            panel('튀어나오면 안 됨', .9, RISK, '✕', '③ 윗면보다 나오면 plate가 뜬다. 다시 데워 더 누른다.')]
+
+
+# ------------------------------------------------------------------ front seam
+def seam_panels(ctx):
+    m = seam_v5.PRODUCTION
+    tab, pocket = seam_v5.outlines(m)
+    top, bottom, (sx, sy) = seam_v5.PLATE_TOP_Z, seam_v5.PLATE_BOTTOM_Z, m.screw
+    X0, X1, S = 128.0, 154.0, 17.0
+    LEFT, RIGHT = '#cfe3e6', '#e6e2d8'
+    W = (X1 - X0) * S
+    out = []
+
+    # ① drop the tab in from above (section through the screw)
+    def section(lift, screw, title, extra):
+        def P(x, z):
+            return (x - X0) * S, 236 - (z - 6) * S
+
+        b = [text(12, 18, title, 14, INK, 'start', 700)]
+        floor = top - m.tab_T
+        nut_top = bottom + m.nut_D
+        half = m.nut_AF / 2
+        x_seam, x_end = seam_v5.R_EDGE_X, pocket[1][0]
+        b.append(poly([P(x_seam, bottom), P(sx - half, bottom), P(sx - half, nut_top), P(sx - 1.2, nut_top), P(sx - 1.2, floor), P(x_seam, floor)],
+                      fill=RIGHT, stroke='#8b8372', width=1.4))
+        b.append(poly([P(sx + half, bottom), P(X1, bottom), P(X1, top), P(x_end, top), P(x_end, floor), P(sx + 1.2, floor), P(sx + 1.2, nut_top), P(sx + half, nut_top)],
+                      fill=RIGHT, stroke='#8b8372', width=1.4))
+        z = lambda v: v + lift
+        cb = top - m.cb_D
+        b.append(poly([P(X0, z(bottom)), P(seam_v5.L_EDGE_X, z(bottom)), P(seam_v5.L_EDGE_X, z(floor)), P(sx - 1.2, z(floor)), P(sx - 1.2, z(cb)),
+                       P(sx - 2.2, z(cb)), P(sx - 2.2, z(top)), P(X0, z(top))], fill=LEFT, stroke=ACCENT, width=1.4))
+        b.append(poly([P(sx + 1.2, z(floor)), P(tab[1][0], z(floor)), P(tab[1][0], z(top)), P(sx + 2.2, z(top)), P(sx + 2.2, z(cb)), P(sx + 1.2, z(cb))],
+                      fill=LEFT, stroke=ACCENT, width=1.4))
+        b.append(box(*P(sx - seam_v5.REF_NUT_AF / 2, nut_top - seam_v5.NUT_H), *P(sx + seam_v5.REF_NUT_AF / 2, nut_top), fill=STEEL, stroke='#4a525a', width=1.2))
+        if screw:
+            b.append(box(*P(sx - 1, cb - seam_v5.SCREW_L), *P(sx + 1, cb), fill='#4a525a'))
+            b.append(box(*P(sx - seam_v5.SCREW_HEAD_D / 2, cb), *P(sx + seam_v5.SCREW_HEAD_D / 2, cb + seam_v5.SCREW_HEAD_H), fill='#4a525a'))
+        b.append(text(P(X0 + 3.4, 0)[0], P(0, z(10.5))[1], '왼쪽 plate', 13, ACCENT, weight=700))
+        b.append(text(P(X1 - 3.2, 0)[0], P(0, 10.5)[1], '오른쪽', 13, '#6b6353', weight=700))
+        return svg(W, 252, ''.join(b + extra(P)), title)
+
+    out.append((section(3.6, False, '위에서 내린다', lambda P: [
+        arrow(*P(143.8, 16.2), *P(143.8, 13.4), RISK, 3.5, 11),
+        text(P(sx, 0)[0], P(0, 7.0)[1], '너트를 먼저 눌러 끼운다', 13, RISK, weight=700)]),
+        '① 너트를 끼운 오른쪽 plate 위로 왼쪽 plate의 탭을 내린다(옆에서 자른 모습).'))
+    out.append((section(0, True, 'M2×5로 조인다', lambda P: [
+        text(P(sx + 2.8, 0)[0], P(0, bottom + m.nut_D + .65)[1], f'너트 위 살 {m.floor - m.nut_D:.1f}', 13, RISK, 'start', 700),
+        text(P(sx, 0)[0], P(0, 14.0)[1], '나사머리는 윗면 아래', 13, INK, weight=600)]),
+        f'② M2×5를 가볍게 조인다. 너트 위 살이 {m.floor - m.nut_D:.1f} mm뿐이다.'))
+
+    # ③ plan: the hook only passes from above
+    def Q(x, y):
+        return (x - X0) * S, 30 + (15.0 - y) * S
+
+    b = [text(12, 16, '위에서 본 모습', 14, INK, 'start', 700),
+         box(*Q(X0, 15), *Q(seam_v5.L_EDGE_X, 1), fill=LEFT, stroke=ACCENT, width=1.4),
+         box(*Q(seam_v5.R_EDGE_X, 15), *Q(X1, 1), fill=RIGHT, stroke='#8b8372', width=1.4),
+         poly([Q(*q) for q in pocket], fill='#ffffff', stroke='#8b8372', width=1.4),
+         poly([Q(*q) for q in tab], fill=LEFT, stroke=ACCENT, width=1.4)]
+    cx, cy = Q(sx, sy)
+    b.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{seam_v5.SCREW_HEAD_D / 2 * S:.1f}" fill="#4a525a"/>' + text(cx, cy, 'M2×5', 13, '#ffffff', weight=700))
+    hx, hy = Q((seam_v5.NECK_END_X + seam_v5.TAB_END_X) / 2, seam_v5.TAB_Y[1] + seam_v5.HOOK_Y / 2)
+    b.append(text(hx, hy, '턱', 14, RISK, weight=700))
+    b.append(text(Q(X1 - .4, 0)[0], Q(0, 13.9)[1], '이 턱 때문에 옆으로는', 12, RISK, 'end', 600) + text(Q(X1 - .4, 0)[0], Q(0, 13.1)[1], '들어가지 않는다', 12, RISK, 'end', 600))
+    out.append((svg(W, 30 + 14 * S + 10, ''.join(b), '앞 이음을 위에서 본 모습'), f'③ 탭 끝의 턱이 좌우로 벌어지는 것을 막는다. 둘레 틈은 {m.fit:g} mm.'))
+    return out
+
+
+# ------------------------------------------------------------------ rear rest block
+def rear_rest_panels(ctx):
+    v = ctx.params
+    rest, boss = ctx.bodies['REAR_REST_1_V5']['bbox'], ctx.bodies['REF_PSD_REAR_BOSS_1']['bbox']
+    y0, y1 = rest['min'][1], rest['max'][1]
+    top, under = v['plate_top_Z'], v['plate_top_Z'] - v['TBD_plate_T']
+    seat = under - v['split_flange_H']
+    base, gap = rest['min'][2], v['v5_rear_rest_gap']
+    flange = y1 - v['split_flange_W']
+    notch = seat + v['v5_rear_rest_tenon_H'] + v['v5_rear_rest_fit_Z']
+    S = 17.0
+    Y0, Y1 = y0 - 7.5, y1 + 4.0
+    W = (Y1 - Y0) * S
+
+    def draw(title, lift, drop, seated, extra):
+        def P(y, z):
+            return (y - Y0) * S, 356 - (z + 3) * S
+
+        z = lambda q: q + lift
+        b = [text(12, 18, title, 14, INK, 'start', 700)]
+        b.append(poly([P(Y0, z(under)), P(flange, z(under)), P(flange, z(notch)), P(y1, z(notch)), P(y1, z(top)), P(Y0, z(top))], fill=PLATE, stroke=PLATE_EDGE, width=1.5))
+        b.append(text(P(Y0 + 3.4, 0)[0], P(0, z((under + top) / 2))[1], 'plate', 13, MUTED, weight=700))
+        k = lambda q: q + lift - drop
+        lip = y0 + v['v5_rear_rest_lip_W']
+        b.append(poly([P(y0, k(base)), P(y1, k(base)), P(y1, k(seat + v['v5_rear_rest_tenon_H'])), P(lip, k(seat + v['v5_rear_rest_tenon_H'])), P(lip, k(seat + v['v5_rear_rest_lip_H'])),
+                       P(y0, k(seat + v['v5_rear_rest_lip_H']))], fill=NEW, stroke='#b0723a', width=1.5))
+        b.append(text(P((y0 + y1) / 2, 0)[0], P(0, k((base + seat) / 2))[1], '블록', 14, '#7a4513', weight=700))
+        if seated:
+            b.append(box(*P(y0, k(base)), *P(y1, k(base) - gap), fill=ACCENT))
+        b.append(box(*P(boss['min'][1], 0 if seated else -.6), *P(Y1, -3), fill=CASE_FILL, stroke=MUTED, width=1.2))
+        b.append(box(*P(boss['max'][1], z(9) if seated else 2), *P(Y1, -3), fill=CASE_FILL, stroke=MUTED, width=1.2))
+        return svg(W, 364, ''.join(b + extra(P)), title)
+
+    one = draw('블록을 plate 홈에 먼저', 2.8, 2.6, False, lambda P: [
+        arrow(P(y0 - 1.2, 0)[0], P(0, 2.4)[1], P(y0 - 1.2, 0)[0], P(0, 7.2)[1], RISK, 3.5, 11),
+        text(P(y0 - 1.8, 0)[0], P(0, 4.6)[1], '홈 끝까지', 13, RISK, 'end', 700)])
+    two = draw('패드를 붙이고 함께 내린다', 0, 0, True, lambda P: [
+        text(P(y0 - .5, 0)[0], P(0, gap / 2)[1], f'패드 {gap:g}', 13, ACCENT, 'end', 700),
+        text(P(y0 - .5, 0)[0], P(0, -1.6)[1], '케이스 보스', 13, MUTED, 'end', 600)])
+    return [(one, '① 케이스 밖에서 블록 3개를 plate 뒤쪽 밑면 홈에 끼운다(옆에서 자른 모습).'),
+            (two, f'② 블록 밑면에 패드를 붙이고 plate와 함께 내린다. 설계 틈은 {gap:g} mm이고, 실제 틈을 재어 패드를 고른다.')]
+
+
+# ------------------------------------------------------------------ plate, insert and cover stack at an SO seat
+def so_stack(ctx):
+    v = ctx.params
+    top, under = v['plate_top_Z'], v['plate_top_Z'] - v['TBD_plate_T']
+    cb, cover = top - v['TBD_so_cb_D'], v['v5_cover_top_Z']
+    S, W, half = 17.0, 470, 8.0
+
+    def P(x, z):
+        return 170 + x * S, 28 + (cover - z) * S
+
+    b = []
+    r_hole, r_cb = SO_BORE_D / 2, v['TBD_so_head_D'] / 2
+    r_ins, deep = v['v5_so_insert_hole_D'] / 2, v['v5_so_insert_hole_depth']
+    boss, pocket = v['TBD_cover_boss_D'] / 2, (v['TBD_magnet_D'] + .2) / 2
+    boss_z, pocket_top = top - v['TBD_cover_boss_H'], hw.MAGNET_Z + v['TBD_magnet_T']
+    for g in (-1, 1):
+        b.append(poly([P(g * half, 0), P(g * SO_BORE_D / 2, 0), P(g * SO_BORE_D / 2, under - deep), P(g * r_ins, under - deep), P(g * r_ins, under), P(g * half, under)],
+                      fill=MOUNT_FILL, stroke='#5f6770', width=1.3))
+        b.append(box(*P(g * 1.5, under - v['v5_so_insert_H']), *P(g * r_ins, under), fill=BRASS, stroke='#8a6415', width=1))
+        b.append(poly([P(g * half, under), P(g * r_hole, under), P(g * r_hole, cb), P(g * r_cb, cb), P(g * r_cb, top), P(g * half, top)], fill=PLATE, stroke=PLATE_EDGE, width=1.4))
+    b.append(poly([P(-half, cover), P(half, cover), P(half, top), P(boss, top), P(boss, boss_z), P(pocket, boss_z), P(pocket, pocket_top), P(-pocket, pocket_top),
+                   P(-pocket, boss_z), P(-boss, boss_z), P(-boss, top), P(-half, top)], fill='#cfe0f3', stroke='#3f7fd0', width=1.4))
+    b.append(box(*P(-v['TBD_magnet_D'] / 2, hw.MAGNET_Z), *P(v['TBD_magnet_D'] / 2, pocket_top), fill=STEEL, stroke='#4a525a', width=1))
+    b.append(box(*P(-1.5, hw.M3_SEAT_Z - hw.M3_L), *P(1.5, hw.M3_SEAT_Z), fill='#2a2f35'))
+    b.append(box(*P(-hw.M3_HEAD_R, hw.M3_SEAT_Z), *P(hw.M3_HEAD_R, hw.M3_SEAT_Z + hw.M3_HEAD_H), fill='#2a2f35'))
+    marks = [(cover - 2.5, 5, '커버', '#2d62a8'), ((hw.MAGNET_Z + pocket_top) / 2, 1.5, '자석(커버에 붙임)', INK), (hw.M3_SEAT_Z + .8, hw.M3_HEAD_R, 'M3×10 머리', INK),
+             (under + .7, 5, 'plate', MUTED), (under - v['v5_so_insert_H'] / 2, r_ins, 'M3 인서트', '#8a6415'), (1.4, 5, 'mount', MUTED)]
+    for z, x, label, color in marks:
+        px, py = P(x, z)
+        b.append(line([(px, py), (P(half, 0)[0] + 14, py)], color, 1.2) + f'<circle cx="{px:.1f}" cy="{py:.1f}" r="2.6" fill="{color}"/>')
+        b.append(text(P(half, 0)[0] + 20, py, label, 14, color, 'start', 700))
+    H = P(0, hw.M3_SEAT_Z - hw.M3_L)[1] + 22
+    return svg(W, H, ''.join(b), 'SO 자리의 단면: 커버, 자석, 나사, plate, 인서트, mount')
+
+
+# ------------------------------------------------------------------ switch direction
+def switch_direction():
+    S, W, H = 13.0, 560, 270
+
+    def P(x, y):
+        return 150 + x * S, 142 - y * S
+
+    b = [box(*P(-8.25, 8.25), *P(8.25, -8.25), fill=PLATE, stroke=PLATE_EDGE, width=1.5), box(*P(-7, 7), *P(7, -7), fill='#efe9d6', stroke='#a99c74', width=1.5)]
+    for x, r in MX_GUIDES:
+        cx, cy = P(x, 0)
+        b.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{r * S:.1f}" fill="#cfc6a6" stroke="#a99c74"/>')
+    w, d = MX_CONTACT_SIZE
+    for x, y in MX_CONTACTS:
+        b.append(box(*P(x - w / 2 - .2, y + d / 2 + .3), *P(x + w / 2 + .2, y - d / 2 - .3), fill=RISK))
+    b.append(text(*P(0, 9.6), '↑ 케이스 뒤쪽', 14, ACCENT, weight=700))
+    b.append(text(*P(0, -9.4), '앞쪽(손목 쪽)', 13, MUTED))
+    px, py = P(*MX_CONTACTS[1])
+    b.append(line([(px + 12, py), (290, py)], RISK, 1.5) + text(298, py, '금속 핀 2개가 뒤쪽', 15, RISK, 'start', 700))
+    cx, cy = P(MX_GUIDES[2][0], 0)
+    b.append(line([(cx + 12, cy), (290, cy)], '#8b7d50', 1.5) + text(298, cy, '플라스틱 다리', 14, '#6b5f3a', 'start', 600))
+    b.append(text(298, cy + 22, '1번·23번만 하나씩 자른다', 13, MUTED, 'start'))
+    return svg(W, H, ''.join(b), '스위치 방향: 금속 핀 두 개가 케이스 뒤쪽')
+
+
 # ------------------------------------------------------------------ build
 def build(out, ctx):
     """Write every diagram to OUT/img/diagrams and return {id: [{path, caption, width, height, wide}]}."""
     keys, pins, role = load(ctx)
     folder = out / 'img' / 'diagrams'
     folder.mkdir(parents=True, exist_ok=True)
+    snap = snap_panels()
     groups = {
         'magnet-polarity': magnet_panels(),
-        'snap': snap_panels(),
+        'case-map': [(case_map(ctx), 'mount 4개의 자리(위에서 봄). 빨간 점이 케이스 나사, 노란 점이 인서트다.')],
+        'insert': insert_panels(ctx),
+        'seam': seam_panels(ctx),
+        'rear-rest': rear_rest_panels(ctx),
+        'so-stack': [(so_stack(ctx), 'SO 자리를 자른 모습. M3×10이 plate를 지나 mount의 인서트에 걸리고, 커버 자석이 나사머리에 붙는다.')],
+        'switch': [(switch_direction(), '스위치 방향(위에서 비쳐 본 모습). 46개 모두 금속 핀이 케이스 뒤쪽을 향한다.')],
+        'snap-in': snap[:3],
+        'snap-out': snap[3:],
         'wiring-map': [(wiring_map(ctx, keys, pins, role),
                         '아랫면 배선 지도(모듈을 뒤집은 상태). 같은 색 키를 한 행 선으로, 같은 C 번호를 한 열 선으로 잇는다.')],
         'pinmap': [(pinmap('solder', role), '납땜면(plate 쪽) — 전선을 붙이는 면. 패드 5–12번 양쪽 16곳만 쓴다.'),
@@ -624,7 +881,7 @@ def build(out, ctx):
             w = float(head.split('width="')[1].split('"')[0])
             h = float(head.split('height="')[1].split('"')[0])
             items.append(dict(path=f'img/diagrams/{name}', caption=caption, width=round(w), height=round(h),
-                              wide=gid in ('wiring-map', 'test-grid', 'keycaps')))
+                              wide=gid in ('case-map', 'wiring-map', 'test-grid', 'keycaps', 'snap-out')))
         result[gid] = items
     for p in folder.glob('*.svg'):
         if not any(p.name == Path(item['path']).name for items in result.values() for item in items):

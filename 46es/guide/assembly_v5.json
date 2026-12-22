@@ -1,5 +1,5 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "duration_sec": 36.0,
   "closeup_key_id": 40,
   "tilt_source": "housing_bottom_mesh",
@@ -12,32 +12,58 @@
   ],
   "steps": [
     {
-      "id": "step-1",
-      "code": "G1-BASE",
-      "label": "BASE",
+      "id": "group-1",
+      "code": "G1-CASE",
+      "label": "케이스 · mount",
       "color": "#7a7265",
-      "explode_z": -42,
+      "explode_z": -46,
       "parts": [
         "housing",
+        "usb",
         "MOUNT_L_PAIR_V3",
         "MOUNT_R_PAIR_V3",
         "MOUNT_H02_SO3_MIN_V2",
         "MOUNT_H03_SO6_MIN_V2",
-        "REAR_REST_1_V5",
         "inserts",
         "case-screws"
       ]
     },
     {
-      "id": "step-2",
-      "code": "G2-CORE",
-      "label": "CORE",
+      "id": "group-2",
+      "code": "G2-PLATE",
+      "label": "plate · spine",
+      "color": "#485159",
+      "explode_z": 26,
+      "parts": [
+        "PLATE_L_SPLIT_V1",
+        "PLATE_R_SPLIT_V1",
+        "PLATE_SPINE_V1",
+        "m2-5",
+        "m2-nut-seam",
+        "m2-plate",
+        "m2-nuts-spine",
+        "magnets-plate"
+      ]
+    },
+    {
+      "id": "group-3",
+      "code": "G3-SWITCH",
+      "label": "스위치",
+      "color": "#d8a832",
+      "explode_z": 52,
+      "parts": [
+        "switches"
+      ]
+    },
+    {
+      "id": "group-4",
+      "code": "G4-WIRE",
+      "label": "배선 · Pro Micro",
       "color": "#1f6d60",
-      "explode_z": -16,
+      "explode_z": 4,
       "parts": [
         "CTRL_BRACKET_SPLIT_V1",
         "controller",
-        "usb",
         "m2-bracket",
         "m2-nuts-bracket",
         "diodes",
@@ -45,50 +71,35 @@
       ]
     },
     {
-      "id": "step-3",
-      "code": "G3-PLATE",
-      "label": "PLATE",
-      "color": "#485159",
-      "explode_z": 10,
+      "id": "group-5",
+      "code": "G5-FIT",
+      "label": "케이스에 고정",
+      "color": "#8a4b2a",
+      "explode_z": 16,
       "parts": [
-        "PLATE_L_SPLIT_V1",
-        "PLATE_R_SPLIT_V1",
-        "PLATE_SPINE_V1",
-        "m2-5",
-        "m2-plate",
-        "m2-nuts-plate",
+        "REAR_REST_1_V5",
         "m3-upper"
       ]
     },
     {
-      "id": "step-4",
-      "code": "G4-SW",
-      "label": "SWITCHES",
-      "color": "#d8a832",
-      "explode_z": 38,
-      "parts": [
-        "switches"
-      ]
-    },
-    {
-      "id": "step-5",
-      "code": "G5-COVER",
-      "label": "COVERS",
+      "id": "group-6",
+      "code": "G6-COVER",
+      "label": "커버",
       "color": "#5b93c4",
-      "explode_z": 64,
+      "explode_z": 78,
       "parts": [
         "COVER_L_DRAFT_TBD",
         "COVER_T_DRAFT_TBD",
         "COVER_R_DRAFT_TBD",
-        "magnets"
+        "magnets-cover"
       ]
     },
     {
-      "id": "step-6",
-      "code": "G6-KEYCAP",
-      "label": "KEYCAPS",
+      "id": "group-7",
+      "code": "G7-KEYCAP",
+      "label": "키캡",
       "color": "#9a8f82",
-      "explode_z": 92,
+      "explode_z": 106,
       "parts": [
         "keycaps"
       ]
@@ -97,8 +108,8 @@
   "visibility_layers": [
     {
       "id": "case",
-      "label": "CASE",
-      "title": "PSD60 Case Housing (Hotkey: C)",
+      "label": "케이스",
+      "title": "PSD60 케이스 (단축키 C)",
       "hotkey": "C",
       "parts": [
         "housing"
@@ -106,8 +117,8 @@
     },
     {
       "id": "mounts",
-      "label": "MNT",
-      "title": "Mounts & Rear Rests",
+      "label": "mount",
+      "title": "mount 4개와 뒤 받침 블록 3개",
       "parts": [
         "MOUNT_L_PAIR_V3",
         "MOUNT_R_PAIR_V3",
@@ -118,8 +129,8 @@
     },
     {
       "id": "wiring",
-      "label": "WIRE",
-      "title": "Controller, Bracket, USB, Diodes & Matrix Wires",
+      "label": "배선",
+      "title": "브래킷, Pro Micro, USB, 다이오드, 배선",
       "parts": [
         "CTRL_BRACKET_SPLIT_V1",
         "controller",
@@ -130,8 +141,8 @@
     },
     {
       "id": "plate",
-      "label": "PLT",
-      "title": "3-Layer Split Plate & Spine",
+      "label": "plate",
+      "title": "plate 두 조각과 spine",
       "parts": [
         "PLATE_L_SPLIT_V1",
         "PLATE_R_SPLIT_V1",
@@ -140,16 +151,16 @@
     },
     {
       "id": "switches",
-      "label": "SW",
-      "title": "46 MX 5-Pin Switches",
+      "label": "스위치",
+      "title": "스위치 46개",
       "parts": [
         "switches"
       ]
     },
     {
       "id": "cover",
-      "label": "CVR",
-      "title": "3 SLA Clear Resin Covers",
+      "label": "커버",
+      "title": "투명 커버 3조각",
       "parts": [
         "COVER_L_DRAFT_TBD",
         "COVER_T_DRAFT_TBD",
@@ -158,16 +169,16 @@
     },
     {
       "id": "keycaps",
-      "label": "CAP",
-      "title": "46 OEM Keycaps",
+      "label": "키캡",
+      "title": "키캡 46개",
       "parts": [
         "keycaps"
       ]
     },
     {
       "id": "bolts",
-      "label": "BOLT",
-      "title": "32 Fasteners (M3 Inserts, M3×10, M2 Screws & Nuts)",
+      "label": "나사",
+      "title": "인서트, 나사, 너트 32개",
       "parts": [
         "inserts",
         "case-screws",
@@ -175,16 +186,18 @@
         "m2-nuts-bracket",
         "m2-5",
         "m2-plate",
-        "m2-nuts-plate",
+        "m2-nut-seam",
+        "m2-nuts-spine",
         "m3-upper"
       ]
     },
     {
       "id": "magnets",
-      "label": "MAG",
-      "title": "10 Neodymium Ø3×2 Magnets",
+      "label": "자석",
+      "title": "Ø3×2 자석 10개",
       "parts": [
-        "magnets"
+        "magnets-plate",
+        "magnets-cover"
       ]
     }
   ],
@@ -199,34 +212,40 @@
     "m2-nuts-bracket",
     "m2-5",
     "m2-plate",
-    "m2-nuts-plate",
+    "m2-nut-seam",
+    "m2-nuts-spine",
     "m3-upper",
-    "magnets"
+    "magnets-plate",
+    "magnets-cover"
   ],
   "fastener_specs": {
     "inserts": {
-      "spec_label": "M3 INS Ø5×4",
+      "spec_label": "M3 인서트 Ø5×4",
       "standard": "Brass Heat-Set",
       "diameter_mm": 5.0,
       "length_mm": 4.0,
-      "axis_local": [0, 0, -1],
+      "axis_local": [
+        0,
+        0,
+        -1
+      ],
       "stroke_mm": 20.0,
-      "target": "MOUNT_* SO1..SO6",
-      "step": 1,
-      "stage": "1a",
+      "target": "mount SO1–SO6",
       "kind": "insert",
       "prefix": "INS"
     },
     "case-screws": {
-      "spec_label": "M2×5 CASE",
+      "spec_label": "케이스 나사 M2×5",
       "standard": "PSD60 Tray Screw",
       "diameter_mm": 2.0,
       "length_mm": 5.0,
-      "axis_local": [0, 0, -1],
+      "axis_local": [
+        0,
+        0,
+        -1
+      ],
       "stroke_mm": 22.0,
-      "target": "MOUNT_* H01..H06 → housing",
-      "step": 1,
-      "stage": "1b",
+      "target": "mount H01–H06 → 케이스",
       "kind": "screw",
       "prefix": "CASE"
     },
@@ -235,24 +254,28 @@
       "standard": "ISO 7380 Button Head",
       "diameter_mm": 2.0,
       "length_mm": 6.0,
-      "axis_local": [0, 0, -1],
+      "axis_local": [
+        0,
+        0,
+        -1
+      ],
       "stroke_mm": 18.0,
-      "target": "PLATE_L → CTRL_BRACKET",
-      "step": 2,
-      "stage": "2a",
+      "target": "plate 왼쪽 → 브래킷",
       "kind": "screw",
       "prefix": "M2-BRK"
     },
     "m2-nuts-bracket": {
-      "spec_label": "M2 NUT",
+      "spec_label": "M2 너트",
       "standard": "DIN 934 Hex",
       "diameter_mm": 4.0,
       "length_mm": 1.6,
-      "axis_local": [0, 0, 1],
+      "axis_local": [
+        0,
+        0,
+        1
+      ],
       "stroke_mm": 11.0,
-      "target": "CTRL_BRACKET pocket",
-      "step": 2,
-      "stage": "2a",
+      "target": "브래킷 포켓",
       "kind": "nut",
       "prefix": "NUT-BRK"
     },
@@ -261,11 +284,13 @@
       "standard": "ISO 7380 Button Head",
       "diameter_mm": 2.0,
       "length_mm": 6.0,
-      "axis_local": [0, 0, -1],
+      "axis_local": [
+        0,
+        0,
+        -1
+      ],
       "stroke_mm": 24.0,
-      "target": "PLATE_L/R → SPINE",
-      "step": 3,
-      "stage": "3a",
+      "target": "plate → spine",
       "kind": "screw",
       "prefix": "M2-PLT"
     },
@@ -274,24 +299,43 @@
       "standard": "ISO 7380 Button Head",
       "diameter_mm": 2.0,
       "length_mm": 5.0,
-      "axis_local": [0, 0, -1],
+      "axis_local": [
+        0,
+        0,
+        -1
+      ],
       "stroke_mm": 24.0,
-      "target": "PLATE_L tab → PLATE_R",
-      "step": 3,
-      "stage": "3a",
+      "target": "plate 왼쪽 탭 → 오른쪽",
       "kind": "screw",
       "prefix": "M2-SEAM"
     },
-    "m2-nuts-plate": {
-      "spec_label": "M2 NUT",
+    "m2-nut-seam": {
+      "spec_label": "M2 너트",
       "standard": "DIN 934 Hex",
       "diameter_mm": 4.0,
       "length_mm": 1.6,
-      "axis_local": [0, 0, 1],
+      "axis_local": [
+        0,
+        0,
+        1
+      ],
       "stroke_mm": 12.0,
-      "target": "SPINE / PLATE_R pocket",
-      "step": 3,
-      "stage": "3a",
+      "target": "plate 오른쪽 밑면 포켓",
+      "kind": "nut",
+      "prefix": "NUT-SEAM"
+    },
+    "m2-nuts-spine": {
+      "spec_label": "M2 너트",
+      "standard": "DIN 934 Hex",
+      "diameter_mm": 4.0,
+      "length_mm": 1.6,
+      "axis_local": [
+        0,
+        0,
+        1
+      ],
+      "stroke_mm": 12.0,
+      "target": "spine 포켓",
       "kind": "nut",
       "prefix": "NUT-PLT"
     },
@@ -300,24 +344,43 @@
       "standard": "ISO 7380 Button Head",
       "diameter_mm": 3.0,
       "length_mm": 10.0,
-      "axis_local": [0, 0, -1],
+      "axis_local": [
+        0,
+        0,
+        -1
+      ],
       "stroke_mm": 30.0,
-      "target": "PLATE CB → SO1..SO6 INS",
-      "step": 3,
-      "stage": "3b",
+      "target": "plate → mount 인서트",
       "kind": "screw",
       "prefix": "M3"
     },
-    "magnets": {
-      "spec_label": "MAG Ø3×2",
+    "magnets-plate": {
+      "spec_label": "자석 Ø3×2",
       "standard": "Neodymium N52",
       "diameter_mm": 3.0,
       "length_mm": 2.0,
-      "axis_local": [0, 0, -1],
+      "axis_local": [
+        0,
+        0,
+        -1
+      ],
       "stroke_mm": 14.0,
-      "target": "COVER / PLATE pockets",
-      "step": 5,
-      "stage": "5a",
+      "target": "plate 앞 받침 포켓",
+      "kind": "magnet",
+      "prefix": "MAG"
+    },
+    "magnets-cover": {
+      "spec_label": "자석 Ø3×2",
+      "standard": "Neodymium N52",
+      "diameter_mm": 3.0,
+      "length_mm": 2.0,
+      "axis_local": [
+        0,
+        0,
+        1
+      ],
+      "stroke_mm": 14.0,
+      "target": "커버 보스·다리 포켓",
       "kind": "magnet",
       "prefix": "MAG"
     }
@@ -346,18 +409,24 @@
       "REF_M2_PLATE_1_NUT",
       "REF_M2_PLATE_2_NUT"
     ],
-    "m2-nuts-plate": [
+    "m2-nut-seam": [
+      "REF_M2_SEAM_FRONT_NUT"
+    ],
+    "m2-nuts-spine": [
       "REF_M2_PLATE_3_NUT",
       "REF_M2_PLATE_4_NUT",
       "REF_M2_PLATE_5_NUT",
-      "REF_M2_PLATE_6_NUT",
-      "REF_M2_SEAM_FRONT_NUT"
+      "REF_M2_PLATE_6_NUT"
     ],
     "case-screws": [
       "@case_screws"
     ],
-    "magnets": [
-      "@magnets"
+    "magnets-plate": [
+      "REF_LEGMAG_*_PLATE"
+    ],
+    "magnets-cover": [
+      "REF_SO*_MAGNET",
+      "REF_LEGMAG_*_COVER"
     ],
     "switches": [
       "@switches"
@@ -373,10 +442,18 @@
     ]
   },
   "hardware_labels": {
-    "m2-bracket": "M2×6 브래킷 나사",
+    "inserts": "M3 인서트",
+    "m3-upper": "M3×10 나사",
+    "m2-5": "M2×5 앞 이음 나사",
+    "m2-nut-seam": "M2 너트(앞 이음)",
     "m2-plate": "M2×6 spine 나사",
-    "m2-nuts-bracket": "M2 브래킷 너트",
-    "m2-nuts-plate": "M2 plate·spine 너트"
+    "m2-nuts-spine": "M2 너트(spine)",
+    "m2-bracket": "M2×6 브래킷 나사",
+    "m2-nuts-bracket": "M2 너트(브래킷)",
+    "case-screws": "케이스 나사 M2×5",
+    "magnets-plate": "자석 Ø3×2(plate 받침)",
+    "magnets-cover": "자석 Ø3×2(커버)",
+    "usb": "USB 아웃렛(케이스에 이미 붙어 있음)"
   },
   "piece_colors": {
     "controller": {
@@ -393,7 +470,7 @@
   "references": [
     {
       "id": "housing",
-      "label": "PSD60 케이스 · 부분 실측",
+      "label": "PSD60 케이스",
       "qty": 1,
       "bodies": [
         "@housing"
@@ -423,149 +500,392 @@
     "m2-plate": "#b8c2cc",
     "m2-5": "#b8c2cc",
     "m2-nuts-bracket": "#cfd6dd",
-    "m2-nuts-plate": "#cfd6dd",
     "case-screws": "#a8b2bc",
-    "magnets": "#d8e0e8",
     "switches": "#d8c89c",
-    "keycaps": "#eae5dc"
+    "keycaps": "#eae5dc",
+    "m2-nut-seam": "#cfd6dd",
+    "m2-nuts-spine": "#cfd6dd",
+    "magnets-plate": "#d8e0e8",
+    "magnets-cover": "#d8e0e8"
   },
   "bom_groups": [
     {
       "id": "bom-housing",
-      "code": "HSG-PSD60",
-      "spec": "CNC ALU CASE",
-      "group": "G1-BASE",
-      "parts": ["housing"],
+      "code": "케이스",
+      "spec": "PSD60",
+      "group": "G1-CASE",
+      "parts": [
+        "housing"
+      ],
       "sample": "housing",
       "thumbnail_body": "REF_HOUSING_PSD60_MEASURED"
     },
     {
       "id": "bom-mounts",
-      "code": "MNT-MJF",
-      "spec": "MJF PA12 ×4",
-      "group": "G1-BASE",
-      "parts": ["MOUNT_L_PAIR_V3", "MOUNT_R_PAIR_V3", "MOUNT_H02_SO3_MIN_V2", "MOUNT_H03_SO6_MIN_V2"],
+      "code": "mount",
+      "spec": "검정 나일론",
+      "group": "G1-CASE",
+      "parts": [
+        "MOUNT_L_PAIR_V3",
+        "MOUNT_R_PAIR_V3",
+        "MOUNT_H02_SO3_MIN_V2",
+        "MOUNT_H03_SO6_MIN_V2"
+      ],
       "sample": "MOUNT_L_PAIR_V3",
       "thumbnail_body": "MOUNT_L_PAIR_V3"
     },
     {
       "id": "bom-rests",
-      "code": "RST-REAR",
-      "spec": "MJF PA12 ×3",
-      "group": "G1-BASE",
-      "parts": ["REAR_REST_1_V5"],
+      "code": "뒤 받침 블록",
+      "spec": "검정 나일론",
+      "group": "G5-FIT",
+      "parts": [
+        "REAR_REST_1_V5"
+      ],
       "sample": "REAR_REST_1_V5",
       "thumbnail_body": "REAR_REST_1_V5"
     },
     {
       "id": "bom-mcu",
-      "code": "MCU-32U4",
-      "spec": "PRO MICRO",
-      "group": "G2-CORE",
-      "parts": ["controller"],
+      "code": "Pro Micro",
+      "spec": "ATmega32U4",
+      "group": "G4-WIRE",
+      "parts": [
+        "controller"
+      ],
       "sample": "controller"
     },
     {
       "id": "bom-bracket",
-      "code": "BRK-USB",
-      "spec": "MJF + USB-C",
-      "group": "G2-CORE",
-      "parts": ["CTRL_BRACKET_SPLIT_V1", "usb"],
+      "code": "브래킷·USB",
+      "spec": "나일론 · C 아웃렛",
+      "group": "G4-WIRE",
+      "parts": [
+        "CTRL_BRACKET_SPLIT_V1",
+        "usb"
+      ],
       "sample": "CTRL_BRACKET_SPLIT_V1",
       "thumbnail_body": "CTRL_BRACKET_SPLIT_V1"
     },
     {
       "id": "bom-diodes",
-      "code": "DIO-1N4148",
-      "spec": "DO-35 4×12",
-      "group": "G2-CORE",
-      "parts": ["diodes"],
+      "code": "다이오드",
+      "spec": "1N4148",
+      "group": "G4-WIRE",
+      "parts": [
+        "diodes"
+      ],
       "sample": "diodes"
     },
     {
       "id": "bom-plate",
-      "code": "PLT-3L",
-      "spec": "MJF PA12 ×3",
-      "group": "G3-PLATE",
-      "parts": ["PLATE_L_SPLIT_V1", "PLATE_R_SPLIT_V1", "PLATE_SPINE_V1"],
+      "code": "plate·spine",
+      "spec": "검정 나일론",
+      "group": "G2-PLATE",
+      "parts": [
+        "PLATE_L_SPLIT_V1",
+        "PLATE_R_SPLIT_V1",
+        "PLATE_SPINE_V1"
+      ],
       "sample": "PLATE_L_SPLIT_V1",
       "thumbnail_body": "PLATE_L_SPLIT_V1"
     },
     {
       "id": "bom-switches",
-      "code": "SW-MX5P",
-      "spec": "MILKY YLW",
-      "group": "G4-SW",
-      "parts": ["switches"],
+      "code": "스위치",
+      "spec": "Milky Yellow",
+      "group": "G3-SWITCH",
+      "parts": [
+        "switches"
+      ],
       "sample": "switches"
     },
     {
       "id": "bom-covers",
-      "code": "CVR-RESIN",
-      "spec": "SLA 8001 ×3",
-      "group": "G5-COVER",
-      "parts": ["COVER_L_DRAFT_TBD", "COVER_T_DRAFT_TBD", "COVER_R_DRAFT_TBD"],
+      "code": "커버",
+      "spec": "투명 레진",
+      "group": "G6-COVER",
+      "parts": [
+        "COVER_L_DRAFT_TBD",
+        "COVER_T_DRAFT_TBD",
+        "COVER_R_DRAFT_TBD"
+      ],
       "sample": "COVER_L_DRAFT_TBD",
       "thumbnail_body": "COVER_L_DRAFT_TBD"
     },
     {
       "id": "bom-magnets",
-      "code": "MAG-3X2",
-      "spec": "N52 Ø3×2",
-      "group": "G5-COVER",
-      "parts": ["magnets"],
-      "sample": "magnets",
+      "code": "자석",
+      "spec": "Ø3×2",
+      "group": "G6-COVER",
+      "parts": [
+        "magnets-plate",
+        "magnets-cover"
+      ],
+      "sample": "magnets-cover",
       "thumbnail_body": "REF_SO1_MAGNET"
     },
     {
       "id": "bom-kc-1u",
-      "code": "KC-1.00U",
-      "spec": "OEM 1.00U",
-      "group": "G6-KEYCAP",
+      "code": "키캡 1u",
+      "spec": "OEM",
+      "group": "G7-KEYCAP",
       "keycap_w_u": 1.0,
       "sample": "keycap:1"
     },
     {
       "id": "bom-kc-125u",
-      "code": "KC-1.25U",
-      "spec": "OEM 1.25U",
-      "group": "G6-KEYCAP",
+      "code": "키캡 1.25u",
+      "spec": "OEM",
+      "group": "G7-KEYCAP",
       "keycap_w_u": 1.25,
       "sample": "keycap:1.25"
     },
     {
       "id": "bom-kc-2u",
-      "code": "KC-2.00U",
-      "spec": "OEM 2.00U",
-      "group": "G6-KEYCAP",
+      "code": "키캡 2u",
+      "spec": "OEM",
+      "group": "G7-KEYCAP",
       "keycap_w_u": 2.0,
       "sample": "keycap:2"
     },
     {
       "id": "bom-kc-225u",
-      "code": "KC-2.25U",
-      "spec": "OEM 2.25U",
-      "group": "G6-KEYCAP",
+      "code": "키캡 2.25u",
+      "spec": "OEM",
+      "group": "G7-KEYCAP",
       "keycap_w_u": 2.25,
       "sample": "keycap:2.25"
     },
     {
       "id": "bom-fast-m3",
-      "code": "FST-M3",
-      "spec": "M3×10 + INS",
-      "group": "G3-PLATE",
-      "parts": ["inserts", "m3-upper"],
+      "code": "M3 나사·인서트",
+      "spec": "M3×10",
+      "group": "G5-FIT",
+      "parts": [
+        "inserts",
+        "m3-upper"
+      ],
       "sample": "m3-upper",
       "thumbnail_body": "REF_SO1_M3_UPPER"
     },
     {
       "id": "bom-fast-m2",
-      "code": "FST-M2",
-      "spec": "M2×5/6 + NUT",
-      "group": "G3-PLATE",
-      "parts": ["case-screws", "m2-bracket", "m2-plate", "m2-5", "m2-nuts-bracket", "m2-nuts-plate"],
+      "code": "M2 나사·너트",
+      "spec": "M2×5 · M2×6",
+      "group": "G2-PLATE",
+      "parts": [
+        "case-screws",
+        "m2-bracket",
+        "m2-plate",
+        "m2-5",
+        "m2-nuts-bracket",
+        "m2-nut-seam",
+        "m2-nuts-spine"
+      ],
       "sample": "m2-plate",
       "thumbnail_body": "REF_M2_PLATE_3"
+    }
+  ],
+  "procedural_labels": {
+    "diodes": "다이오드 1N4148",
+    "matrix-wires": "얇은 전선(행 4, 열 12가닥)"
+  },
+  "single_unit_parts": [
+    "housing",
+    "controller"
+  ],
+  "per_key_parts": [
+    "switches",
+    "keycaps",
+    "diodes"
+  ],
+  "attach": {
+    "usb": [
+      "housing"
+    ],
+    "MOUNT_L_PAIR_V3": [
+      "housing"
+    ],
+    "MOUNT_R_PAIR_V3": [
+      "housing"
+    ],
+    "MOUNT_H02_SO3_MIN_V2": [
+      "housing"
+    ],
+    "MOUNT_H03_SO6_MIN_V2": [
+      "housing"
+    ],
+    "inserts": [
+      "MOUNT_L_PAIR_V3",
+      "MOUNT_R_PAIR_V3",
+      "MOUNT_H02_SO3_MIN_V2",
+      "MOUNT_H03_SO6_MIN_V2"
+    ],
+    "case-screws": [
+      "housing",
+      "MOUNT_L_PAIR_V3",
+      "MOUNT_R_PAIR_V3",
+      "MOUNT_H02_SO3_MIN_V2",
+      "MOUNT_H03_SO6_MIN_V2"
+    ],
+    "magnets-plate": [
+      "PLATE_L_SPLIT_V1",
+      "PLATE_R_SPLIT_V1"
+    ],
+    "magnets-cover": [
+      "COVER_L_DRAFT_TBD",
+      "COVER_T_DRAFT_TBD",
+      "COVER_R_DRAFT_TBD"
+    ],
+    "m2-nut-seam": [
+      "PLATE_R_SPLIT_V1"
+    ],
+    "m2-5": [
+      "PLATE_L_SPLIT_V1",
+      "PLATE_R_SPLIT_V1",
+      "m2-nut-seam"
+    ],
+    "PLATE_SPINE_V1": [
+      "PLATE_L_SPLIT_V1",
+      "PLATE_R_SPLIT_V1"
+    ],
+    "m2-nuts-spine": [
+      "PLATE_SPINE_V1"
+    ],
+    "m2-plate": [
+      "PLATE_L_SPLIT_V1",
+      "PLATE_R_SPLIT_V1",
+      "PLATE_SPINE_V1",
+      "m2-nuts-spine"
+    ],
+    "REAR_REST_1_V5": [
+      "PLATE_L_SPLIT_V1",
+      "PLATE_R_SPLIT_V1"
+    ],
+    "switches": [
+      "PLATE_L_SPLIT_V1",
+      "PLATE_R_SPLIT_V1"
+    ],
+    "CTRL_BRACKET_SPLIT_V1": [
+      "PLATE_L_SPLIT_V1"
+    ],
+    "m2-nuts-bracket": [
+      "CTRL_BRACKET_SPLIT_V1"
+    ],
+    "m2-bracket": [
+      "PLATE_L_SPLIT_V1",
+      "CTRL_BRACKET_SPLIT_V1",
+      "m2-nuts-bracket"
+    ],
+    "controller": [
+      "CTRL_BRACKET_SPLIT_V1",
+      "m2-bracket"
+    ],
+    "diodes": [
+      "switches"
+    ],
+    "matrix-wires": [
+      "switches",
+      "diodes"
+    ],
+    "m3-upper": [
+      "PLATE_L_SPLIT_V1",
+      "PLATE_R_SPLIT_V1",
+      "inserts",
+      "case-screws",
+      "REAR_REST_1_V5",
+      "MOUNT_L_PAIR_V3",
+      "MOUNT_R_PAIR_V3",
+      "MOUNT_H02_SO3_MIN_V2",
+      "MOUNT_H03_SO6_MIN_V2",
+      "housing"
+    ],
+    "COVER_L_DRAFT_TBD": [
+      "PLATE_L_SPLIT_V1",
+      "PLATE_R_SPLIT_V1",
+      "m3-upper",
+      "magnets-cover",
+      "magnets-plate"
+    ],
+    "COVER_T_DRAFT_TBD": [
+      "PLATE_L_SPLIT_V1",
+      "PLATE_R_SPLIT_V1",
+      "m3-upper",
+      "magnets-cover",
+      "magnets-plate"
+    ],
+    "COVER_R_DRAFT_TBD": [
+      "PLATE_L_SPLIT_V1",
+      "PLATE_R_SPLIT_V1",
+      "m3-upper",
+      "magnets-cover",
+      "magnets-plate"
+    ],
+    "keycaps": [
+      "switches"
+    ]
+  },
+  "assemblies": [
+    {
+      "label": "plate 모듈(스위치, 배선, Pro Micro까지 끝낸 것)",
+      "parts": [
+        "PLATE_L_SPLIT_V1",
+        "PLATE_R_SPLIT_V1",
+        "magnets-plate",
+        "m2-nut-seam",
+        "m2-5",
+        "PLATE_SPINE_V1",
+        "m2-nuts-spine",
+        "m2-plate",
+        "switches",
+        "CTRL_BRACKET_SPLIT_V1",
+        "m2-nuts-bracket",
+        "m2-bracket",
+        "controller",
+        "diodes",
+        "matrix-wires"
+      ]
+    },
+    {
+      "label": "이은 plate(spine 포함)",
+      "parts": [
+        "PLATE_L_SPLIT_V1",
+        "PLATE_R_SPLIT_V1",
+        "magnets-plate",
+        "m2-nut-seam",
+        "m2-5",
+        "PLATE_SPINE_V1",
+        "m2-nuts-spine",
+        "m2-plate"
+      ]
+    },
+    {
+      "label": "mount 4개(인서트 포함)",
+      "parts": [
+        "MOUNT_L_PAIR_V3",
+        "MOUNT_R_PAIR_V3",
+        "MOUNT_H02_SO3_MIN_V2",
+        "MOUNT_H03_SO6_MIN_V2",
+        "inserts"
+      ]
+    },
+    {
+      "label": "커버 3조각(자석 포함)",
+      "parts": [
+        "COVER_L_DRAFT_TBD",
+        "COVER_T_DRAFT_TBD",
+        "COVER_R_DRAFT_TBD",
+        "magnets-cover"
+      ]
+    },
+    {
+      "label": "plate 두 조각(자석 포함)",
+      "parts": [
+        "PLATE_L_SPLIT_V1",
+        "PLATE_R_SPLIT_V1",
+        "magnets-plate"
+      ]
     }
   ]
 }

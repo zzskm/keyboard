@@ -9,7 +9,7 @@ import {
 } from './materials.js';
 import { buildAssemblyScene } from './sceneBuilder.js';
 import { createCameraRig } from './cameraRig.js';
-import { evaluateTimeline, evaluateManualStep, easeOutCubic } from './timeline.js';
+import { evaluateTimeline, evaluateManualStep, evaluateWorkStep, easeOutCubic, STEP_DURATION_MS } from './timeline.js';
 import { buildBomGrid } from './bomGrid.js';
 import { createOverlayHud } from './overlayHud.js';
 
@@ -20,7 +20,6 @@ function activateFallback(reason) {
   const canvasHost = $('motion-canvas');
   const overlay = $('motion-overlay');
   const fallback = $('motion-fallback');
-  const refs = $('reference-docs');
   const playBtn = $('btn-play');
   const scrubber = $('timeline-scrubber');
 
@@ -28,7 +27,6 @@ function activateFallback(reason) {
   if (canvasHost) canvasHost.hidden = true;
   if (overlay) overlay.style.display = 'none';
   if (fallback) fallback.hidden = false;
-  if (refs) refs.open = true;
   if (playBtn) playBtn.disabled = true;
   if (scrubber) scrubber.disabled = true;
   document.documentElement.dataset.motionFallback = '1';
@@ -92,9 +90,9 @@ async function main() {
     const resp = await fetch('assembly.json');
     if (!resp.ok) throw new Error(`assembly.json HTTP ${resp.status}`);
     data = await resp.json();
-    if (statusTextEl) statusTextEl.textContent = 'LOADING 3D MESHES';
+    if (statusTextEl) statusTextEl.textContent = '3D 불러오는 중';
     assets = await buildAssemblyScene(data, (pct) => {
-      if (statusTextEl) statusTextEl.textContent = `LOADING ${Math.round(pct * 100)}%`;
+      if (statusTextEl) statusTextEl.textContent = `3D 불러오는 중 ${Math.round(pct * 100)}%`;
     });
   } catch (err) {
     activateFallback(err);
@@ -149,7 +147,16 @@ async function main() {
   let playbackSpeed = 1.0;
   const SPEEDS = [0.5, 1.0, 1.5];
 
-  let manualStep = null; // 1..6 or null
+  // 'steps' = the work step shown beside the text (steps.js), 'overview' = the 36 s motion
+  let viewMode = document.body.dataset.mode === 'overview' ? 'overview' : 'steps';
+  let workStep = Number(document.body.dataset.step) || 0;
+  let workStart = 0;
+  const finished = {
+    visible: data.parts.map((p) => p.id).concat(data.procedural_parts), highlight: [], travel: [], stages: [], lift: {}, labels: [], view: {},
+  };
+  const workSteps = [finished, ...data.work_steps];
+
+  let manualStep = null; // overview group 1..7 or null
   let manualAnimStart = 0;
   let manualAnimToken = 0;
 
@@ -291,6 +298,39 @@ async function main() {
     bomGrid.syncHiddenLayers(hiddenLayers);
   }
 
+  /** Fit the camera of a work step to the parts on show; `view.zoom` is relative to that fit, `view.focus` re-centres it. */
+  function workCamera(step) {
+    const view = step.view;
+    const azimuthDeg = view.az ?? -34;
+    const elevationDeg = view.el ?? 35.264;
+    const boxOf = (ids) => {
+      const box = new THREE.Box3();
+      for (const pid of ids) {
+        const b = assets.metrics.partBoxes.get(pid);
+        if (b) box.union(b.clone().translate(new THREE.Vector3(0, 0, step.lift[pid] || 0)));
+      }
+      return box;
+    };
+    const all = boxOf(step.visible);
+    const centre = (view.focus ? boxOf(view.focus) : all).getCenter(new THREE.Vector3());
+    const az = THREE.MathUtils.degToRad(azimuthDeg);
+    const el = THREE.MathUtils.degToRad(elevationDeg);
+    const dir = new THREE.Vector3(Math.sin(az) * Math.cos(el), -Math.cos(az) * Math.cos(el), Math.sin(el));
+    const right = new THREE.Vector3(0, 0, 1).cross(dir).normalize();
+    const up = dir.clone().cross(right);
+    const half = all.getSize(new THREE.Vector3()).multiplyScalar(0.5);
+    const reach = (v) => Math.abs(v.x) * half.x + Math.abs(v.y) * half.y + Math.abs(v.z) * half.z;
+    const fit = Math.min(camRig.camera.right / reach(right), camRig.camera.top / reach(up)) * 0.9;
+    return {
+      azimuthDeg,
+      elevationDeg,
+      zoom: Math.max(0.55, Math.min(4.5, fit * (view.zoom ?? 1))),
+      targetOffset: centre.sub(assets.metrics.center).toArray(),
+      screenShiftX: 0,
+      screenShiftY: 0,
+    };
+  }
+
   function applyFrameState(state, nowMs) {
     // Active BOM / Legend selection & hidden-layer ghost preview
     const activeBom = hoveredBomItem || selectedBomItem;
@@ -355,7 +395,8 @@ async function main() {
       const lid = assets.partLayerById.get(pid);
       const isHidden = lid && hiddenLayers.has(lid);
       const isGhost = ghostParts && ghostParts.has(pid);
-      node.visible = !isHidden || Boolean(isGhost);
+      node.visible = (!isHidden || Boolean(isGhost)) && (!state.partVisible || state.partVisible.has(pid));
+      node.position.z = state.partOffsets?.get(pid) || 0;
     }
 
     // 3. Individual 42 fastener physical insertion offsets along exact local CAD axis
@@ -374,6 +415,7 @@ async function main() {
       effExplodeZ,
       assets.stepIndexByGroup,
       hiddenLayers,
+      state.partOffsets,
     );
 
     // 5. Single-switch local-Z gap (Key #40)
@@ -422,7 +464,10 @@ async function main() {
   function renderNow(nowMs = performance.now()) {
     stepOverrideEase(nowMs);
     let state;
-    if (manualStep !== null) {
+    if (viewMode === 'steps') {
+      const step = workSteps[workStep];
+      state = evaluateWorkStep(step, reducedMotion ? 9999 : nowMs - workStart, assets.metrics, workCamera(step), explodeWeight);
+    } else if (manualStep !== null) {
       const elapsed = reducedMotion ? 9999 : nowMs - manualAnimStart;
       state = evaluateManualStep(manualStep, elapsed, assets.metrics, explodeWeight);
     } else {
@@ -437,11 +482,51 @@ async function main() {
     const h = Math.max(220, stageFrame.clientHeight || window.innerHeight);
     renderer.setSize(w, h, false);
     camRig.resize(w, h);
+    hud.resize(w, h);
     renderNow(performance.now());
   }
 
   // ------------------------------------------------------------------ Actions
+  function showWorkStep(n, animate = true) {
+    playing = false;
+    turntable = false;
+    manualStep = null;
+    viewMode = 'steps';
+    workStep = Math.max(0, Math.min(workSteps.length - 1, n));
+    const now = performance.now();
+    workStart = animate ? now : -1e9;
+    selectedBomItem = null;
+    hoveredBomItem = null;
+    hoveredLegendGroup = null;
+    if (manualExplode || manualXray) {
+      manualExplode = false;
+      manualXray = false;
+      startOverrideEase(0, 0, 0, now);
+    }
+    camRig.enterUserOverride();
+    camRig.blendToTimeline(reducedMotion || !animate ? 0 : 450, now);
+    syncButtons();
+    renderNow(now);
+  }
+
+  function showOverview() {
+    if (viewMode === 'overview') return;
+    viewMode = 'overview';
+    const now = performance.now();
+    camRig.enterUserOverride();
+    camRig.blendToTimeline(0, now);
+    syncButtons();
+    updateSize();
+  }
+
+  // The timeline functions below work on the overview; steps.js switches the page and calls showOverview()
+  function toOverview() {
+    if (viewMode !== 'overview') window.__guide?.open('overview');
+    showOverview();
+  }
+
   function seek(tSec) {
+    toOverview();
     manualStep = null;
     currentT = Math.max(0, Math.min(assets.metrics.durationSec, Number(tSec) || 0));
     lastTimelineT = currentT;
@@ -450,6 +535,7 @@ async function main() {
   }
 
   function selectStep(stepNum) {
+    toOverview();
     playing = false;
     turntable = false;
     manualAnimToken++;
@@ -465,6 +551,7 @@ async function main() {
   }
 
   function togglePlay() {
+    toOverview();
     const now = performance.now();
     if (!playing) {
       // R2: resume from lastTimelineT, exit manualStep, smoothly release EXP/XRAY & blend camera to live timeline
@@ -587,11 +674,7 @@ async function main() {
   }
   if (specBtn) {
     specBtn.addEventListener('click', () => {
-      const refs = $('reference-docs');
-      if (refs) {
-        refs.open = true;
-        refs.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
-      }
+      $('diagrams')?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
     });
   }
   scrubber.addEventListener('input', () => {
@@ -809,6 +892,7 @@ async function main() {
     if (tag && ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'SUMMARY', 'A'].includes(tag)) return;
     if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
 
+    if (viewMode === 'steps' && (ev.code === 'Space' || ev.code.startsWith('Arrow') || /^[1-9]$/.test(ev.key))) return; // steps.js
     if (ev.code === 'Space') {
       ev.preventDefault();
       togglePlay();
@@ -820,7 +904,7 @@ async function main() {
       ev.preventDefault();
       playing = false;
       seek(currentT - 0.5);
-    } else if (ev.key >= '1' && ev.key <= '6') {
+    } else if (ev.key >= '1' && ev.key <= String(assets.metrics.stepsCount)) {
       selectStep(Number(ev.key));
     } else if (ev.key === '0') {
       resetLayers();
@@ -865,11 +949,14 @@ async function main() {
     bom: assets.metrics.bom.map(({ id, code, spec, group, count }) => ({ id, code, spec, group, count })),
     totalParts: assets.metrics.totalParts,
     stepsCount: assets.metrics.stepsCount,
+    workSteps: data.work_steps.map(({ id, n, title, pieces }) => ({ id, n, title, pieces })),
     durationSec: assets.metrics.durationSec,
     closeupKeyId: assets.metrics.closeupKeyId,
   };
   window.__motionMetrics = publicMetrics;
   window.__motionControl = {
+    showWorkStep,
+    showOverview,
     seek,
     selectStep,
     togglePlay,
@@ -904,6 +991,12 @@ async function main() {
       renderNow(performance.now());
     },
     getState: () => ({
+      viewMode,
+      workStep,
+      shownParts: Array.from(assets.partNodes.entries()).filter(([, node]) => {
+        for (let p = node; p; p = p.parent) if (!p.visible) return false;
+        return true;
+      }).map(([pid]) => pid),
       playing,
       currentT,
       lastTimelineT,
@@ -922,7 +1015,7 @@ async function main() {
     }),
   };
 
-  // Initial render at t = 0.0s (paused)
+  // Initial render: the open work step, or the overview at t = 0.0s (paused)
   updateSize();
   syncButtons();
   if (loadingEl) loadingEl.hidden = true;
@@ -934,7 +1027,9 @@ async function main() {
     lastTick = now;
     let needsRender = false;
 
-    if (playing && manualStep === null) {
+    if (viewMode === 'steps' && !reducedMotion && now - workStart <= STEP_DURATION_MS + 100) {
+      needsRender = true;
+    } else if (playing && manualStep === null) {
       currentT += dt * playbackSpeed;
       if (currentT >= assets.metrics.durationSec) {
         currentT = assets.metrics.durationSec;
@@ -946,7 +1041,7 @@ async function main() {
         scrubber.value = currentT.toFixed(2);
       }
       needsRender = true;
-    } else if (manualStep !== null && !reducedMotion && now - manualAnimStart <= 1300) {
+    } else if (manualStep !== null && !reducedMotion && now - manualAnimStart <= STEP_DURATION_MS + 100) {
       needsRender = true;
     }
 

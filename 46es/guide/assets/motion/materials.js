@@ -16,13 +16,16 @@ export const PALETTE = Object.freeze({
 });
 
 const MONO_TONE_BY_GROUP = {
-  'G1-BASE': 0xe3ddd2,
-  'G2-CORE': 0xd4cdc0,
-  'G3-PLATE': 0xcfc8bc,
-  'G4-SW': 0xe8e2d7,
-  'G5-COVER': 0xdde5ec,
-  'G6-KEYCAP': 0xf3efe6,
+  'G1-CASE': 0xe3ddd2,
+  'G2-PLATE': 0xcfc8bc,
+  'G3-SWITCH': 0xe8e2d7,
+  'G4-WIRE': 0xd4cdc0,
+  'G5-FIT': 0xd4cdc0,
+  'G6-COVER': 0xdde5ec,
+  'G7-KEYCAP': 0xf3efe6,
 };
+// Groups that stay solid while the core is shown; the rest turns into a ghost
+const CORE_GROUPS = new Set(['G2-PLATE', 'G3-SWITCH', 'G4-WIRE', 'G5-FIT']);
 
 const FASTENER_FINISH = {
   inserts: { roughness: 0.34, metalness: 0.48 },
@@ -32,8 +35,10 @@ const FASTENER_FINISH = {
   'm2-plate': { roughness: 0.28, metalness: 0.58 },
   'm2-5': { roughness: 0.28, metalness: 0.58 },
   'm2-nuts-bracket': { roughness: 0.26, metalness: 0.60 },
-  'm2-nuts-plate': { roughness: 0.26, metalness: 0.60 },
-  magnets: { roughness: 0.20, metalness: 0.68 },
+  'm2-nut-seam': { roughness: 0.26, metalness: 0.60 },
+  'm2-nuts-spine': { roughness: 0.26, metalness: 0.60 },
+  'magnets-plate': { roughness: 0.20, metalness: 0.68 },
+  'magnets-cover': { roughness: 0.20, metalness: 0.68 },
 };
 
 export function createPartMaterials(partId, groupCode, baseHex, isCover = false, layer = '') {
@@ -344,7 +349,7 @@ export function createBoltAxisGuides(fastenerInstances) {
     items.push({ inst, holder, lineMat, cyl, cylMat, ring, ringMat });
   }
 
-  function update(fastenersState, groupExplodeZ, stepIndexByGroup, hiddenLayers) {
+  function update(fastenersState, groupExplodeZ, stepIndexByGroup, hiddenLayers, partOffsets = null) {
     let visibleCount = 0;
     const progressByPart = fastenersState?.progressByPart || {};
     const guideOpacityByPart = fastenersState?.guideOpacityByPart || {};
@@ -360,7 +365,7 @@ export function createBoltAxisGuides(fastenerInstances) {
       visibleCount++;
 
       const gIdx = stepIndexByGroup.get(inst.group) ?? 0;
-      const gz = groupExplodeZ[gIdx] || 0;
+      const gz = (groupExplodeZ[gIdx] || 0) + (partOffsets?.get(inst.part_id) || 0);
       holder.position.set(inst.center_local[0], inst.center_local[1], inst.center_local[2] + gz);
 
       const prog = progressByPart[inst.part_id] ?? 1;
@@ -459,6 +464,8 @@ export function applyMaterialStates(materialRecords, state) {
     highlightKeycapWidth = null, // number | null
     ghostParts = null, // Set<string> | null (hidden-layer BOM ghost preview)
     dimUnselected = false,
+    fadeParts = null, // Set<string> | null (parts turned see-through so the work behind them shows)
+    stepParts = null, // Set<string> | null (parts handled in the current work step)
   } = state;
 
   const cOrange = new THREE.Color(PALETTE.orange);
@@ -470,8 +477,9 @@ export function applyMaterialStates(materialRecords, state) {
   );
 
   for (const rec of materialRecords) {
-    const isCoreGroup = rec.groupCode === 'G2-CORE' || rec.groupCode === 'G3-PLATE' || rec.groupCode === 'G4-SW';
-    const isExterior = rec.groupCode === 'G1-BASE' || rec.groupCode === 'G5-COVER' || rec.groupCode === 'G6-KEYCAP';
+    const isCoreGroup = CORE_GROUPS.has(rec.groupCode);
+    const isExterior = !isCoreGroup;
+    const isStepPart = Boolean(stepParts && (stepParts.has(rec.partId) || (rec.switchKeyId && stepParts.has('switches'))));
     const isGhostPreview = Boolean(ghostParts && ghostParts.has(rec.partId));
     const isSelected = Boolean(
       (highlightParts && highlightParts.has(rec.partId)) ||
@@ -494,6 +502,11 @@ export function applyMaterialStates(materialRecords, state) {
     // Active fastener insertion accent
     if (isFastenerActive) {
       cWork.lerp(cOrange, 0.34);
+    }
+
+    // Parts handled in the current work step (switches keep their colours, 46 orange blocks hide the shape)
+    if (isStepPart) {
+      cWork.lerp(cOrange, rec.switchKeyId ? 0.22 : rec.alwaysColor ? 0.14 : 0.62);
     }
 
     // BOM / Legend hover or click highlight
@@ -529,6 +542,9 @@ export function applyMaterialStates(materialRecords, state) {
     if (hasSelection && dimUnselected && !isSelected) {
       targetOpacity = Math.min(targetOpacity, 0.22);
     }
+    if (fadeParts?.has(rec.partId)) {
+      targetOpacity = 0.2;
+    }
     if (isGhostPreview) {
       targetOpacity = 0.26;
     }
@@ -559,7 +575,7 @@ export function applyMaterialStates(materialRecords, state) {
       if (rec.switchKeyId && rec.switchKeyId === closeupKeyId && closeupSwitchAlert) {
         rec.edge.color.setHex(closeupSwitchAlert === 'warn' ? PALETTE.orange : PALETTE.blue);
         edgeAlpha = 0.95;
-      } else if (isSelected || isFastenerActive || isGhostPreview) {
+      } else if (isSelected || isStepPart || isFastenerActive || isGhostPreview) {
         rec.edge.color.setHex(PALETTE.orange);
         edgeAlpha = isGhostPreview ? 0.72 : 0.92;
       } else {

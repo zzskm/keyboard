@@ -120,7 +120,7 @@ function splitGeometryByFastenerInstances(geometry, instances) {
   });
 }
 
-function buildProceduralDiodes(keys, materialRecords, pickableMeshes) {
+function buildProceduralDiodes(keys, groupCode, step, materialRecords, pickableMeshes) {
   const diodeGroup = new THREE.Group();
   diodeGroup.name = 'procedural-diodes';
 
@@ -131,13 +131,13 @@ function buildProceduralDiodes(keys, materialRecords, pickableMeshes) {
   const leadGeo = new THREE.CylinderGeometry(0.22, 0.22, 5.6, 6);
   leadGeo.rotateZ(Math.PI / 2);
 
-  const glassRec = createPartMaterials('diodes', 'G2-CORE', '#e06d2b', false, 'wiring');
+  const glassRec = createPartMaterials('diodes', groupCode, '#e06d2b', false, 'wiring');
   glassRec.isElectronic = true;
   glassRec.alwaysColor = true;
-  const bandRec = createPartMaterials('diodes', 'G2-CORE', '#1e1e1e', false, 'wiring');
+  const bandRec = createPartMaterials('diodes', groupCode, '#1e1e1e', false, 'wiring');
   bandRec.isElectronic = true;
   bandRec.alwaysColor = true;
-  const leadRec = createPartMaterials('diodes', 'G2-CORE', '#b89f78', false, 'wiring');
+  const leadRec = createPartMaterials('diodes', groupCode, '#b89f78', false, 'wiring');
   leadRec.isElectronic = true;
   leadRec.alwaysColor = true;
   materialRecords.push(glassRec, bandRec, leadRec);
@@ -151,10 +151,10 @@ function buildProceduralDiodes(keys, materialRecords, pickableMeshes) {
       type: 'diode',
       id: `DIO-${String(k.id).padStart(2, '0')}`,
       partId: 'diodes',
-      label: '1N4148 Diode',
+      label: '다이오드 1N4148',
       layer: 'wiring',
-      step: 2,
-      group: 'G2-CORE',
+      step,
+      group: groupCode,
       row: k.row,
       col: k.col,
       keyId: k.id,
@@ -179,7 +179,7 @@ function buildProceduralDiodes(keys, materialRecords, pickableMeshes) {
   return diodeGroup;
 }
 
-function buildProceduralMatrixWires(keys, pads, spineGrooves, materialRecords) {
+function buildProceduralMatrixWires(keys, pads, spineGrooves, groupCode, materialRecords) {
   const wireGroup = new THREE.Group();
   wireGroup.name = 'procedural-matrix-wires';
 
@@ -187,7 +187,7 @@ function buildProceduralMatrixWires(keys, pads, spineGrooves, materialRecords) {
   const colColor = '#3f4954';
   const padByRole = new Map(pads.map((p) => [p.role, p]));
 
-  const colRec = createPartMaterials('matrix-wires', 'G2-CORE', colColor, false, 'wiring');
+  const colRec = createPartMaterials('matrix-wires', groupCode, colColor, false, 'wiring');
   colRec.isElectronic = true;
   colRec.alwaysColor = true;
   materialRecords.push(colRec);
@@ -207,7 +207,7 @@ function buildProceduralMatrixWires(keys, pads, spineGrooves, materialRecords) {
   const seamX = spineGrooves.seam_x || 131.0;
 
   for (let r = 0; r < 4; r++) {
-    const rowRec = createPartMaterials('matrix-wires', 'G2-CORE', rowColors[r], false, 'wiring');
+    const rowRec = createPartMaterials('matrix-wires', groupCode, rowColors[r], false, 'wiring');
     rowRec.isElectronic = true;
     rowRec.alwaysColor = true;
     materialRecords.push(rowRec);
@@ -386,7 +386,7 @@ export async function buildAssemblyScene(data, onProgress) {
           if (g.attributes.position.count === 0) {
             throw new Error(`Empty switch geometry for key ${k.id} (${piece.role})`);
           }
-          const rec = createPartMaterials(`switch-${piece.role}`, 'G4-SW', piece.color, false, part.layer);
+          const rec = createPartMaterials(`switch-${piece.role}`, part.group, piece.color, false, part.layer);
           rec.switchKeyId = k.id;
           rec.alwaysColor = piece.role === 'stem' || piece.role === 'contact';
           materialRecords.push(rec);
@@ -446,7 +446,7 @@ export async function buildAssemblyScene(data, onProgress) {
         }
         const isAccentCap = k.w_u !== 1.0;
         const capHex = isAccentCap ? '#dfd6c8' : '#eee9e0';
-        const rec = createPartMaterials('keycaps', 'G6-KEYCAP', capHex, false, part.layer);
+        const rec = createPartMaterials('keycaps', part.group, capHex, false, part.layer);
         rec.keycapKeyId = k.id;
         rec.keycapW = k.w_u;
         materialRecords.push(rec);
@@ -585,12 +585,12 @@ export async function buildAssemblyScene(data, onProgress) {
     throw new Error(`Expected 42 fastener instances, got ${fastenerNodes.size}`);
   }
 
-  // Procedural G2-CORE electronics: 46 diodes & 4x12 matrix wires
-  const g2 = groups.get('G2-CORE');
-  const diodeGroup = buildProceduralDiodes(data.keys, materialRecords, pickableMeshes);
-  const wireGroup = buildProceduralMatrixWires(data.keys, data.controller_pads, data.spine_grooves, materialRecords);
-  g2.add(diodeGroup);
-  g2.add(wireGroup);
+  // Procedural wiring (not in the CAD): 46 diodes & 4x12 matrix wires
+  const wiringIdx = data.steps.findIndex((s) => s.parts.includes('diodes'));
+  const wiringCode = data.steps[wiringIdx].code;
+  const diodeGroup = buildProceduralDiodes(data.keys, wiringCode, wiringIdx + 1, materialRecords, pickableMeshes);
+  const wireGroup = buildProceduralMatrixWires(data.keys, data.controller_pads, data.spine_grooves, wiringCode, materialRecords);
+  groups.get(wiringCode).add(diodeGroup, wireGroup);
   partNodes.set('diodes', diodeGroup);
   partNodes.set('matrix-wires', wireGroup);
   partLayerById.set('diodes', 'wiring');
@@ -812,6 +812,12 @@ export async function buildAssemblyScene(data, onProgress) {
         pads: padsAvg,
         fastener: m3Anchor,
       },
+      fastenerPartIds: [...new Set(fList.map((x) => x.part_id))],
+      fastenerTags: Object.fromEntries(fList.map((x) => [x.part_id, `${x.spec_label} ${x.qty_in_part}개 · ${x.target}`])),
+      partBoxes: new Map([...partNodes].map(([pid, node]) => [pid, new THREE.Box3().setFromObject(node)])),
+      bodyAnchors: new Map(data.parts.flatMap((p) => Object.entries(p.body_meta).map(([name, meta]) => [
+        name, { partId: p.id, pos: toWorld(meta.center[0], meta.center[1], meta.bbox[1][2]), low: toWorld(meta.center[0], meta.center[1], meta.bbox[0][2]) },
+      ]))),
       ctrlName: ctrlPart ? ctrlPart.label : 'Pro Micro',
     };
   }

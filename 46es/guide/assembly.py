@@ -11,6 +11,7 @@ import numpy as np
 
 import diagrams
 import glb
+import work_steps
 
 VENDOR_FILES = (
     'three.module.js',
@@ -151,6 +152,30 @@ def _export_keys_and_pads(ctx, base):
     return keys_out, pads_out, spine_grooves, pins_spec
 
 
+def step_data(ctx, config, quantity, bodies, die):
+    """The work steps for the 3D view: what is there, what moves into place, what is tinted."""
+    fasteners = set(config['fastener_parts'])
+    printed = [p for p in quantity if p in ctx.printed_ids]
+    steps = work_steps.flatten(ctx.spec)
+    out = []
+    for i, step in enumerate(steps):
+        adds, moves = step.get('adds', []), step.get('moves', [])
+        used = list(dict.fromkeys([*moves, *adds]))
+        highlight = step.get('highlight', adds or moves)
+        stages = [[p] for p in used if p in fasteners and p in highlight]
+        staged = {p for s in stages for p in s}
+        for name, _ in step.get('labels', []):
+            if name not in bodies:
+                die(f"step {step['id']}: label on unknown body {name}")
+        out.append(dict(
+            id=step['id'], n=step['n'], title=ctx.text(step['title']), pieces=sum(quantity[p] for p in adds),
+            visible=work_steps.visible(steps, i, printed), highlight=highlight,
+            stages=stages, travel=step.get('travel', [p for p in used if p not in staged]),
+            lift=step.get('lift', {}), fade=step.get('fade', []), from_below=bool(step.get('from_below')),
+            labels=step.get('labels', []), view=step['view']))
+    return out
+
+
 def prepare(ctx, base, out, cli, model, model_sha, cache, expand, run, die, assembly_only=False):
     config_rel = ctx.spec.get('interactive')
     if not config_rel:
@@ -259,9 +284,9 @@ def prepare(ctx, base, out, cli, model, model_sha, cache, expand, run, die, asse
             p['body_meta'] = {}
         if not p['countable']:
             p['instance_count'] = 0
-        elif p['id'] in ('housing', 'controller'):
+        elif p['id'] in config['single_unit_parts']:
             p['instance_count'] = 1
-        elif p['id'] in ('switches', 'keycaps'):
+        elif p['id'] in config['per_key_parts']:
             p['instance_count'] = len(keys_out)
         else:
             p['instance_count'] = len(p['bodies'])
@@ -283,8 +308,7 @@ def prepare(ctx, base, out, cli, model, model_sha, cache, expand, run, die, asse
                     standard=fspec['standard'],
                     kind=fspec['kind'],
                     group=p['group'],
-                    step=int(fspec['step']),
-                    stage=fspec['stage'],
+                    step=p['step'],
                     layer=p['layer'],
                     target=fspec['target'],
                     axis_local=list(fspec['axis_local']),
@@ -295,6 +319,18 @@ def prepare(ctx, base, out, cli, model, model_sha, cache, expand, run, die, asse
                     bbox_local=bmeta['bbox'],
                     qty_in_part=p['instance_count'],
                 ))
+
+    quantity = {p['id']: p['instance_count'] for p in parts}
+    quantity.update({pid: 0 if pid in non_countable else len(keys_out) for pid in procedural})
+    ctx.quantity = quantity
+    ctx.part_labels = {**{p['id']: p['label'] for p in parts}, **{pid: config['procedural_labels'][pid] for pid in procedural}}
+    ctx.printed_ids = {p['id'] for p in parts if p['category'] == 'printed'}
+    found = work_steps.problems(work_steps.flatten(ctx.spec), config, quantity, sum(quantity.values()))
+    found += work_steps.group_problems(config)
+    if found:
+        die('step order: ' + '; '.join(found))
+    body_names = {b for p in parts for b in p['bodies']}
+    steps_out = step_data(ctx, config, quantity, body_names, die)
 
     piece_colors = config.get('piece_colors', {})
     cache_key = hashlib.sha256(json.dumps(
@@ -376,6 +412,7 @@ def prepare(ctx, base, out, cli, model, model_sha, cache, expand, run, die, asse
         non_countable_parts=list(config.get('non_countable_parts', [])),
         procedural_parts=list(config.get('procedural_parts', [])),
         steps=steps,
+        work_steps=steps_out,
         visibility_layers=layers,
         fastener_specs=fastener_specs,
         fastener_instances=fastener_instances,
@@ -429,121 +466,116 @@ def instances(boxes, gap=0.2):
 
 
 def markup(config=None, fallback_hero='img/hero.png', status_badge=''):
+    """The 3D view with its controls. The page around it shows either the work steps or the 36 s overview."""
     cfg = config or {}
-    badge_html = (
-        f'<span class="rc-badge" style="margin-left:8px;padding:2px 7px;border-radius:3px;'
-        f'background:rgba(245,158,11,0.18);border:1px solid rgba(245,158,11,0.55);'
-        f'color:#fbbf24;font-size:10px;letter-spacing:0.06em;font-weight:600">'
-        f'{html.escape(status_badge)}</span>'
-        if status_badge else ''
-    )
     dur = float(cfg.get('duration_sec', 36.0))
     steps = cfg.get('steps', [])
     layers = cfg.get('visibility_layers', [])
     step_buttons = ''.join(
         f'<button type="button" class="step-btn" data-step="{idx}" aria-pressed="false" '
-        f'title="{s["code"]} · {s["label"]} (Hotkey: {idx})">'
-        f'<span class="step-lbl-full">STEP {idx}</span><span class="step-lbl-short">S{idx}</span></button>'
+        f'title="{idx} · {s["label"]} (단축키 {idx})">'
+        f'<span class="step-lbl-full">{idx} {s["label"]}</span><span class="step-lbl-short">{idx}</span></button>'
         for idx, s in enumerate(steps, 1)
     )
     layer_buttons = (
         '<button type="button" id="btn-layers-all" class="layer-btn layer-all" data-layer="all" '
-        'aria-pressed="true" title="Show all layers">ALL</button>'
+        'aria-pressed="true" title="모두 보이기 (단축키 0)">모두</button>'
         + ''.join(
             f'<button type="button" class="layer-btn" data-layer="{ly["id"]}" aria-pressed="true" '
-            f'title="{ly.get("title", ly["label"])} · Shift/DblClick: Solo">{ly["label"]}</button>'
+            f'title="{ly.get("title", ly["label"])} · 두 번 누르면 이것만">{ly["label"]}</button>'
             for ly in layers
         )
     )
     ticks = [
-        (0.0, '0s', '01 · DIM'),
-        (4.05, '4s', '01 · BUILD'),
-        (11.0, '11s', '02 · X-RAY'),
-        (16.0, '16s', '03 · CORE'),
-        (20.0, '20s', '04 · SEAT'),
-        (26.0, '26s', '05 · BOM'),
-        (32.0, '32s', '06 · REPORT'),
-        (dur, f'{int(dur)}s', 'END'),
+        (0.0, '0초', '완성 크기'),
+        (4.05, '4초', '조립 순서'),
+        (11.0, '11초', '안쪽 살펴보기'),
+        (16.0, '16초', '배선과 고정 나사'),
+        (20.0, '20초', '스위치 끼우기'),
+        (26.0, '26초', '부품 목록'),
+        (32.0, '32초', '완성 치수'),
+        (dur, f'{int(dur)}초', '끝'),
     ]
     tick_buttons = ''.join(
         f'<button type="button" class="phase-tick" data-seek="{t:.2f}" style="left:{(t / dur) * 100:.3f}%" '
-        f'title="Jump to {lbl} ({t:.1f}s)">{txt}</button>'
+        f'title="{lbl}">{txt}</button>'
         for t, txt, lbl in ticks
     )
     hero_html = (
-        f'<img id="motion-fallback-img" src="{fallback_hero}" alt="46es v5 assembly">'
+        f'<img id="motion-fallback-img" src="{fallback_hero}" alt="완성한 46es v5">'
         if fallback_hero else ''
     )
-    return f'''<section id="motion-stage" class="motion-stage" aria-label="46es v5 3D Technical Assembly Guide">
+    return f'''<section id="motion-stage" class="motion-stage" aria-label="3D 보기">
   <div class="stage-frame" id="stage-frame">
-    <div id="motion-canvas" class="motion-canvas" aria-label="46es v5 3D interactive assembly canvas"></div>
-    <svg id="motion-overlay" class="motion-overlay" viewBox="0 0 1920 1080" preserveAspectRatio="none" aria-hidden="true"></svg>
+    <div id="motion-canvas" class="motion-canvas" aria-label="조립 상태 3D. 끌면 돌아가고 휠이나 두 손가락으로 확대한다"></div>
+    <svg id="motion-overlay" class="motion-overlay" viewBox="0 0 1920 1080" aria-hidden="true"></svg>
     <div class="stage-header" aria-hidden="true">
-      <div class="brand-tag"><span class="brand-code">46ES-V5</span><span class="brand-sep">/</span><span id="hud-phase-code" class="phase-code">01 · DIM + EXPLODE</span>{badge_html}</div>
+      <div class="brand-tag"><span id="hud-phase-code" class="phase-code">완성 크기</span></div>
       <div id="hud-telemetry" class="hud-telemetry" hidden></div>
       <div class="header-right">
-        <div id="hud-cam-chip" class="hud-cam-chip" hidden>FREE ORBIT</div>
-        <div class="time-readout"><span id="hud-time-big">00.0</span><span class="unit">s</span><span class="time-total">/ {dur:.1f}s</span></div>
+        <div id="hud-cam-chip" class="hud-cam-chip" hidden></div>
+        <div class="time-readout"><span id="hud-time-big">00.0</span><span class="unit">초</span><span class="time-total">/ {dur:.0f}초</span></div>
       </div>
     </div>
     <div id="hud-bolt-tag" class="hud-bolt-tag" hidden aria-hidden="true"></div>
     <div id="hud-pick" class="hud-pick" hidden aria-live="polite"></div>
-    <div id="hud-legend" class="hud-legend" hidden aria-label="Scene legend"></div>
-    <div id="hud-bom" class="hud-bom" hidden aria-label="BOM inventory grid">
+    <div id="hud-legend" class="hud-legend" hidden aria-label="색 설명"></div>
+    <div id="hud-bom" class="hud-bom" hidden aria-label="부품 목록">
       <div class="bom-head">
-        <span class="bom-title">BOM</span>
-        <div id="bom-legend" class="bom-legend" aria-label="Assembly step groups"></div>
+        <span class="bom-title">부품</span>
+        <div id="bom-legend" class="bom-legend" aria-label="조립 묶음"></div>
         <span id="bom-total-badge" class="bom-total">—</span>
       </div>
       <div id="bom-grid" class="bom-grid"></div>
     </div>
-    <div id="hud-report-panel" class="hud-report-panel" hidden aria-label="Build verification report">
-      <div id="report-legend" class="report-legend" aria-label="Assembly step breakdown"></div>
+    <div id="hud-report-panel" class="hud-report-panel" hidden aria-label="완성 치수와 검사값">
+      <div id="report-legend" class="report-legend" aria-label="조립 묶음"></div>
       <div id="hud-report" class="hud-report">
-        <div class="rep-cell"><span class="rep-k">ENVELOPE</span><strong id="rep-env" class="rep-v">—</strong><span id="rep-env-sub" class="rep-sub">—</span></div>
-        <div class="rep-cell"><span class="rep-k">3D PRINT</span><strong id="rep-print" class="rep-v">—</strong><span id="rep-print-sub" class="rep-sub">—</span></div>
-        <div class="rep-cell"><span class="rep-k">FASTENERS</span><strong id="rep-fast" class="rep-v">—</strong><span id="rep-fast-sub" class="rep-sub">—</span></div>
-        <div class="rep-cell"><span class="rep-k">KEYS · LAYOUT</span><strong id="rep-keys" class="rep-v">—</strong><span id="rep-keys-sub" class="rep-sub">—</span></div>
-        <div class="rep-cell"><span class="rep-k">MATRIX · WIRE</span><strong id="rep-matrix" class="rep-v">—</strong><span id="rep-matrix-sub" class="rep-sub">—</span></div>
-        <div class="rep-cell rep-ok"><span class="rep-k">CAD FIT</span><strong id="rep-fit" class="rep-v">—</strong><span id="rep-fit-sub" class="rep-sub">—</span></div>
+        <div class="rep-cell"><span class="rep-k">완성 크기</span><strong id="rep-env" class="rep-v">—</strong><span id="rep-env-sub" class="rep-sub">—</span></div>
+        <div class="rep-cell"><span class="rep-k">출력물</span><strong id="rep-print" class="rep-v">—</strong><span id="rep-print-sub" class="rep-sub">—</span></div>
+        <div class="rep-cell"><span class="rep-k">나사 · 너트 · 자석</span><strong id="rep-fast" class="rep-v">—</strong><span id="rep-fast-sub" class="rep-sub">—</span></div>
+        <div class="rep-cell"><span class="rep-k">키</span><strong id="rep-keys" class="rep-v">—</strong><span id="rep-keys-sub" class="rep-sub">—</span></div>
+        <div class="rep-cell"><span class="rep-k">배선</span><strong id="rep-matrix" class="rep-v">—</strong><span id="rep-matrix-sub" class="rep-sub">—</span></div>
+        <div class="rep-cell rep-ok"><span class="rep-k">CAD 간섭 검사</span><strong id="rep-fit" class="rep-v">—</strong><span id="rep-fit-sub" class="rep-sub">—</span></div>
       </div>
     </div>
-    <div id="motion-loading" class="motion-loading" role="status"><span class="load-code">46ES-V5</span><span id="motion-status-text">LOADING CAD</span></div>
+    <div id="motion-loading" class="motion-loading" role="status"><span id="motion-status-text">3D 불러오는 중</span></div>
     <div id="motion-fallback" class="motion-fallback" hidden>
       {hero_html}
-      <div class="fallback-badge">WEBGL UNAVAILABLE · STATIC CAD FALLBACK</div>
+      <div class="fallback-badge">이 기기에서는 3D를 볼 수 없다. 단계마다 있는 그림과 글로 조립한다.</div>
     </div>
   </div>
-  <div class="control-bar" role="region" aria-label="Sequence and 3D inspection controls">
+  <div class="control-bar" role="region" aria-label="3D 조작">
     <div class="ctrl-row ctrl-row-1">
-      <button id="btn-play" class="ctrl-play" type="button" aria-label="Play or pause" aria-pressed="false" title="Play / Pause (Space)">▶</button>
-      <button id="btn-speed" class="ctrl-speed" type="button" aria-label="Playback speed" title="Toggle speed (0.5× / 1× / 1.5×)">1×</button>
+      <button id="btn-play" class="ctrl-play" type="button" aria-label="재생 또는 멈춤" aria-pressed="false" title="재생 / 멈춤 (Space)">▶</button>
+      <button id="btn-speed" class="ctrl-speed" type="button" aria-label="재생 속도" title="재생 속도 (0.5× / 1× / 1.5×)">1×</button>
       <div class="scrubber-wrap">
-        <input id="timeline-scrubber" class="scrubber" type="range" min="0" max="{dur:g}" step="0.05" value="0" aria-label="Timeline scrubber (seconds)">
+        <input id="timeline-scrubber" class="scrubber" type="range" min="0" max="{dur:g}" step="0.05" value="0" aria-label="재생 위치(초)">
         <div class="phase-ticks">{tick_buttons}</div>
       </div>
       <span id="ctrl-time" class="ctrl-time">00.0s</span>
-      <button id="btn-spec" class="ctrl-spec" type="button" title="Open and scroll to Spec, BOM & SVG Diagrams">SPEC ↓</button>
+      <button id="btn-spec" class="ctrl-spec" type="button" title="아래 도면으로 이동">도면 ↓</button>
     </div>
     <div class="ctrl-row ctrl-row-2">
       <div class="mob-drawer-bar">
-        <button id="btn-mob-layers" class="mob-drawer-btn" type="button" aria-expanded="false">LAYERS ▾</button>
-        <button id="btn-mob-view" class="mob-drawer-btn" type="button" aria-expanded="false">VIEW ▾</button>
+        <button id="btn-mob-layers" class="mob-drawer-btn" type="button" aria-expanded="false">부품 켜고 끄기 ▾</button>
+        <button id="btn-mob-view" class="mob-drawer-btn" type="button" aria-expanded="false">보는 방향 ▾</button>
       </div>
-      <div id="layer-toggles" class="ctrl-group layer-toggles" role="group" aria-label="Layer visibility toggles">{layer_buttons}</div>
-      <div id="view-toggles" class="ctrl-group view-toggles" role="group" aria-label="Camera presets and inspection tools">
-        <button type="button" class="view-btn" data-preset="iso" aria-pressed="false" title="Isometric View">ISO</button>
-        <button type="button" class="view-btn" data-preset="top" aria-pressed="false" title="Top View">TOP</button>
-        <button type="button" class="view-btn" data-preset="front" aria-pressed="false" title="Front View">FRT</button>
-        <button type="button" class="view-btn" data-preset="side" aria-pressed="false" title="Side View">SID</button>
-        <button type="button" class="view-btn" data-preset="bottom" aria-pressed="false" title="Bottom Underside View">BTM</button>
+      <div id="layer-toggles" class="ctrl-group layer-toggles" role="group" aria-label="부품 켜고 끄기">{layer_buttons}</div>
+      <div id="view-toggles" class="ctrl-group view-toggles" role="group" aria-label="보는 방향과 도구">
+        <button type="button" id="btn-replay" class="tool-btn" title="이 단계의 움직임을 다시 보기 (Space)">다시 보기</button>
+        <button type="button" class="view-btn" data-preset="iso" aria-pressed="false" title="비스듬히 위에서">기본</button>
+        <button type="button" class="view-btn" data-preset="top" aria-pressed="false" title="위에서">위</button>
+        <button type="button" class="view-btn" data-preset="front" aria-pressed="false" title="앞에서">앞</button>
+        <button type="button" class="view-btn" data-preset="side" aria-pressed="false" title="옆에서">옆</button>
+        <button type="button" class="view-btn" data-preset="bottom" aria-pressed="false" title="아래에서">아래</button>
         <span class="ctrl-sep" aria-hidden="true"></span>
-        <button type="button" id="btn-turntable" class="tool-btn" aria-pressed="false" title="Auto 360° Turntable">⟳</button>
-        <button type="button" id="btn-explode" class="tool-btn" aria-pressed="false" title="Manual Exploded View (Hotkey: E)">EXP</button>
-        <button type="button" id="btn-xray" class="tool-btn" aria-pressed="false" title="Manual X-Ray Inspection (Hotkey: X)">XRAY</button>
-        <button type="button" id="btn-reset-view" class="tool-btn" title="Reset Camera & Layers (Hotkey: R)">↺</button>
+        <button type="button" id="btn-turntable" class="tool-btn" aria-pressed="false" title="저절로 한 바퀴 돌리기">회전</button>
+        <button type="button" id="btn-explode" class="tool-btn" aria-pressed="false" title="위아래로 펼치기 (단축키 E)">펼치기</button>
+        <button type="button" id="btn-xray" class="tool-btn" aria-pressed="false" title="투명하게 보기 (단축키 X)">투시</button>
+        <button type="button" id="btn-reset-view" class="tool-btn" title="보는 방향과 부품을 처음대로 (단축키 R)">처음으로</button>
       </div>
-      <div id="step-toggles" class="ctrl-group step-toggles" role="group" aria-label="Manual assembly steps">{step_buttons}</div>
+      <div id="step-toggles" class="ctrl-group step-toggles" role="group" aria-label="묶음별로 보기">{step_buttons}</div>
     </div>
   </div>
 </section>'''

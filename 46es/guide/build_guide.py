@@ -5,11 +5,13 @@ The page follows the CAD model without hand work:
   solidcraft-cli eval      -> bodies (volume, bbox), parameters, timeline errors
   solidcraft-cli snapshot  -> one PNG per render in the spec (visible bodies, camera, section)
   model/measurements.csv   -> measurement status grid and header chip
-  diagrams.py              -> wiring, pin, snap, magnet, test and keycap diagrams (SVG) from the generator sources
+  diagrams.py              -> mount, insert, seam, rest, switch, wiring, pin, snap, magnet, test and keycap figures (SVG)
+                              from the generator sources
+  work_steps.py            -> stops on a step order nobody can build or on parts left over
 The text (assembly steps, review notes) lives in the spec. Numbers in the text can be
 tokens that are filled from the model: {{p:PARAM}} parameter value, {{v:BODY}} volume in cm3,
 {{d:BODY}} bbox size, {{l:BODY}} longest plan (X/Y) size, {{n:PATTERN}} number of bodies matching a pattern
-or @group.
+or @group, {{s:STEP}} number of a work step.
 
 Usage (paths may be relative to this folder):
   python build_guide.py                                  # guide_v5.json -> out/
@@ -29,13 +31,18 @@ import fnmatch
 import hashlib
 import html
 import json
+import math
 import re
 import shutil
 import subprocess
 import sys
 from pathlib import Path
+
+from PIL import Image
+
 import assembly
 import diagrams
+import work_steps
 
 HERE = Path(__file__).resolve().parent
 CACHE = HERE / ".cache"
@@ -153,8 +160,45 @@ def render_job(cli, model, looks, r, names, groups, cameras, defaults, cached_on
     return rid, png, True
 
 
+def step_bodies(spec, ctx):
+    """CAD bodies of every part ID of the guide."""
+    config = ctx.interactive
+    printed = next(s for s in spec["sections"] if s["type"] == "parts")["printed"]
+    patterns = {p["bodies"][0]: p["bodies"] for p in printed if p["bodies"][0] not in config["exclude_from_scene"]}
+    patterns.update(config["hardware_bodies"])
+    patterns.update({r["id"]: r["bodies"] for r in config["references"]})
+    return {pid: expand(p, ctx.names, ctx.groups, pid) for pid, p in patterns.items()}
+
+
+def step_renders(spec, config, ctx, bodies_of):
+    """One still per work step for printing and for browsers without WebGL: the parts of that step, new ones in colour."""
+    look = spec["step_render"]
+    printed = [p for p in bodies_of if p in ctx.bodies]
+    out = []
+    for i, step in enumerate(ctx.steps):
+        shown = work_steps.visible(ctx.steps, i, printed)
+        hot = set(step.get("highlight", step.get("adds") or step.get("moves", [])))
+        bodies = {p: bodies_of.get(p, []) for p in shown}          # the wires and diodes are not in the CAD
+        boxes = [ctx.bodies[b]["bbox"] for p in (step["view"].get("focus") or shown) for b in bodies.get(p, [])]
+        lo = [min(b["min"][k] for b in boxes) for k in range(3)]
+        hi = [max(b["max"][k] for b in boxes) for k in range(3)]
+        wide = max(b["max"][0] for p in shown for b in [ctx.bodies[n]["bbox"] for n in bodies[p]]) \
+            - min(b["min"][0] for p in shown for b in [ctx.bodies[n]["bbox"] for n in bodies[p]])
+        style = []
+        for pid, names in bodies.items():
+            if pid in hot and len(names) <= 60:
+                style += [dict(body=n, color=look["highlight"]) for n in names]
+            elif pid not in hot and pid.startswith("COVER_"):
+                style += [dict(body=n, opacity=0.35) for n in names]
+        out.append(dict(id=f"st-{step['id']}", show=[n for names in bodies.values() for n in names], style=style, size=look["size"],
+                        camera=dict(target=[round((a + b) / 2, 2) for a, b in zip(lo, hi)],
+                                    yaw=round(math.radians(step["view"]["az"]), 4), pitch=round(math.radians(step["view"]["el"]), 4),
+                                    distance=round(look["distance_per_width"] * wide / step["view"].get("zoom", 1), 1), fov=look["fov"])))
+    return out
+
+
 # ---------------------------------------------------------------- text
-TOKEN = re.compile(r"\{\{([pvdln]):([^}]+)\}\}")
+TOKEN = re.compile(r"\{\{([pvdlns]):([^}]+)\}\}")
 
 
 def fmt_num(v):
@@ -169,6 +213,8 @@ class Ctx:
         self.bodies = {b["name"]: b for b in ev["bodies"]}
         self.params = {p["name"]: p["value"] for p in ev["params"] if p.get("value") is not None}
         self.sizes = {}
+        self.steps = work_steps.flatten(spec)
+        self.step_no = {s['id']: s['n'] for s in self.steps}
 
     def dims(self, name):
         bb = self.bodies[name]["bbox"]
@@ -186,6 +232,10 @@ class Ctx:
                 if arg not in self.params:
                     die(f"text token: unknown parameter {arg}")
                 return fmt_num(self.params[arg])
+            if kind == "s":
+                if arg not in self.step_no:
+                    die(f"text token: unknown step {arg}")
+                return str(self.step_no[arg])
             if kind in "vdl" and arg not in self.bodies:
                 die(f"text token: unknown body {arg}")
             if kind == "v":
@@ -364,7 +414,7 @@ def diagram_block(ctx, item):
     for gid in item.get("diagrams", []):
         for d in ctx.diagrams[gid]:
             cap = html.escape(d["caption"])
-            wide = ' class="wide"' if d["wide"] else ""
+            wide = f' class="{"wide" if d["wide"] else "big"}"' if d["wide"] or d["width"] > 300 else ""
             figs += (f'<figure{wide}><a href="{d["path"]}"><img src="{d["path"]}" width="{d["width"]}" '
                      f'height="{d["height"]}" loading="lazy" alt="{cap}"></a><figcaption>{cap}</figcaption></figure>')
     return f'<div class="diagrams">{figs}</div>' if figs else ""
@@ -385,19 +435,102 @@ def step_li(ctx, st, n, group, checkbox=True):
             f'<div class="shead">{head}</div>{inner}</div></li>')
 
 
+def rows_block(ctx, rows):
+    """Label/content rows of a step: [(css class, label, html)]."""
+    out = "".join(f'<div class="{cls}"><dt>{lab}</dt><dd>{val}</dd></div>' for cls, lab, val in rows if val)
+    return f'<dl class="rows">{out}</dl>' if out else ""
+
+
+def used_parts(ctx, step):
+    """What to lay out for a step: finished assemblies first, then the new parts with their numbers."""
+    left = list(step.get("moves", []))
+    items = []
+    for joined in ctx.interactive["assemblies"]:
+        if set(joined["parts"]) <= set(left):
+            items.append(html.escape(joined["label"]))
+            left = [p for p in left if p not in joined["parts"]]
+
+    def named(pid):
+        count = ctx.quantity[pid]
+        return html.escape(ctx.part_labels[pid]) + (f' <b class="qty">{count}개</b>' if count else "")
+    items += [named(p) for p in left]
+    items += [f'<span class="new">{named(p)}</span>' for p in step.get("adds", [])]
+    items += [ctx.text(x) for x in step.get("extras", [])]
+    return "".join(f"<li>{x}</li>" for x in items)
+
+
+def step_card(ctx, st):
+    """One work step: parts and tools, what to do, check, what if it fails, figures."""
+    chips = f'<span class="place">{html.escape(st["place"])}에서</span>'
+    if st["order"] == 1:
+        chips += '<span class="place first">주문 1 부품으로 먼저 해 볼 수 있다</span>'
+    parts = used_parts(ctx, st)
+    trial = "".join(f"<li><b>{ctx.text(k)}</b> {ctx.text(v)}</li>" for k, v in st.get("trial", []))
+    todo = "".join(f"<li>{ctx.text(x)}</li>" for x in st["do"])
+    title = ctx.text(st["title"])
+    picture = ""
+    if f'st-{st["id"]}' in ctx.sizes:
+        w, h = ctx.sizes[f'st-{st["id"]}']
+        picture = (f'<img class="still" src="img/st-{st["id"]}.jpg" width="{w}" height="{h}" loading="lazy" '
+                   f'alt="{title}: 이번 단계의 부품이 주황색">')
+    return (f'<article class="card" id="step-{st["id"]}" data-n="{st["n"]}">'
+            f'<header><p class="phase">{ctx.text(st["phase"])}</p><h2><span class="no">{st["n"]}</span>{title}</h2>'
+            f'<p class="places">{chips}<label class="tick"><input type="checkbox" value="{st["id"]}"> 완료</label></p></header>'
+            + picture
+            + (f'<div class="callout"><p>{ctx.text(st["caution"])}</p></div>' if st.get("caution") else "")
+            + rows_block(ctx, [("have", "준비", f'<ul class="parts">{parts}</ul>' if parts else ""),
+                               ("have", "도구", html.escape(", ".join(st.get("tools", []))))])
+            + f'<ol class="todo">{todo}</ol>'
+            + diagram_block(ctx, st)
+            + rows_block(ctx, [("good", "확인", ctx.text(st.get("check"))), ("fix", "안 되면", ctx.text(st.get("fix"))),
+                               ("open", "미확인 값", f"<ul>{trial}</ul>" if trial else "")])
+            + "</article>")
+
+
+def s_start(s, ctx):
+    """The opening card: the way from the first order to the finished keyboard and the values that may still change."""
+    flow = "".join(f'<li><b class="k">{ctx.text(f["k"])}</b><div><h3>{ctx.text(f["title"])}</h3><p>{ctx.text(f["text"])}</p>'
+                   f'<a href="{f["link"][0]}">{ctx.text(f["link"][1])}</a></div></li>' for f in s["flow"])
+    pending = "".join(f'<li><a href="#step-{st["id"]}">{st["n"]}단계</a> '
+                      + ", ".join(f"<b>{ctx.text(k)}</b> {ctx.text(v)}" for k, v in st["trial"]) + "</li>"
+                      for st in ctx.steps if st.get("trial"))
+    names = "".join(f"<div><dt>{ctx.text(k)}</dt><dd>{ctx.text(v)}</dd></div>" for k, v in s["names"])
+    tools = list(dict.fromkeys(t for st in ctx.steps for t in st.get("tools", [])))
+    return (f'<article class="card" id="start" data-n="0"><header><h2>{ctx.text(s["title"])}</h2></header>'
+            f'<p>{ctx.text(s["intro"])}</p><ol class="flow">{flow}</ol>'
+            f'<h3>부품 이름</h3><dl class="rows names">{names}</dl>'
+            f'<h3>도구</h3><p>{html.escape(", ".join(tools))}</p>'
+            f'<h3>{ctx.text(s["pending_title"])}</h3><p>{ctx.text(s["pending_intro"])}</p><ul class="pending">{pending}</ul></article>')
+
+
 def s_assembly(s, ctx):
-    out = sec_open(s, ctx)
-    if s.get("callout"):
-        out += f'<div class="callout"><p>{ctx.text(s["callout"])}</p></div>'
-    out += f'<div style="margin-top:1.25rem">{progress("asm", "완료", reset=True)}</div>'
-    n = 0
+    return "".join(step_card(ctx, st) for st in ctx.steps)
+
+
+def step_list(ctx, s):
+    out, n = "", 0
     for ph in s["phases"]:
-        out += f'<p class="phase">{ctx.text(ph["title"])}</p><ol class="steps" data-group="asm">'
+        items = ""
         for st in ph["steps"]:
             n += 1
-            out += step_li(ctx, st, n, "asm")
-        out += "</ol>"
-    return out + "</section>"
+            items += f'<li><a href="#step-{st["id"]}" data-n="{n}"><span>{n}</span>{ctx.text(st["title"])}</a></li>'
+        out += f'<li class="ph">{ctx.text(ph["title"])}<ol>{items}</ol></li>'
+    return f'<ol id="step-list"><li><a href="#start" data-n="0"><span>0</span>시작 전에</a></li>{out}</ol>'
+
+
+def step_panel(spec, ctx):
+    """The text beside the 3D view: every step is in the page; steps.js shows one at a time."""
+    start = next(s for s in spec["sections"] if s["type"] == "start")
+    steps = next(s for s in spec["sections"] if s["type"] == "assembly")
+    return f"""<div class="panel" id="step-panel">
+  <details class="list-box" id="step-list-box"><summary><b id="step-now">시작 전에</b><span class="meter"><i id="step-meter"></i></span><span id="step-progress">완료 0 / {len(ctx.steps)}</span><span class="all">단계 목록</span></summary>
+    {step_list(ctx, steps)}
+    <p class="list-foot"><button type="button" class="reset" id="step-reset">완료 표시 지우기</button><button type="button" class="reset" id="btn-print">모든 단계 인쇄</button></p>
+    <p class="keys">키보드: ← → 단계 이동 · D 완료 표시 · Space 움직임 다시 보기</p>
+  </details>
+  <div class="cards" id="step-cards">{s_start(start, ctx)}{s_assembly(steps, ctx)}</div>
+  <div class="turn"><button type="button" id="step-prev">← 이전</button><button type="button" id="step-next" class="go">다음</button></div>
+</div>"""
 
 
 def s_steps(s, ctx):
@@ -458,7 +591,7 @@ def s_diagrams(s, ctx):
 
 
 SECTIONS = {"summary": s_summary, "structure": s_structure, "fit": s_fit, "issues": s_issues, "parts": s_parts,
-            "assembly": s_assembly, "steps": s_steps, "table": s_table, "measurements": s_measurements,
+            "steps": s_steps, "table": s_table, "measurements": s_measurements,
             "log": s_log, "diagrams": s_diagrams}
 
 
@@ -469,8 +602,7 @@ def build_page(spec, ctx, model_name, model_sha, n_renders):
     errors = sum(1 for t in ev["timeline"] if t.get("error"))
     warnings = sum(1 for t in ev["timeline"] if t.get("warning"))
     dof_ok = all(s.get("dof") == 0 for s in ev["sketches"])
-    interactive = bool(spec.get('interactive'))
-    body = "".join(SECTIONS[s["type"]](s, ctx) for s in spec["sections"])
+    body = "".join(SECTIONS[s["type"]](s, ctx) for s in spec["sections"] if s["type"] in SECTIONS)
     stamp = datetime.date.today().isoformat()
     auto_foot = (f"모델 <code>{html.escape(model_name)}</code>(SHA-256 {model_sha[:12]}): 바디 {ev['body_count']}, "
                  f"피처 {len(ev['timeline'])}, 스케치 {len(ev['sketches'])}{'개 모두 dof 0' if dof_ok else ''}, "
@@ -479,15 +611,8 @@ def build_page(spec, ctx, model_name, model_sha, n_renders):
     robots = '<meta name="robots" content="noindex, nofollow">\n' if pg.get("noindex") else ""
     css = (HERE / "assets" / "guide.css").read_text(encoding="utf-8")
     fallback_hero = f'img/{pg["hero"]}.png' if pg.get("hero") and pg["hero"] in ctx.sizes else ''
-    status_badge = pg.get('status_badge', '')
-    badge_html = (
-        f' · <span class="rc-badge" style="padding:1px 6px;border-radius:3px;'
-        f'background:rgba(245,158,11,0.16);border:1px solid rgba(245,158,11,0.5);'
-        f'color:#d97706;font-size:11px;font-weight:600">{html.escape(status_badge)}</span>'
-        if status_badge else ''
-    )
-    stage = assembly.markup(getattr(ctx, 'interactive', None), fallback_hero=fallback_hero,
-                            status_badge=status_badge) if interactive else ''
+    stage = assembly.markup(ctx.interactive, fallback_hero=fallback_hero)
+    links = "".join(f'<a href="#{s["id"]}">{ctx.text(s["title"])}</a>' for s in spec["sections"] if s["type"] in SECTIONS)
     return f"""<!doctype html>
 <html lang="ko" data-theme="light" data-store="{html.escape(pg.get('store_key', '46es-guide'))}">
 <head>
@@ -499,21 +624,27 @@ def build_page(spec, ctx, model_name, model_sha, n_renders):
 {robots}{FONTS}
 <style>
 {css}</style>
-{('<link rel="stylesheet" href="motion/motion.css">' if interactive else '')}
+<link rel="stylesheet" href="motion/motion.css">
 </head>
-<body class="motion-page">
+<body class="motion-page" data-mode="steps" data-step="0">
+<header class="top">
+  <h1>{html.escape(pg['h1'])}</h1>
+  <span class="state">{html.escape(pg['status_badge'])}</span>
+  <div class="tabs" role="group" aria-label="보기"><button type="button" data-open="steps" aria-pressed="true">조립 단계</button><button type="button" data-open="overview" aria-pressed="false">전체 과정 {int(ctx.interactive['duration_sec'])}초</button></div>
+  <nav aria-label="자료">{links}</nav>
+</header>
+<main id="work" class="work">
 {stage}
-<div class="ref-shell">
-<details id="reference-docs" class="reference-docs">
-  <summary><span>SPEC · BOM · DIAGRAMS</span><span class="ref-meta">46es v5 · {ev['body_count']} CAD bodies{badge_html}</span></summary>
-  <div class="ref-body wrap">
-    {body}
-    <footer class="ref-foot">{foot}</footer>
-  </div>
-</details>
+{step_panel(spec, ctx)}
+</main>
+<div class="docs wrap">
+  {body}
+  <footer class="ref-foot">{foot}</footer>
 </div>
-<noscript><div class="ref-shell wrap"><p>JavaScript가 필요합니다. 아래 참고 표와 SVG 도면을 이용하세요.</p></div></noscript>
-{('<script type="module" src="motion/controller.js"></script>' if interactive else '')}
+<dialog id="figure-box"><button type="button" class="close" aria-label="닫기">닫기</button><div class="scroll"><img id="figure-img" alt=""></div><p id="figure-cap"></p></dialog>
+<noscript><style>.cards .card{{display:block!important}}.turn,.list-box .meter,#motion-stage{{display:none!important}}</style></noscript>
+<script type="module" src="motion/steps.js"></script>
+<script type="module" src="motion/controller.js"></script>
 </body>
 </html>
 """
@@ -560,7 +691,8 @@ def main():
     ctx = Ctx(spec, ev, names, groups)
     ctx.mrows = measurements((base / spec["measurements"]).resolve())
 
-    renders = [] if a.assembly_only else spec["renders"]
+    ctx.interactive = json.loads((base / spec["interactive"]).read_text(encoding="utf-8"))
+    renders = [] if a.assembly_only else spec["renders"] + step_renders(spec, ctx.interactive, ctx, step_bodies(spec, ctx))
     looks = body_looks(model) if renders else {}
     ids = [r["id"] for r in renders]
     if len(set(ids)) != len(ids):
@@ -589,9 +721,12 @@ def main():
     img = out / "img"
     img.mkdir(parents=True, exist_ok=True)
     for rid, png in results.items():
-        shutil.copyfile(png, img / f"{rid}.png")
+        if rid.startswith("st-"):          # stills of the steps: small files, only for print and for browsers without WebGL
+            Image.open(png).convert("RGB").save(img / f"{rid}.jpg", quality=82, optimize=True)
+        else:
+            shutil.copyfile(png, img / f"{rid}.png")
     if a.clean_img:
-        for p in img.glob("*.png"):
+        for p in [*img.glob("*.png"), *img.glob("*.jpg")]:
             if p.stem not in results:
                 p.unlink()
                 print(f"removed unused {p.name}")

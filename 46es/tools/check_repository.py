@@ -19,6 +19,8 @@ from cad_model import document, live_shapes, shape_digest
 from check_stl import check
 from build_guide import expand
 from common import sha, changed_inputs
+from make_key_dxf import load_keys
+import work_steps
 
 VERIFICATION_RECORDS = ('inspection/data/seam-v5-verification.json',
                         'inspection/data/assembly-reference-v5-verification.json')
@@ -36,9 +38,12 @@ def read(path):
 
 def source_checks():
     # The index defines the intended commit. Run after git add, including deletions.
-    paths = subprocess.check_output(['git', '-C', str(ROOT), 'ls-files', '-z']).decode().split('\0')
+    # From the top folder: in a linked worktree the pre-commit hook runs with GIT_DIR set, and git then takes the
+    # current folder for the top of the work tree, so listing from 46es/ named files of the whole repository.
+    top = ROOT.parent
+    paths = subprocess.check_output(['git', '-C', str(top), 'ls-files', '-z', '--', ROOT.name]).decode().split('\0')
     for rel in filter(None, paths):
-        path = ROOT / rel
+        path = top / rel
         require(path.is_file(), f'tracked file is missing: {rel}')
         require(not rel.endswith(('.bak', '.tmp', '.sc~')), f'backup file tracked: {rel}')
         if path.suffix == '.sc':
@@ -174,7 +179,7 @@ def guide_checks(names):
     fastener_parts = config.get('fastener_parts', [])
     fastener_specs = config.get('fastener_specs', {})
     bom_groups = config.get('bom_groups', [])
-    require(config.get('schema_version') == 2 and len(steps) == 6, 'guide motion steps must be 6 (schema v2)')
+    require(config.get('schema_version') == 3 and len(steps) == 7, 'guide overview groups must be 7 (schema v3)')
     require(abs(float(config.get('duration_sec', 0)) - 36.0) < 1e-6, 'guide duration_sec must be 36.0')
     require(len(layers) == 9, 'guide visibility_layers must have 9 items')
     require(1 <= config.get('closeup_key_id', 0) <= 46, 'invalid closeup_key_id')
@@ -218,6 +223,24 @@ def guide_checks(names):
     require(len(bom_parts) == len(set(bom_parts)), 'duplicate part across bom_groups')
     require(set(bom_parts) == countable_non_keycap,
             f'bom_groups part coverage mismatch: {sorted(set(bom_parts) ^ countable_non_keycap)}')
+    return work_step_checks(spec, config, names)
+
+
+GUIDE_PIECES = 197   # every physical piece of the keyboard; the matrix wires are drawn but not counted
+
+
+def work_step_checks(spec, config, names):
+    """The step order can be built and uses every piece once; the overview motion follows the same order."""
+    steps = work_steps.flatten(spec)
+    quantity = work_steps.counts(spec, config, names, len(load_keys(.693, .667)))
+    found = work_steps.problems(steps, config, quantity, GUIDE_PIECES) + work_steps.group_problems(config)
+    require(not found, 'guide step order: ' + '; '.join(found))
+    require([p for p, n in quantity.items() if n == 0] == config['non_countable_parts'], 'guide parts without a quantity')
+    for step in steps:
+        require(step.get('do') and step.get('check') or step.get('kind') == 'prep', f"guide step {step['id']}: to-do or check missing")
+        require(step.get('order') in (1, 2), f"guide step {step['id']}: print order missing")
+        for name, *_ in step.get('labels', []):
+            require(name in names, f"guide step {step['id']}: label on an unknown body {name}")
     return len(steps)
 
 
