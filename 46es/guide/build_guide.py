@@ -7,6 +7,7 @@ The page follows the CAD model without hand work:
   model/measurements.csv   -> measurement status grid and header chip
   diagrams.py              -> mount, insert, seam, rest, switch, wiring, pin, snap, magnet, test and keycap figures (SVG)
                               from the generator sources
+  trial_figs.py            -> the order 1 test pieces and how they go together (SVG)
   work_steps.py            -> stops on a step order nobody can build or on parts left over
 The text (assembly steps, review notes) lives in the spec. Numbers in the text can be
 tokens that are filled from the model: {{p:PARAM}} parameter value, {{v:BODY}} volume in cm3,
@@ -558,10 +559,18 @@ def s_table(s, ctx):
         for c in r:
             if isinstance(c, dict) and "tone" in c:
                 cells.append(f"<td>{pill(c['tone'], ctx.text(c['text']))}</td>")
+            elif isinstance(c, dict) and "pill" in c:
+                cells.append(f"<td><b>{ctx.text(c['text'])}</b><br>{pill(c['pill']['tone'], ctx.text(c['pill']['text']))}</td>")
+            elif isinstance(c, dict):
+                todo = "".join(f"<li>{ctx.text(x)}</li>" for x in c["do"])
+                cells.append(f'<td class="how"><ol>{todo}</ol>{diagram_block(ctx, c)}</td>')
             else:
                 cells.append(f"<td>{ctx.text(c)}</td>")
         rows += "<tr>" + "".join(cells) + "</tr>"
     intro = f'<p class="note">{ctx.text(s["intro"])}</p>' if s.get("intro") else ""
+    intro += diagram_block(ctx, s)
+    if s.get("rules"):
+        intro += '<ul class="rules">' + "".join(f"<li>{ctx.text(x)}</li>" for x in s["rules"]) + "</ul>"
     cls = s.get("width", "mid")
     return (sec_open(s, ctx) + f'<div class="stack">{intro}<div class="tbl {cls}"><table><thead><tr>{head}</tr></thead>'
             f"<tbody>{rows}</tbody></table></div></div></section>")
