@@ -74,7 +74,7 @@ python 46es/guide/publish_guide.py --dry-run  # 빌드·브라우저 검사만
 
 ```sh
 python -B 46es/tools/check_repository.py
-python 46es/guide/check_browser.py --site 46es/guide/out
+python 46es/guide/check_browser.py --site 46es/guide/out   # 약 4분. --part로 다섯 부분을 나눠 동시에 돌릴 수 있다
 python -B 46es/guide/review_guide.py              # 전체 단계, 일부만은 --steps insert module
 ```
 

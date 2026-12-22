@@ -531,7 +531,27 @@ def check_reading(browser, base_url, data):
     return has_stills
 
 
-def run(base_url, shot_prefix, executable=None):
+def overview_result(m):
+    return {
+        'groups': m['stepsCount'],
+        'layers': len(m['layers']),
+        'total_parts': m['totalParts'],
+        'switches': m['switches'],
+        'pins': m['pins'],
+        'diodes': m['diodes'],
+        'fasteners': m['fasteners'],
+        'bom_cards': len(m['bom']),
+        'dims_mm': [m['widthMm'], m['depthMm'], m['heightMm']],
+        'tilt_deg': m['tiltDeg'],
+        'cad_overlaps': m['cadVerification']['overlaps'],
+    }
+
+
+PARTS = ('overview', 'steps', 'places', 'quality', 'failures')
+
+
+def run(base_url, shot_prefix, executable=None, parts=PARTS):
+    """Every check, or some of PARTS. The parts open their own pages and do not depend on each other."""
     from playwright.sync_api import sync_playwright
 
     with sync_playwright() as p:
@@ -544,55 +564,43 @@ def run(base_url, shot_prefix, executable=None):
         page = browser.new_page(viewport={'width': 1920, 'height': 1080}, device_scale_factor=1, reduced_motion='reduce')
         page.on('pageerror', lambda e: errors.append(str(e)))
         data = page.request.get(base_url + 'assembly.json').json()
-        m = check_overview(page, base_url, shot_prefix)
-        page.goto('about:blank')
-        check_steps(page, base_url, shot_prefix, data)
-        viewport_results = check_viewports(page, shot_prefix, data)
-        places = check_places(browser, base_url, errors)
-        check_movement(browser, base_url, errors)
-        quality = check_quality(browser, base_url, errors)
-        missing = check_missing_scripts(browser, base_url, data, errors)
-        stills = check_reading(browser, base_url, data)
+        result = {}
+        if 'overview' in parts:
+            result.update(overview_result(check_overview(page, base_url, shot_prefix)))
+            page.goto('about:blank')
+        if 'steps' in parts:
+            check_steps(page, base_url, shot_prefix, data)
+            result.update(work_steps=len(data['work_steps']), viewports=check_viewports(page, shot_prefix, data))
+        if 'places' in parts:
+            result['step_scroll_y'] = check_places(browser, base_url, errors)
+            check_movement(browser, base_url, errors)
+        if 'quality' in parts:
+            result['quality_colours'] = check_quality(browser, base_url, errors)
+            result.update(stills=check_reading(browser, base_url, data), fallback='passed')
+        if 'failures' in parts:
+            result['missing_scripts'] = check_missing_scripts(browser, base_url, data, errors)
         browser.close()
 
     assert not errors, errors
-    return {
-        'work_steps': len(data['work_steps']),
-        'groups': m['stepsCount'],
-        'layers': len(m['layers']),
-        'total_parts': m['totalParts'],
-        'switches': m['switches'],
-        'pins': m['pins'],
-        'diodes': m['diodes'],
-        'fasteners': m['fasteners'],
-        'bom_cards': len(m['bom']),
-        'dims_mm': [m['widthMm'], m['depthMm'], m['heightMm']],
-        'tilt_deg': m['tiltDeg'],
-        'cad_overlaps': m['cadVerification']['overlaps'],
-        'viewports': viewport_results,
-        'step_scroll_y': places,
-        'stills': stills,
-        'quality_colours': quality,
-        'missing_scripts': missing,
-        'page_errors': errors,
-        'fallback': 'passed',
-    }
+    return {'parts': list(parts), **result, 'page_errors': errors}
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--site', help='build folder to serve (default: use GUIDE_URL)')
+    ap.add_argument('--part', nargs='+', choices=PARTS, default=list(PARTS),
+                    help='check only these parts (default: all); they can run side by side to save time')
     a = ap.parse_args()
     shots = os.environ.get('GUIDE_SHOT_PREFIX', str(Path(__file__).resolve().parent / '.cache' / 'motion-'))
     Path(shots).parent.mkdir(parents=True, exist_ok=True)
     if a.site:
         server, url = serve(Path(a.site).resolve())
         try:
-            result = run(url, shots)
+            result = run(url, shots, parts=a.part)
         finally:
             server.shutdown()
     else:
-        result = run(os.environ.get('GUIDE_URL', 'http://127.0.0.1:8766/'), shots)
+        result = run(os.environ.get('GUIDE_URL', 'http://127.0.0.1:8766/'), shots, parts=a.part)
     print(json.dumps(result, ensure_ascii=False))
 
 

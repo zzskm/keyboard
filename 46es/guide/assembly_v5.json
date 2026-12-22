@@ -294,10 +294,10 @@
       "prefix": "M2-PLT"
     },
     "m2-5": {
-      "spec_label": "M2×5",
+      "spec_label": "M2×6",
       "standard": "ISO 7380 Button Head",
       "diameter_mm": 2.0,
-      "length_mm": 5.0,
+      "length_mm": 6.0,
       "axis_local": [
         0,
         0,
@@ -443,7 +443,7 @@
   "hardware_labels": {
     "inserts": "M3 인서트",
     "m3-upper": "M3×10 나사",
-    "m2-5": "M2×5 앞 이음 나사",
+    "m2-5": "M2×6 앞 이음 나사",
     "m2-nut-seam": "M2 너트(앞 이음)",
     "m2-plate": "M2×6 spine 나사",
     "m2-nuts-spine": "M2 너트(spine)",
@@ -759,8 +759,7 @@
       "m2-nuts-spine"
     ],
     "REAR_REST_1_V5": [
-      "PLATE_L_SPLIT_V1",
-      "PLATE_R_SPLIT_V1"
+      "housing"
     ],
     "switches": [
       "PLATE_L_SPLIT_V1",

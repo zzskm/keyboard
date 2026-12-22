@@ -308,7 +308,7 @@ def cover_views(p):
     a.solid([(cylinder(*leg, 3, top - 2, top), MAGNET)])
     a.glass(lifted(p['tab_cover'], up), TAB, .72)
     a.drop((so[0] + 14, so[1]), top + up - 1, top + 2)
-    a.note((*seam_at, cb + 1.3), 'M2×5로 조인 이음', -70, 80, 20)
+    a.note((*seam_at, cb + 1.3), f'M2×{seam_v5.SCREW_L:g}으로 조인 이음', -70, 80, 20)
     a.note((*leg, top), '다리 자석', 60, 66, 20)
 
     line = [mate_v5.from_plate(*q) for q in ((mate_v5.LEGMAG_AT[0] - 6, mate_v5.LEGMAG_AT[1]), mate_v5.LEGMAG_AT, mate_v5.SO6,
@@ -379,5 +379,5 @@ def groups():
         'trial-cover': [(cover[0], '조인 이음 위에 보스 탭을 얹는다. 로고가 있는 면이 위로 온다.'), (cover[1], '다 앉은 모습(나사와 자석을 지나게 자름).')],
         'trial-rest': [(rest[0], '결합 시험편을 뒤집어 놓고, B 쿠폰의 홈을 받침 블록에 내린다.'), (rest[1], '홈 옆을 자른 모습. 플랜지 밑면이 블록에 닿는다.'),
                        (rest[2], '홈 가운데를 자른 모습. 장부가 먼저 닿으면 안 된다.')],
-        'trial-stack': [(stack[0], '가운데 머리 자리(Ø6.0)를 인서트에 맞추고 M3×10으로 조인다.'), (stack[1], '다 조인 모습(나사 가운데를 자름).')],
+        'trial-stack': [(stack[0], f'가운데 머리 자리(Ø{p["values"]["TBD_so_head_D"]:g})를 인서트에 맞추고 M3×10으로 조인다.'), (stack[1], '다 조인 모습(나사 가운데를 자름).')],
     }

@@ -499,33 +499,33 @@ def snap_panels():
 
 # ------------------------------------------------------------------ magnets
 def magnet_panels():
+    COVER, COVER_EDGE = '#cfe0f3', '#3f7fd0'
+
     def panel(n, title, parts, caption):
         b = [text(16, 22, n, 18, ACCENT, 'start', 700), text(44, 22, title, 14, INK, 'start', 700)] + parts
         return svg(300, 210, ''.join(b), title), caption
 
-    def plate():
-        return [box(30, 150, 270, 176, fill=PLATE, stroke=PLATE_EDGE, width=1.5),
-                box(130, 136, 170, 150, fill='#dfe4df', stroke=PLATE_EDGE, width=1.5),
-                text(150, 190, 'plate 앞 가장자리 받침', 11, MUTED)]
+    def magnet(y):
+        return [f'<rect x="133" y="{y}" width="34" height="16" rx="3" fill="#7d8790" stroke="#4a525a" stroke-width="1.5"/>']
 
-    def magnet(y, mark=False):
-        out = [f'<rect x="133" y="{y}" width="34" height="16" rx="3" fill="#7d8790" stroke="#4a525a" stroke-width="1.5"/>']
-        if mark:
-            out.append(f'<circle cx="150" cy="{y + 8}" r="4" fill="{RISK}"/>')
-        return out
+    def cover(y):
+        """The cover leg with its bottom face at y and a magnet in the pocket of that face."""
+        return [box(40, y - 28, 260, y, fill=COVER, stroke=COVER_EDGE, width=1.5),
+                box(130, y - 18, 170, y, fill='#ffffff', stroke=COVER_EDGE, width=1.5)] + magnet(y - 17)
 
-    one = plate() + magnet(134) + [
-        text(150, 66, '에폭시로 먼저 붙인다', 12, INK), text(150, 86, 'L·R 두 곳 모두 같은 극이 위', 12, INK),
-        arrow(150, 98, 150, 128, ACCENT, 2.5, 9)]
-    two = plate() + magnet(134) + magnet(117, True) + [
-        text(150, 66, '짝 자석을 그 위에 붙인 채', 12, INK), text(150, 86, '윗면에 점을 찍는다', 12, RISK, weight=700)]
-    three = [box(40, 58, 260, 86, fill='#cfe0f3', stroke='#3f7fd0', width=1.5), box(132, 86, 168, 104, fill='#ffffff', stroke='#3f7fd0', width=1.5),
-             text(150, 46, '커버 L·R 아래 다리 끝(포켓이 아래)', 11, MUTED)] + magnet(87, True) + [
-        arrow(150, 146, 150, 110, ACCENT, 2.5, 9),
-        text(150, 166, '점 찍은 면이 포켓 바닥으로', 12, RISK, weight=700), text(150, 186, '= 맞붙던 면이 plate를 향한다', 12, INK)]
-    return [panel('①', 'plate 쪽', one, '① plate 받침 포켓 2곳에 먼저 붙인다(같은 극이 위).'),
-            panel('②', '짝 표시', two, '② 짝 자석을 붙여 둔 채 윗면에 점을 찍는다.'),
-            panel('③', '커버 쪽', three, '③ 점 찍은 면이 포켓 바닥으로 가게 커버 다리 끝에 붙인다. 보스 자석 6개는 극성 무관.')]
+    film = lambda y: [line([(104, y), (196, y)], RISK, 2.5)]
+    one = cover(100) + [text(150, 60, '커버 아래 다리 끝(포켓이 아래)', 12, MUTED), arrow(150, 142, 150, 106, ACCENT, 2.5, 9),
+                        text(150, 160, '에폭시로 먼저 붙이고 굳힌다', 12, INK, weight=600), text(150, 180, '극은 아무 쪽이나 된다', 12, INK)]
+    two = cover(88) + film(91.5) + magnet(94) + [
+        text(204, 101, '비닐', 12, RISK, 'start', 700), arrow(150, 150, 150, 116, ACCENT, 2.5, 9),
+        text(150, 168, '비닐을 대고 짝 자석을 붙인다', 12, INK, weight=600), text(150, 188, '맞는 극으로 저절로 붙는다', 12, INK)]
+    three = cover(98) + film(101.5) + magnet(104) + [
+        box(30, 150, 270, 176, fill=PLATE, stroke=PLATE_EDGE, width=1.5), box(130, 150, 170, 168, fill='#dfe4df', stroke=PLATE_EDGE, width=1.5),
+        line([(133, 165), (167, 165)], ACCENT, 4), text(150, 190, 'plate 앞 가장자리 받침', 11, MUTED),
+        arrow(80, 108, 80, 142, ACCENT, 2.5, 9), arrow(220, 108, 220, 142, ACCENT, 2.5, 9), text(150, 52, 'plate 포켓에만 에폭시', 12, INK, weight=600)]
+    return [panel('①', '커버 쪽 먼저', one, '① 커버 L·R의 아래 다리 끝 포켓에 자석을 붙이고 굳힌다. 보스 자석 6개도 이때 붙인다.'),
+            panel('②', '짝 자석을 붙인다', two, '② 비닐을 사이에 대고 plate 쪽 자석을 붙인다. 비닐은 두 자석이 접착되는 것을 막는다.'),
+            panel('③', 'plate에 앉힌다', three, '③ plate 포켓에 에폭시를 바르고 커버를 제자리에 내린다. 굳은 뒤 커버를 들고 비닐을 뗀다.')]
 
 
 # ------------------------------------------------------------------ electrical test
@@ -720,10 +720,10 @@ def seam_panels(ctx):
         arrow(*P(143.8, 16.2), *P(143.8, 13.4), RISK, 3.5, 11),
         text(P(sx, 0)[0], P(0, 7.0)[1], '너트를 먼저 눌러 끼운다', 13, RISK, weight=700)]),
         '① 너트를 끼운 오른쪽 plate 위로 왼쪽 plate의 탭을 내린다(옆에서 자른 모습).'))
-    out.append((section(0, True, 'M2×5로 조인다', lambda P: [
+    out.append((section(0, True, f'M2×{seam_v5.SCREW_L:g}으로 조인다', lambda P: [
         text(P(sx + 2.8, 0)[0], P(0, bottom + m.nut_D + .65)[1], f'너트 위 살 {m.floor - m.nut_D:.1f}', 13, RISK, 'start', 700),
         text(P(sx, 0)[0], P(0, 14.0)[1], '나사머리는 윗면 아래', 13, INK, weight=600)]),
-        f'② M2×5를 가볍게 조인다. 너트 위 살이 {m.floor - m.nut_D:.1f} mm뿐이다.'))
+        f'② M2×{seam_v5.SCREW_L:g}을 가볍게 조인다. 너트 위 살이 {m.floor - m.nut_D:.1f} mm뿐이다.'))
 
     # ③ plan: the hook only passes from above
     def Q(x, y):
@@ -735,7 +735,7 @@ def seam_panels(ctx):
          poly([Q(*q) for q in pocket], fill='#ffffff', stroke='#8b8372', width=1.4),
          poly([Q(*q) for q in tab], fill=LEFT, stroke=ACCENT, width=1.4)]
     cx, cy = Q(sx, sy)
-    b.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{seam_v5.SCREW_HEAD_D / 2 * S:.1f}" fill="#4a525a"/>' + text(cx, cy, 'M2×5', 13, '#ffffff', weight=700))
+    b.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{seam_v5.SCREW_HEAD_D / 2 * S:.1f}" fill="#4a525a"/>' + text(cx, cy, f'M2×{seam_v5.SCREW_L:g}', 13, '#ffffff', weight=700))
     hx, hy = Q((seam_v5.NECK_END_X + seam_v5.TAB_END_X) / 2, seam_v5.TAB_Y[1] + seam_v5.HOOK_Y / 2)
     b.append(text(hx, hy, '턱', 14, RISK, weight=700))
     b.append(text(Q(X1 - .4, 0)[0], Q(0, 13.9)[1], '이 턱 때문에 옆으로는', 12, RISK, 'end', 600) + text(Q(X1 - .4, 0)[0], Q(0, 13.1)[1], '들어가지 않는다', 12, RISK, 'end', 600))
@@ -779,11 +779,11 @@ def rear_rest_panels(ctx):
     one = draw('블록을 plate 홈에 먼저', 2.8, 2.6, False, lambda P: [
         arrow(P(y0 - 1.2, 0)[0], P(0, 2.4)[1], P(y0 - 1.2, 0)[0], P(0, 7.2)[1], RISK, 3.5, 11),
         text(P(y0 - 1.8, 0)[0], P(0, 4.6)[1], '홈 끝까지', 13, RISK, 'end', 700)])
-    two = draw('패드를 붙이고 함께 내린다', 0, 0, True, lambda P: [
+    two = draw('패드로 케이스 보스에 붙인다', 0, 0, True, lambda P: [
         text(P(y0 - .5, 0)[0], P(0, gap / 2)[1], f'패드 {gap:g}', 13, ACCENT, 'end', 700),
         text(P(y0 - .5, 0)[0], P(0, -1.6)[1], '케이스 보스', 13, MUTED, 'end', 600)])
     return [(one, '① 케이스 밖에서 블록 3개를 plate 뒤쪽 밑면 홈에 끼운다(옆에서 자른 모습).'),
-            (two, f'② 블록 밑면에 패드를 붙이고 plate와 함께 내린다. 설계 틈은 {gap:g} mm이고, 실제 틈을 재어 패드를 고른다.')]
+            (two, f'② 틈을 재어 패드를 고른다(설계 {gap:g} mm). 케이스 나사를 조인 뒤 패드로 붙이고, 블록은 케이스에 남긴다.')]
 
 
 # ------------------------------------------------------------------ plate, insert and cover stack at an SO seat
@@ -797,7 +797,7 @@ def so_stack(ctx):
         return 170 + x * S, 28 + (cover - z) * S
 
     b = []
-    r_hole, r_cb = SO_BORE_D / 2, v['TBD_so_head_D'] / 2
+    r_hole, r_cb = (v['TBD_so_screw_D'] + v['TBD_so_clr']) / 2, v['TBD_so_head_D'] / 2
     r_ins, deep = v['v5_so_insert_hole_D'] / 2, v['v5_so_insert_hole_depth']
     boss, pocket = v['TBD_cover_boss_D'] / 2, (v['TBD_magnet_D'] + .2) / 2
     boss_z, pocket_top = top - v['TBD_cover_boss_H'], hw.MAGNET_Z + v['TBD_magnet_T']
@@ -851,14 +851,15 @@ def build(out, ctx):
     keys, pins, role = load(ctx)
     folder = out / 'img' / 'diagrams'
     folder.mkdir(parents=True, exist_ok=True)
-    snap = snap_panels()
+    snap, rest = snap_panels(), rear_rest_panels(ctx)
     import trial_figs              # it draws with the helpers of this module
     groups = {
         'magnet-polarity': magnet_panels(),
         'case-map': [(case_map(ctx), 'mount 4개의 자리(위에서 봄). 빨간 점이 케이스 나사, 노란 점이 인서트다.')],
         'insert': insert_panels(ctx),
         'seam': seam_panels(ctx),
-        'rear-rest': rear_rest_panels(ctx),
+        'rear-rest': rest,
+        'rear-pad': [(rest[1][0], '패드로 케이스 보스에 붙인 모습(옆에서 자름). plate를 들어내면 블록은 케이스에 남는다.')],
         'so-stack': [(so_stack(ctx), 'SO 자리를 자른 모습. M3×10이 plate를 지나 mount의 인서트에 걸리고, 커버 자석이 나사머리에 붙는다.')],
         'switch': [(switch_direction(), '스위치 방향(위에서 비쳐 본 모습). 46개 모두 금속 핀이 케이스 뒤쪽을 향한다.')],
         'snap-in': snap[:3],
