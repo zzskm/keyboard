@@ -6,12 +6,15 @@ import {
   createBoltAxisGuides,
   createBoundingBoxDrawer,
   applyMaterialStates,
+  buildEdges,
 } from './materials.js';
-import { buildAssemblyScene } from './sceneBuilder.js';
-import { createCameraRig } from './cameraRig.js';
+import { buildAssemblyScene, PICK_LAYER } from './sceneBuilder.js';
+import { createCameraRig, LENS_MM } from './cameraRig.js';
 import { evaluateTimeline, evaluateManualStep, evaluateWorkStep, easeOutCubic, STEP_DURATION_MS } from './timeline.js';
 import { buildBomGrid } from './bomGrid.js';
 import { createOverlayHud } from './overlayHud.js';
+import { createStudio } from './studio.js';
+import { chooseLevel, watchFrames } from './quality.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -61,7 +64,7 @@ async function main() {
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({
-      antialias: true,
+      antialias: false, // the studio renders into its own 4x target
       alpha: false,
       powerPreference: 'high-performance',
       preserveDrawingBuffer: true,
@@ -71,12 +74,8 @@ async function main() {
     return;
   }
 
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setClearColor(PALETTE.bg, 1);
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.NoToneMapping;
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.debug.checkShaderErrors = new URLSearchParams(location.search).has('debug');
   canvasHost.appendChild(renderer.domElement);
 
   renderer.domElement.addEventListener('webglcontextlost', (ev) => {
@@ -100,29 +99,9 @@ async function main() {
   }
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(PALETTE.bg);
-
-  // Studio drafting lighting + adaptive underside fill light
-  const hemiLight = new THREE.HemisphereLight(0xffffff, 0xe2dbd0, 1.15);
-  const keyLight = new THREE.DirectionalLight(0xfffdf8, 0.92);
-  keyLight.position.set(160, -220, 340);
-  keyLight.castShadow = true;
-  keyLight.shadow.mapSize.set(1024, 1024);
-  keyLight.shadow.camera.left = -220;
-  keyLight.shadow.camera.right = 220;
-  keyLight.shadow.camera.top = 140;
-  keyLight.shadow.camera.bottom = -140;
-  keyLight.shadow.camera.near = 50;
-  keyLight.shadow.camera.far = 900;
-  keyLight.shadow.bias = -0.0004;
-
-  const rimLight = new THREE.DirectionalLight(0xdce8f8, 0.30);
-  rimLight.position.set(-220, 180, 140);
-
-  const underLight = new THREE.DirectionalLight(0xf6f1e8, 0.14);
-  underLight.position.set(60, -80, -320);
-
-  scene.add(hemiLight, keyLight, rimLight, underLight);
+  const quality = chooseLevel(renderer);
+  const studio = createStudio(renderer, scene, { floorSize: assets.floorSize, levelName: quality.level });
+  assets.groundGroup.add(studio.floor.mesh);
   scene.add(assets.groundGroup);
   scene.add(assets.assemblyRoot);
 
@@ -179,7 +158,7 @@ async function main() {
   const allLayerIds = (data.visibility_layers || []).map((l) => l.id);
 
   const bomGrid = buildBomGrid(
-    renderer,
+    studio,
     data,
     assets,
     {
@@ -318,9 +297,18 @@ async function main() {
     const dir = new THREE.Vector3(Math.sin(az) * Math.cos(el), -Math.cos(az) * Math.cos(el), Math.sin(el));
     const right = new THREE.Vector3(0, 0, 1).cross(dir).normalize();
     const up = dir.clone().cross(right);
-    const half = all.getSize(new THREE.Vector3()).multiplyScalar(0.5);
-    const reach = (v) => Math.abs(v.x) * half.x + Math.abs(v.y) * half.y + Math.abs(v.z) * half.z;
-    const fit = Math.min(camRig.camera.right / reach(right), camRig.camera.top / reach(up)) * 0.9;
+    // The nearer corners look larger through the lens: fit the projected corners, around their middle
+    const mid = all.getCenter(new THREE.Vector3());
+    const reach = { x0: 0, x1: 0, y0: 0, y1: 0 };
+    for (let i = 0; i < 8; i++) {
+      const c = new THREE.Vector3(i & 1 ? all.max.x : all.min.x, i & 2 ? all.max.y : all.min.y, i & 4 ? all.max.z : all.min.z).sub(mid);
+      const near = LENS_MM / (LENS_MM - c.dot(dir));
+      const x = c.dot(right) * near, y = c.dot(up) * near;
+      reach.x0 = Math.min(reach.x0, x); reach.x1 = Math.max(reach.x1, x);
+      reach.y0 = Math.min(reach.y0, y); reach.y1 = Math.max(reach.y1, y);
+    }
+    if (!view.focus) centre.addScaledVector(right, (reach.x0 + reach.x1) / 2).addScaledVector(up, (reach.y0 + reach.y1) / 2);
+    const fit = Math.min((2 * camRig.camera.right) / (reach.x1 - reach.x0), (2 * camRig.camera.top) / (reach.y1 - reach.y0)) * 0.9;
     return {
       azimuthDeg,
       elevationDeg,
@@ -424,7 +412,10 @@ async function main() {
     }
 
     // 6. Materials & edges
-    applyMaterialStates(assets.materialRecords, effMaterials);
+    const camPose = camRig.resolvePose(state.camera, nowMs);
+    effMaterials.drawing = Math.max(camPose.drawing, effMaterials.xray);
+    effMaterials.clear = studio.clear;
+    const look = applyMaterialStates(assets.materialRecords, effMaterials);
 
     // 7. Orange 3D bounding box
     bboxDrawer.update(state.bbox.draw, state.bbox.opacity);
@@ -447,9 +438,8 @@ async function main() {
     );
 
     // 9. 2-Mode Camera resolution + adaptive underside lighting & ground shutoff
-    const camPose = camRig.resolvePose(state.camera, nowMs);
     camRig.applyPose(camPose);
-    camRig.applyAdaptiveUnderside(camPose.elevationDeg, underLight, assets.groundGroup, assets.groundMaterials);
+    camRig.applyAdaptiveUnderside(camPose.elevationDeg, assets.groundGroup, assets.groundMaterials, studio.floor);
     hud.updateCamChip(camRig.getMode(), camRig.getActivePreset(), turntable);
 
     // 10. Left BOM 16-card interactive 3D grid
@@ -458,7 +448,18 @@ async function main() {
     // 11. 3D->2D SVG overlays, context legend & 6-cell live CAD report
     hud.update(state, camRig.camera, assets.groupList, scanStats);
 
-    renderer.render(scene, camRig.camera);
+    // 12. Shadows are drawn again only when something other than the camera changed
+    const pose = shadowKey(state, effExplodeZ);
+    studio.render(camRig.camera, { elevationDeg: camPose.elevationDeg, moved: look.shadows || pose !== lastShadowKey, marked: look.marked, markColor: look.markColor });
+    lastShadowKey = pose;
+    wake();
+  }
+
+  let lastShadowKey = '';
+  function shadowKey(state, explodeZ) {
+    const parts = [];
+    for (const [pid, node] of assets.partNodes) parts.push(node.visible ? node.position.z.toFixed(2) : 'x', state.fasteners?.progressByPart?.[pid]?.toFixed(3) ?? '');
+    return `${explodeZ.map((z) => z.toFixed(2))}|${state.groupVisibility}|${state.closeup.gapMm.toFixed(2)}|${parts}`;
   }
 
   function renderNow(nowMs = performance.now()) {
@@ -480,7 +481,7 @@ async function main() {
   function updateSize() {
     const w = Math.max(320, stageFrame.clientWidth || window.innerWidth);
     const h = Math.max(220, stageFrame.clientHeight || window.innerHeight);
-    renderer.setSize(w, h, false);
+    studio.resize(w, h);
     camRig.resize(w, h);
     hud.resize(w, h);
     renderNow(performance.now());
@@ -744,6 +745,7 @@ async function main() {
   let lastPinchMidY = 0;
 
   const raycaster = new THREE.Raycaster();
+  raycaster.layers.enable(PICK_LAYER);
   const ndc = new THREE.Vector2();
   let hoverPending = false;
   let hoverClientX = 0;
@@ -814,14 +816,14 @@ async function main() {
         lastPtrX = ev.clientX;
         lastPtrY = ev.clientY;
         camRig.orbitBy(-dx * 0.42, dy * 0.36);
-        renderNow(performance.now());
+        requestRender();
       } else if (dragMode === 'pan' && activePointers.size === 1) {
         const dx = ev.clientX - lastPtrX;
         const dy = ev.clientY - lastPtrY;
         lastPtrX = ev.clientX;
         lastPtrY = ev.clientY;
         camRig.panByPixels(dx, dy, canvasEl.clientWidth, canvasEl.clientHeight);
-        renderNow(performance.now());
+        requestRender();
       } else if (dragMode === 'pinch' && activePointers.size >= 2) {
         const pts = Array.from(activePointers.values());
         const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
@@ -834,7 +836,7 @@ async function main() {
         lastPinchDist = dist;
         lastPinchMidX = midX;
         lastPinchMidY = midY;
-        renderNow(performance.now());
+        requestRender();
       }
       return;
     }
@@ -875,7 +877,7 @@ async function main() {
       const factor = ev.deltaY < 0 ? 1.1 : 1 / 1.1;
       camRig.zoomBy(factor);
       syncButtons();
-      renderNow(performance.now());
+      requestRender();
     },
     { passive: false },
   );
@@ -1013,20 +1015,40 @@ async function main() {
       groundVisible: assets.groundGroup.visible,
       activeBoltGuides: lastBoltGuideCount,
       fastenerSample: assets.fastenerInstances[0] || null,
+      quality: studio.level,
+      qualityFixed: quality.fixed,
+      frames: studio.frames,
+      idle: !awake,
     }),
+    setQuality,
   };
 
-  // Initial render: the open work step, or the overview at t = 0.0s (paused)
-  updateSize();
-  syncButtons();
-  if (loadingEl) loadingEl.hidden = true;
-  document.documentElement.dataset.motionReady = '1';
+  function setQuality(level) {
+    studio.setLevel(level);
+    renderNow(performance.now());
+  }
 
+  // Frames are requested only while something moves or the resting picture still gets better
+  let awake = false;
+  let pending = false;
   let lastTick = performance.now();
+  const frameWatch = watchFrames();
+  function wake() {
+    if (awake) return;
+    awake = true;
+    lastTick = performance.now();
+    requestAnimationFrame(loop);
+  }
+  function requestRender() {
+    pending = true;
+    wake();
+  }
+
   function loop(now) {
-    const dt = Math.min(0.1, (now - lastTick) / 1000);
+    const dt = Math.min(0.1, Math.max(0, now - lastTick) / 1000);
     lastTick = now;
-    let needsRender = false;
+    let needsRender = pending;
+    pending = false;
 
     if (viewMode === 'steps' && !reducedMotion && now - workStart <= STEP_DURATION_MS + 100) {
       needsRender = true;
@@ -1055,12 +1077,30 @@ async function main() {
       needsRender = true;
     }
 
+    let more = true;
     if (needsRender) {
       renderNow(now);
+      const slower = quality.fixed ? null : frameWatch.add(now, studio.level);
+      if (slower) setQuality(slower);
+    } else {
+      frameWatch.rest();
+      more = studio.refine();
     }
-    requestAnimationFrame(loop);
+    awake = more || playing || turntable;
+    if (awake) requestAnimationFrame(loop);
   }
-  requestAnimationFrame(loop);
+
+  // Initial render: the open work step, or the overview at t = 0.0s (paused)
+  updateSize();
+  if (!quality.fixed) {
+    const level = quality.settle(studio);
+    if (level !== studio.level) setQuality(level);
+  }
+  syncButtons();
+  if (loadingEl) loadingEl.hidden = true;
+  document.documentElement.dataset.motionReady = '1';
+  document.documentElement.dataset.quality = studio.level;
+  bomGrid.workWhenIdle(assets.materialRecords.map((rec) => () => buildEdges(rec.edge)));
 }
 
 main();

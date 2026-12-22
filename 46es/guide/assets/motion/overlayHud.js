@@ -387,7 +387,7 @@ export function createOverlayHud(domRefs, metrics, callbacks = {}) {
     if (state.mode === 'work') {
       if (state.materials.stepParts) {
         chips = [
-          { color: '#E8612C', label: '이번 단계에서 다루는 부품' },
+          { color: '#E8612C', ring: true, label: '이번 단계에서 다루는 부품' },
           { color: '#cfc8bc', label: '앞에서 만든 부분' },
         ];
       }
@@ -429,7 +429,7 @@ export function createOverlayHud(domRefs, metrics, callbacks = {}) {
       return;
     }
     const html = chips
-      .map((c) => `<span class="leg-item"><i style="background:${c.color}"></i>${c.label}</span>`)
+      .map((c) => `<span class="leg-item"><i style="${c.ring ? `border:2px solid ${c.color}` : `background:${c.color}`}"></i>${c.label}</span>`)
       .join('');
     if (cache.get('legendHtml') !== html) {
       legendEl.innerHTML = html;

@@ -1,59 +1,32 @@
 import * as THREE from '../vendor/three.module.js';
 import { GLTFLoader } from '../vendor/GLTFLoader.js';
-import { createPartMaterials, createEdgesOverlay, PALETTE } from './materials.js';
+import { createPartMaterials, createEdgesOverlay, OWNED, PALETTE } from './materials.js';
+import { bakeSurface, mergeMeshes, splitTriangles } from './surface.js';
 
-function bakeWorldGeometry(mesh) {
-  mesh.updateMatrixWorld(true);
-  const src = mesh.geometry;
-  const pos = src.attributes.position;
-  const idx = src.index;
-  const count = idx ? idx.count : pos.count;
-  const out = new Float32Array(count * 3);
-  const v = new THREE.Vector3();
-  const m = mesh.matrixWorld;
-  for (let i = 0; i < count; i++) {
-    const vi = idx ? idx.getX(i) : i;
-    v.fromBufferAttribute(pos, vi).applyMatrix4(m);
-    out[i * 3] = v.x;
-    out[i * 3 + 1] = v.y;
-    out[i * 3 + 2] = v.z;
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(out, 3));
-  geo.computeVertexNormals();
-  return geo;
+const WIRE_R = 0.24;
+export const PICK_LAYER = 5; // single switches, keycaps and diodes: found by the pointer, drawn as merged meshes
+
+function pickOnly(mesh) {
+  mesh.layers.set(PICK_LAYER);
+  mesh.userData.pickOnly = true;
 }
 
 function splitGeometryByKeys(geometry, keys, mode) {
-  const pos = geometry.attributes.position;
-  const triCount = Math.floor(pos.count / 3);
-  const buckets = keys.map(() => []);
-
   const keyMeta = keys.map((k) => {
     const rad = (-k.rot * Math.PI) / 180;
     const hw = mode === 'keycaps' ? (18.05 + (k.w_u - 1) * 19.05) / 2 + 0.45 : 8.2;
     const hd = mode === 'keycaps' ? 18.05 / 2 + 0.45 : 8.2;
     return { x: k.x, y: k.y, ca: Math.cos(rad), sa: Math.sin(rad), hw, hd };
   });
-
-  for (let t = 0; t < triCount; t++) {
-    const i0 = t * 3;
-    const x0 = pos.getX(i0), y0 = pos.getY(i0), z0 = pos.getZ(i0);
-    const x1 = pos.getX(i0 + 1), y1 = pos.getY(i0 + 1), z1 = pos.getZ(i0 + 1);
-    const x2 = pos.getX(i0 + 2), y2 = pos.getY(i0 + 2), z2 = pos.getZ(i0 + 2);
-    const cx = (x0 + x1 + x2) / 3;
-    const cy = (y0 + y1 + y2) / 3;
-
+  return splitTriangles(geometry, keys.length, (cx, cy) => {
     let bestIdx = -1;
     let bestScore = Infinity;
     for (let k = 0; k < keyMeta.length; k++) {
       const m = keyMeta[k];
       const dx = cx - m.x;
       const dy = cy - m.y;
-      const lx = dx * m.ca - dy * m.sa;
-      const ly = dx * m.sa + dy * m.ca;
-      const nx = lx / m.hw;
-      const ny = ly / m.hd;
+      const nx = (dx * m.ca - dy * m.sa) / m.hw;
+      const ny = (dx * m.sa + dy * m.ca) / m.hd;
       const inside = Math.abs(nx) <= 1.0 && Math.abs(ny) <= 1.0;
       const score = (inside ? 0 : 100) + nx * nx + ny * ny;
       if (score < bestScore) {
@@ -61,14 +34,7 @@ function splitGeometryByKeys(geometry, keys, mode) {
         bestIdx = k;
       }
     }
-    buckets[bestIdx].push(x0, y0, z0, x1, y1, z1, x2, y2, z2);
-  }
-
-  return buckets.map((arr) => {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
-    g.computeVertexNormals();
-    return g;
+    return bestIdx;
   });
 }
 
@@ -77,24 +43,12 @@ function splitGeometryByKeys(geometry, keys, mode) {
  * CAD body_meta bounding boxes (with nearest-center fallback so 0 triangles are lost).
  */
 function splitGeometryByFastenerInstances(geometry, instances) {
-  const pos = geometry.attributes.position;
-  const triCount = Math.floor(pos.count / 3);
-  const buckets = instances.map(() => []);
-
-  for (let t = 0; t < triCount; t++) {
-    const i0 = t * 3;
-    const x0 = pos.getX(i0), y0 = pos.getY(i0), z0 = pos.getZ(i0);
-    const x1 = pos.getX(i0 + 1), y1 = pos.getY(i0 + 1), z1 = pos.getZ(i0 + 1);
-    const x2 = pos.getX(i0 + 2), y2 = pos.getY(i0 + 2), z2 = pos.getZ(i0 + 2);
-    const cx = (x0 + x1 + x2) / 3;
-    const cy = (y0 + y1 + y2) / 3;
-    const cz = (z0 + z1 + z2) / 3;
-
+  const pad = 0.45;
+  return splitTriangles(geometry, instances.length, (cx, cy, cz) => {
     let bestIdx = 0;
     let bestScore = Infinity;
     for (let k = 0; k < instances.length; k++) {
       const bb = instances[k].bbox_local;
-      const pad = 0.45;
       const inside =
         cx >= bb[0][0] - pad && cx <= bb[1][0] + pad &&
         cy >= bb[0][1] - pad && cy <= bb[1][1] + pad &&
@@ -109,37 +63,28 @@ function splitGeometryByFastenerInstances(geometry, instances) {
         bestIdx = k;
       }
     }
-    buckets[bestIdx].push(x0, y0, z0, x1, y1, z1, x2, y2, z2);
-  }
-
-  return buckets.map((arr) => {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
-    g.computeVertexNormals();
-    return g;
+    return bestIdx;
   });
 }
 
 function buildProceduralDiodes(keys, groupCode, step, materialRecords, pickableMeshes) {
   const diodeGroup = new THREE.Group();
   diodeGroup.name = 'procedural-diodes';
+  const drawn = [[], [], []]; // glass, band and lead of all diodes
 
-  const bodyGeo = new THREE.CylinderGeometry(0.75, 0.75, 3.2, 8);
+  const bodyGeo = new THREE.CylinderGeometry(0.75, 0.75, 3.2, 20);
   bodyGeo.rotateZ(Math.PI / 2);
-  const bandGeo = new THREE.CylinderGeometry(0.79, 0.79, 0.72, 8);
+  const bandGeo = new THREE.CylinderGeometry(0.79, 0.79, 0.72, 20);
   bandGeo.rotateZ(Math.PI / 2);
-  const leadGeo = new THREE.CylinderGeometry(0.22, 0.22, 5.6, 6);
+  const leadGeo = new THREE.CylinderGeometry(0.22, 0.22, 5.6, 10);
   leadGeo.rotateZ(Math.PI / 2);
 
   const glassRec = createPartMaterials('diodes', groupCode, '#e06d2b', false, 'wiring');
   glassRec.isElectronic = true;
-  glassRec.alwaysColor = true;
   const bandRec = createPartMaterials('diodes', groupCode, '#1e1e1e', false, 'wiring');
   bandRec.isElectronic = true;
-  bandRec.alwaysColor = true;
   const leadRec = createPartMaterials('diodes', groupCode, '#b89f78', false, 'wiring');
   leadRec.isElectronic = true;
-  leadRec.alwaysColor = true;
   materialRecords.push(glassRec, bandRec, leadRec);
 
   for (const k of keys) {
@@ -175,28 +120,36 @@ function buildProceduralDiodes(keys, groupCode, step, materialRecords, pickableM
     g.position.set(p0x + dx, p0y + dy, k.pin_tip_z + 0.65);
     g.rotation.z = rad;
     diodeGroup.add(g);
+    [body, band, lead].forEach((mesh, i) => {
+      mesh.updateMatrix();
+      g.updateMatrix();
+      drawn[i].push({ geometry: mesh.geometry, matrix: g.matrix.clone().multiply(mesh.matrix), mark: k.id });
+      pickOnly(mesh);
+    });
   }
-  return diodeGroup;
+  const node = new THREE.Group();
+  node.name = 'part-diodes';
+  node.add(diodeGroup, ...[glassRec, bandRec, leadRec].map((rec, i) => new THREE.Mesh(mergeMeshes(drawn[i]), rec.surface)));
+  return { diodeGroup, node };
 }
 
 function buildProceduralMatrixWires(keys, pads, spineGrooves, groupCode, materialRecords) {
   const wireGroup = new THREE.Group();
   wireGroup.name = 'procedural-matrix-wires';
 
-  const rowColors = ['#d55e00', '#2b6cb0', '#2e8b6a', '#9c527a'];
-  const colColor = '#3f4954';
+  const rowColors = ['#d55e00', '#0072b2', '#009e73', '#cc79a7']; // as in the wiring map (diagrams.py)
+  const colColor = '#e9e6dd';
   const padByRole = new Map(pads.map((p) => [p.role, p]));
 
   const colRec = createPartMaterials('matrix-wires', groupCode, colColor, false, 'wiring');
   colRec.isElectronic = true;
-  colRec.alwaysColor = true;
   materialRecords.push(colRec);
 
   function addTube(points, material, name) {
     if (points.length < 2) return;
     const curve = new THREE.CatmullRomCurve3(points, false, 'catmullrom', 0.18);
     const segs = Math.max(12, points.length * 8);
-    const geo = new THREE.TubeGeometry(curve, segs, 0.24, 6, false);
+    const geo = new THREE.TubeGeometry(curve, segs, WIRE_R, 8, false);
     const mesh = new THREE.Mesh(geo, material);
     mesh.name = name;
     wireGroup.add(mesh);
@@ -209,7 +162,6 @@ function buildProceduralMatrixWires(keys, pads, spineGrooves, groupCode, materia
   for (let r = 0; r < 4; r++) {
     const rowRec = createPartMaterials('matrix-wires', groupCode, rowColors[r], false, 'wiring');
     rowRec.isElectronic = true;
-    rowRec.alwaysColor = true;
     materialRecords.push(rowRec);
 
     const rowKeys = keys.filter((k) => k.row === r).sort((a, b) => a.x - b.x);
@@ -377,20 +329,27 @@ export async function buildAssemblyScene(data, onProgress) {
         const meshName = piece.mesh.split('#')[1];
         const srcMesh = meshByName.get(meshName);
         if (!srcMesh) throw new Error(`Missing GLB mesh: ${meshName}`);
-        const baked = bakeWorldGeometry(srcMesh);
+        const baked = bakeSurface(srcMesh);
         const splitGeos = splitGeometryByKeys(baked, data.keys, 'switches');
         baked.dispose();
+        const makeRecord = (keyId) => {
+          const rec = createPartMaterials(`switch-${piece.role}`, part.group, piece.color, false, part.layer);
+          rec.isSwitch = true;
+          rec.switchKeyId = keyId;
+          materialRecords.push(rec);
+          return rec;
+        };
+        const shared = makeRecord(null);
+        const single = makeRecord(data.closeup_key_id);
+        const rest = [];
         for (let idx = 0; idx < data.keys.length; idx++) {
           const k = data.keys[idx];
           const g = splitGeos[idx];
           if (g.attributes.position.count === 0) {
             throw new Error(`Empty switch geometry for key ${k.id} (${piece.role})`);
           }
-          const rec = createPartMaterials(`switch-${piece.role}`, part.group, piece.color, false, part.layer);
-          rec.switchKeyId = k.id;
-          rec.alwaysColor = piece.role === 'stem' || piece.role === 'contact';
-          materialRecords.push(rec);
-
+          const alone = k.id === data.closeup_key_id; // moves by itself in the overview
+          const rec = alone ? single : shared;
           const m = new THREE.Mesh(g, rec.surface);
           m.castShadow = true;
           m.receiveShadow = true;
@@ -409,10 +368,16 @@ export async function buildAssemblyScene(data, onProgress) {
           };
           pickableMeshes.push(m);
           switchGroups[idx].add(m);
-          if (piece.role === 'upper' || piece.role === 'lower') {
+          if (!alone) {
+            pickOnly(m);
+            rest.push({ geometry: g, mark: k.id });
+          } else if (piece.role === 'upper' || piece.role === 'lower') {
             switchGroups[idx].add(createEdgesOverlay(g, rec.edge, 38));
           }
         }
+        const merged = mergeMeshes(rest);
+        container.add(new THREE.Mesh(merged, shared.surface));
+        if (piece.role === 'upper' || piece.role === 'lower') container.add(createEdgesOverlay(merged, shared.edge, 38));
       }
       group.add(container);
       partNodes.set(part.id, container);
@@ -434,22 +399,28 @@ export async function buildAssemblyScene(data, onProgress) {
       const meshName = piece.mesh.split('#')[1];
       const srcMesh = meshByName.get(meshName);
       if (!srcMesh) throw new Error(`Missing GLB mesh: ${meshName}`);
-      const baked = bakeWorldGeometry(srcMesh);
+      const baked = bakeSurface(srcMesh);
       const splitGeos = splitGeometryByKeys(baked, data.keys, 'keycaps');
       baked.dispose();
 
+      const byWidth = new Map(); // width (and the close-up key by itself) -> { rec, items }
       for (let idx = 0; idx < data.keys.length; idx++) {
         const k = data.keys[idx];
         const g = splitGeos[idx];
         if (g.attributes.position.count === 0) {
           throw new Error(`Empty keycap geometry for key ${k.id}`);
         }
-        const isAccentCap = k.w_u !== 1.0;
-        const capHex = isAccentCap ? '#dfd6c8' : '#eee9e0';
-        const rec = createPartMaterials('keycaps', part.group, capHex, false, part.layer);
-        rec.keycapKeyId = k.id;
-        rec.keycapW = k.w_u;
-        materialRecords.push(rec);
+        const alone = k.id === data.closeup_key_id;
+        const kind = alone ? 'alone' : k.w_u;
+        if (!byWidth.has(kind)) {
+          const rec = createPartMaterials('keycaps', part.group, k.w_u === 1 ? OWNED.keycap : OWNED.keycapWide, false, part.layer);
+          rec.keycapKeyId = alone ? k.id : null;
+          rec.keycapW = k.w_u;
+          materialRecords.push(rec);
+          byWidth.set(kind, { rec, items: [] });
+        }
+        const { rec, items } = byWidth.get(kind);
+        items.push({ geometry: g, mark: k.id });
 
         const m = new THREE.Mesh(g, rec.surface);
         m.castShadow = true;
@@ -469,12 +440,16 @@ export async function buildAssemblyScene(data, onProgress) {
         };
         pickableMeshes.push(m);
         keycapGroups[idx].add(m);
-        keycapGroups[idx].add(createEdgesOverlay(g, rec.edge, 28));
+        pickOnly(m);
 
         const sampleKey = `keycap:${k.w_u}`;
         if (!sampleObjects.has(sampleKey)) {
           sampleObjects.set(sampleKey, keycapGroups[idx]);
         }
+      }
+      for (const { rec, items } of byWidth.values()) {
+        const merged = mergeMeshes(items);
+        container.add(new THREE.Mesh(merged, rec.surface), createEdgesOverlay(merged, rec.edge, 28));
       }
       group.add(container);
       partNodes.set(part.id, container);
@@ -491,7 +466,7 @@ export async function buildAssemblyScene(data, onProgress) {
       const meshName = piece.mesh.split('#')[1];
       const srcMesh = meshByName.get(meshName);
       if (!srcMesh) throw new Error(`Missing GLB mesh: ${meshName}`);
-      const baked = bakeWorldGeometry(srcMesh);
+      const baked = bakeSurface(srcMesh);
       const splitGeos = splitGeometryByFastenerInstances(baked, fInsts);
       baked.dispose();
 
@@ -544,13 +519,12 @@ export async function buildAssemblyScene(data, onProgress) {
       const meshName = piece.mesh.split('#')[1];
       const srcMesh = meshByName.get(meshName);
       if (!srcMesh) throw new Error(`Missing GLB mesh: ${meshName}`);
-      const baked = bakeWorldGeometry(srcMesh);
+      const baked = bakeSurface(srcMesh);
       if (part.id === 'housing') {
         housingGeos.push(baked);
       }
       const hex = piece.color || part.color;
       const rec = createPartMaterials(part.id, part.group, hex, isCover, part.layer);
-      if (part.preserveColors) rec.alwaysColor = true;
       materialRecords.push(rec);
 
       const m = new THREE.Mesh(baked, rec.surface);
@@ -588,10 +562,10 @@ export async function buildAssemblyScene(data, onProgress) {
   // Procedural wiring (not in the CAD): 46 diodes & 4x12 matrix wires
   const wiringIdx = data.steps.findIndex((s) => s.parts.includes('diodes'));
   const wiringCode = data.steps[wiringIdx].code;
-  const diodeGroup = buildProceduralDiodes(data.keys, wiringCode, wiringIdx + 1, materialRecords, pickableMeshes);
+  const { diodeGroup, node: diodeNode } = buildProceduralDiodes(data.keys, wiringCode, wiringIdx + 1, materialRecords, pickableMeshes);
   const wireGroup = buildProceduralMatrixWires(data.keys, data.controller_pads, data.spine_grooves, wiringCode, materialRecords);
-  groups.get(wiringCode).add(diodeGroup, wireGroup);
-  partNodes.set('diodes', diodeGroup);
+  groups.get(wiringCode).add(diodeNode, wireGroup);
+  partNodes.set('diodes', diodeNode);
   partNodes.set('matrix-wires', wireGroup);
   partLayerById.set('diodes', 'wiring');
   partLayerById.set('matrix-wires', 'wiring');
@@ -828,12 +802,11 @@ export async function buildAssemblyScene(data, onProgress) {
   const groundGroup = new THREE.Group();
   groundGroup.name = 'ground-stage';
 
-  const shadowMat = new THREE.ShadowMaterial({ color: PALETTE.ink, opacity: 0.08, depthWrite: false });
-  const shadowPlane = new THREE.Mesh(
-    new THREE.PlaneGeometry(metrics.widthMm * 2.8, metrics.depthMm * 3.2),
-    shadowMat,
-  );
+  const floorSize = { x: metrics.widthMm * 2.2, y: metrics.depthMm * 3.6 };
+  const shadowMat = new THREE.ShadowMaterial({ color: 0x2a2018, opacity: 0.2, depthWrite: false });
+  const shadowPlane = new THREE.Mesh(new THREE.PlaneGeometry(floorSize.x, floorSize.y), shadowMat);
   shadowPlane.position.set(0, 0, -0.1);
+  shadowPlane.renderOrder = -1;
   shadowPlane.receiveShadow = true;
   groundGroup.add(shadowPlane);
 
@@ -852,10 +825,24 @@ export async function buildAssemblyScene(data, onProgress) {
   const tickLines = new THREE.LineSegments(tickGeo, tickMat);
   groundGroup.add(tickLines);
 
+  // Which meshes a material belongs to: the studio outlines and shades by part
+  const recordOf = new Map(materialRecords.map((rec) => [rec.surface, rec]));
+  let meshId = 0;
+  assemblyRoot.traverse((obj) => {
+    const rec = obj.isMesh && recordOf.get(obj.material);
+    if (!rec || obj.userData.pickOnly) return;
+    (rec.meshes ||= []).push(obj);
+    obj.userData.markId = obj.geometry.attributes.aMark ? 100 : (meshId++ % 90) + 1; // aMark adds the key number
+    obj.receiveShadow = true;
+    // Where a part in hand is covered by others, small ones still show through; a magnet is also seen through its cover
+    obj.userData.through = rec.partId === 'magnets-cover' ? 1 : rec.isFastener || /SPINE|REAR_REST/.test(rec.partId) ? 0.5 : 0;
+  });
+
   return {
     assemblyRoot,
+    floorSize,
     groundGroup,
-    groundMaterials: { shadowMat, tickMat },
+    groundMaterials: { shadowMat, tickMat, shadowOpacity: shadowMat.opacity },
     groups,
     groupList,
     stepIndexByGroup,
