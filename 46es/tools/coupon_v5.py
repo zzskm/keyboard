@@ -10,6 +10,9 @@ seam R pockets on its +Y edge, Ø8 insert bosses, a thin bezel rib in the boss t
     33; the length is the order-2 width gate and stays). New: a piece of the plate's rear flange with the rest notch.
   - Boss tab: a piece of the front leg of cover T at its real distances - boss, leg magnet, lip, seam screw relief with
     the thin wall to the window. It lies on the plate end of the mate coupon as the cover lies on the plate.
+2026-12-22 (decision, three laps instead of the seam spine): the pockets of the middle and rear laps joined the +Y edge
+at their real distances from S1, so the seam rail of the mate coupon closes all three laps in one move. The hardware
+holes and S2, S3 moved along the edge to make room; no test was dropped and the outline is unchanged.
 check_fits() puts the coupons together (and the B coupon on the real mounts) in plan and height.
 """
 import math
@@ -36,9 +39,11 @@ CHAMFER = 3.0
 ROW_C_Y = 12.0                     # centre of the row C switch holes
 COUPON_W = 33.0                    # row C, then the seam pockets and the hardware side by side
 # Front-seam R pockets on the +Y edge, rotated -90 degrees so that the seam face is the edge: X of the tab's front side
-SEAM_R_U0 = {'S1': 20.0, 'S2': 65.0, 'S3': 110.0}
+SEAM_R_U0 = {'S1': 5.0, 'S2': 95.2, 'S3': 131.9}
+# The middle and rear laps belong to S1: same u0. The edge is straight, so the middle lap moves out by the seam's bend.
+LAP_U0, LAP_DX = SEAM_R_U0['S1'], {'REAR': 0.0, 'MID': mate_v5.MID_DX}
 HARDWARE_Y = 26.6
-HARDWARE = dict(M2=(4.0, 8.0, 12.0, 16.0), M3=(35.0, 42.0, 49.0, 56.0), CB=(82.0, 91.0, 100.0), LEGMAG=(126.0, 132.5, 139.0))
+HARDWARE = dict(M2=(18.8, 23.0, 27.2, 31.4), M3=(48.8, 54.0, 59.2, 64.4), CB=(109.6, 118.2, 126.8), LEGMAG=(69.3, 73.9, 78.5))
 # Counterbores: as far from the +Y edge as SO6 is from the lip rabbet, so the boss tab's lip hangs over the edge
 CB_Y = COUPON_W - (mate_v5.SO6[1] - seam_v5.RABBET_INNER_Y)
 FLANGE_X, FLANGE_L = 72.675, 24.0  # rear flange piece on the -Y edge: centre (= the rest notch) and length
@@ -109,6 +114,15 @@ def _seam_to_coupon(px, py, u0):
     X, Y = COUPON_AT
     return (_num(X + u0 + (py - seam_v5.TAB_Y[0])),
             _num(Y + COUPON_W - (px - seam_v5.R_EDGE_X)))
+
+
+def lap_pockets():
+    """{name: (pocket, screw, lap)} of the middle and rear laps in coupon XY."""
+    out = {}
+    for name, lap in seam_v5.LAPS.items():
+        move = lambda px, py: _seam_to_coupon(px + LAP_DX[name], py, LAP_U0)
+        out[name] = [move(*q) for q in lap.pocket], move(*lap.screw), lap
+    return out
 
 
 def _cover_to_tab(px, py):
@@ -210,6 +224,16 @@ def emit(feature, sketch, doc):
         feature('extrude', f'SMP_SEAM_{name}_NUT', sketch=sk, profiles=dict(type='all'),
                 extent=cut_ext(0.5 + variant.nut_D), operation='cut', targets=[COUPON])
 
+    # Middle and rear laps, at their distances from S1
+    for name, (pocket, at, lap) in lap_pockets().items():
+        sk = sketch(f'SK_SMP_SEAM_{name}_POCKET', plane(f'SMP_T - {lap.tab_T:g}'), [pocket])
+        feature('extrude', f'SMP_SEAM_{name}_POCKET', sketch=sk, profiles=dict(type='all'), extent=cut_ext(lap.tab_T + 1.0),
+                operation='cut', targets=[COUPON])
+        cyl(f'SMP_SEAM_{name}_M2', *at, str(seam_v5.M2_CLEAR_D), -1.0, 'SMP_T + 2')
+        sk = sketch(f'SK_SMP_SEAM_{name}_NUT', plane(-0.5), [nut_pocket(at, lap.nut_AF)])
+        feature('extrude', f'SMP_SEAM_{name}_NUT', sketch=sk, profiles=dict(type='all'), extent=cut_ext(0.5 + lap.nut_D),
+                operation='cut', targets=[COUPON])
+
     # Rear flange of the plate with the rest notch, on the -Y edge
     length, height = notch()
     feature('box', 'SMP_FLANGE', corner=[_num(X + FLANGE_X - FLANGE_L / 2), Y, '-split_flange_H'], length=str(FLANGE_L),
@@ -253,6 +277,11 @@ def emit(feature, sketch, doc):
                 extent=cut_ext(cover_pattern_v5.DEPTH), operation='cut', targets=[TAB])
 
 
+def nut_pocket(at, across_flats):
+    """Closed nut pocket of a lap in coupon XY, turned with the seam."""
+    return [(_num(at[0] + y), _num(at[1] - x)) for x, y in seam_v5.hexagon(0.0, 0.0, across_flats)]
+
+
 def solids(values):
     """{body: [('add' | 'cut', plan shape or (x, y, diameter), z0, z1)]} in feature order, from the evaluated
     parameters: the expected volume, the plan walls and the fit checks all read this."""
@@ -280,6 +309,9 @@ def solids(values):
         coupon += [('cut', move(seam_v5.outlines(s)[1]), T - s.tab_T, T),
                    ('cut', (*_seam_to_coupon(*s.screw, u0), seam_v5.M2_CLEAR_D), 0.0, T),
                    ('cut', move(seam_v5.hexagon(*s.screw, s.nut_AF)), 0.0, s.nut_D)]
+    for pocket, at, lap in lap_pockets().values():
+        coupon += [('cut', Polygon(pocket), T - lap.tab_T, T), ('cut', (*at, seam_v5.M2_CLEAR_D), 0.0, T),
+                   ('cut', Polygon(nut_pocket(at, lap.nut_AF)), 0.0, lap.nut_D)]
     (length, height), fx, H = notch(), X + FLANGE_X, v['split_flange_H']
     coupon += [('add', box(fx - FLANGE_L / 2, Y, fx + FLANGE_L / 2, Y + v['split_flange_W']), -H, 0.0),
                ('cut', box(fx - length / 2, Y, fx + length / 2, Y + v['split_flange_W']), -H, height - H)]
@@ -316,17 +348,20 @@ def walls(values):
     edge = Polygon([(X, Y), (X + v['SMP_L'], Y), (X + v['SMP_L'], Y + v['SMP_W']), (X, Y + v['SMP_W'])])
     holes, pockets = [mate_v5.plan(s) for op, s, _, z1 in plate if op == 'cut' and z1 > 0 and isinstance(s, tuple)], []
     screws = [Point(_seam_to_coupon(*s.screw, SEAM_R_U0[n])) for n, s in seam_v5.VARIANTS.items()]
+    screws += [Point(at) for _, at, _ in lap_pockets().values()]
     holes = [h for h in holes if not any(h.contains(p) for p in screws)]
     # a counterbore and its bore share one place
     holes = [h for h in holes if not any(o is not h and o.contains(h) for o in holes)]
     for n, s in seam_v5.VARIANTS.items():
         pockets.append(Polygon([_seam_to_coupon(*q, SEAM_R_U0[n]) for q in seam_v5.outlines(s)[1]]))
+    pockets += [Polygon(pocket) for pocket, _, _ in lap_pockets().values()]
     openings = [s for op, s, z0, _ in plate if op == 'cut' and z0 == 0.0 and not isinstance(s, tuple)
                 and abs(s.area - POCKET ** 2) < 1e-6]
     apart = lambda a, b: min(p.distance(q) for p in a for q in b if p is not q)
     out = dict(
         hardware_between=apart(holes, holes), hardware_to_edge=min(edge.exterior.distance(h) for h in holes),
         hardware_to_row_C=apart(holes, openings), hardware_to_seam=apart(holes, pockets), seam_to_row_C=apart(pockets, openings),
+        seam_between=apart(pockets, pockets), seam_to_end=min(min(p.bounds[0] - X, X + v['SMP_L'] - p.bounds[2]) for p in pockets),
         row_C_front=ROW_C_Y - POCKET / 2, switch_cells=v['SMP_pitch'] - POCKET, ledge=v['SMP_ledge'],
         under_counterbore=v['SMP_T'] - v['TBD_so_cb_D'], over_leg_magnet=v['SMP_T'] - v['TBD_magnet_T'] - v['TBD_magnet_clr'],
         seam_nut_to_edge=min(s.screw[0] - s.nut_AF / 2 - seam_v5.R_EDGE_X for s in seam_v5.VARIANTS.values()),
@@ -387,6 +422,11 @@ def check_fits(values):
         bx, by = _seam_to_coupon(seam_v5.R_EDGE_X, seam_v5.TAB_Y[0], u0)
         seated[name] = _place(coupon, lambda s: translate(s, ax - bx, ay - by), lambda z: z + top - T)
         report[f'seam_{name}'] = _overlap(mate, seated[name])
+
+    # 1b. all three laps at once: the seam rail in S1, MID and REAR, turned as plate R meets plate L
+    (ax, ay), (bx, by) = mate_v5.on_rail(seam_v5.R_EDGE_X, seam_v5.TAB_Y[0]), _seam_to_coupon(seam_v5.R_EDGE_X, seam_v5.TAB_Y[0], LAP_U0)
+    closed = _place(coupon, lambda s: translate(rotate(s, 90, origin=(bx, by)), ax - bx, ay - by), lambda z: z + top - T)
+    report['seam_three_laps'] = _overlap(mate, closed)
 
     # 2. boss tab on the plate end, with the seam closed: cosmetic face up, boss in the SO6 counterbore
     # (tab (tx, ty) -> plate (-tx, ty) -> mate (ty, tx), turned over)

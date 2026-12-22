@@ -3,7 +3,7 @@ body and file name of the snap trial it grew from (CTRL_SNAP_TRIAL, ctrl_snap_tr
 
 2026-12-22 (decision, docs/design.md): the snap trial, the standalone seam L tab and the SO insert bosses of the B
 coupon became one part, and the rear rest joint was added. The B coupon (tools/coupon_v5.py) keeps what is cut into the
-plate, this part what meets it, the boss tab what the cover has. Three zones along Y, joined by webs:
+plate, this part what meets it, the boss tab what the cover has. Three zones along Y, joined by webs, and a rail:
 
   plate end (-Y)   a strip of plate L's front edge: seam tab, SO6 counterbore, leg magnet pocket and lip rabbet at their
                    real distances. It hooks into the R pockets S1/S2/S3 of the B coupon and carries the boss tab. Its
@@ -13,6 +13,10 @@ plate, this part what meets it, the boss tab what the cover has. Three zones alo
   mount end (+Y)   the four SO insert bosses (4.0/4.2/4.4/4.6, the 4.2 one clipped to SO4's wall) on a 3 mm mount
                    frame, and one rear rest block. It is drawn upside down (mount underside at Z 8), so it prints
                    mount-underside down, as the mounts and the rest blocks do. The B coupon is held against the Z 0 side.
+  seam rail (+X)   2026-12-22 (decision): the seam edge of plate L with all three tabs - front, middle, rear - at
+                   their real distances along the seam, on the far ends of the snap seats. It goes into the pockets S1,
+                   MID and REAR of the B coupon in one move, as the plate halves close. The seam's 6 mm bend is left
+                   out: both edges are straight and the middle lap is moved out by it.
 
 One description (PRISMS) gives the features, the expected volume and the shapes of the stack checks in coupon_v5.
 Numbers are fixed, as in seam_v5 and ctrl_v5; check() compares them with the evaluated parameters.
@@ -27,7 +31,7 @@ import mounts_v5
 import seam_v5
 
 BODY = ctrl_v5.TRIAL_BODY
-PLATE_END, MOUNT_END = f'{BODY}_PLATE_END', f'{BODY}_MOUNT_END'     # joined into BODY by the last combine
+PLATE_END, MOUNT_END, RAIL = f'{BODY}_PLATE_END', f'{BODY}_MOUNT_END', f'{BODY}_RAIL'      # joined into BODY by the last combine
 COLOR = [143, 191, 106]
 TOP_Z = ctrl_v5.PLATE_BOTTOM               # 8.0: screw pads, plate-end top and mount-end underside
 WEB = 3.0                                  # web length between a zone and the seat rail
@@ -63,6 +67,12 @@ REST_X, REST_GAP = 131.0, 1.0              # rest block centre; its wall-side fa
 # v5_rear_rest_*; fit and fit_Z are the notch clearances (B coupon)
 REST = dict(L=14.0, W=4.0, H=4.5, lip_W=1.75, lip_H=2.5, tenon_L=6.0, tenon_H=1.3, gap=0.5, fit=0.25, fit_Z=0.4)
 REST_LINK = (12.0, 0.7, 2.8)               # width, Z from the mount underside: stays under the plate flange (Z 5)
+# --- seam rail: plate L coordinates (px, py) -> this part, moved only -------------------------------------------------
+RAIL_W, RAIL_MARGIN = 6.0, 2.0             # rail behind the seam face; its ends past the front and rear tabs
+RAIL_X0 = round(ctrl_v5.PCB_X + ctrl_v5.PCB_L + ctrl_v5.CLR + 0.5, 6)          # inside the seats' end walls (1.5 thick)
+RAIL_FACE_X = round(ctrl_v5.PCB_X + ctrl_v5.PCB_L + ctrl_v5.CLR + ctrl_v5.WALL + RAIL_W, 6)       # = seam_v5.L_EDGE_X
+MID_DX = round(seam_v5.L_EDGE_X - (seam_v5.SPLIT_LINE[2][0] - seam_v5.SPLIT_GAP / 2), 6)     # the bend of the seam
+RAIL_AT_Y = round(FRAME_BOX[1] - 1.0 - RAIL_MARGIN - max(y for _, y in seam_v5.LAPS['REAR'].tab), 6)     # part Y of plate Y 0
 SEAT_DOTS = {'A': 0, 'B': 1, 'C': 2}       # marks on the roof over the screw block
 DOT_D, DOT_DEPTH = 1.5, 0.5
 DOT_X, DOT_DY = (120.4, 123.0), -7.6       # beside the screw pads, over the solid screw block
@@ -71,6 +81,27 @@ DOT_X, DOT_DY = (120.4, 123.0), -7.6       # beside the screw pads, over the sol
 def from_plate(px, py):
     """Plate L plan coordinates to this part: -90 degrees, plate +X (across the seam) points to -Y."""
     return round(STRIP_AT[0] + py - PLATE_FRONT_Y, 6), round(STRIP_AT[1] - (px - STRIP_X0), 6)
+
+
+def on_rail(px, py):
+    """Plate L plan coordinates to the seam rail (the front and rear laps; the middle one is moved by MID_DX first)."""
+    return round(RAIL_FACE_X + px - seam_v5.L_EDGE_X, 6), round(RAIL_AT_Y + py, 6)
+
+
+def rail_laps():
+    """[(name, tab outline, screw, tab_T, M2 hole, head D, head depth)] at plate positions with a straight seam."""
+    front = seam_v5.PRODUCTION
+    out = [('FRONT', seam_v5.outlines(front)[0], front.screw, front.tab_T, seam_v5.M2_CLEAR_D, seam_v5.M2_HEAD_D, front.cb_D)]
+    for name, lap in seam_v5.LAPS.items():
+        dx = MID_DX if name == 'MID' else 0.0
+        out.append((name, [(x + dx, y) for x, y in lap.tab], (lap.screw[0] + dx, lap.screw[1]), lap.tab_T, lap.clear_D,
+                    lap.head_D, lap.cb_D))
+    return out
+
+
+def rail_box():
+    y = [p[1] for _, tab, *_ in rail_laps() for p in tab]
+    return box(RAIL_X0, on_rail(0, min(y) - RAIL_MARGIN)[1], RAIL_FACE_X, on_rail(0, max(y) + RAIL_MARGIN)[1])
 
 
 def turned(points):
@@ -111,6 +142,11 @@ def prisms():
         # web: up the rear rail's face (Z 1..4.9) to the frame
         (MOUNT_END, 'WEB', 'add', box(WEB_X[0], RAIL_REAR - FUSE, WEB_X[1], RAIL_REAR + WEB), 1.5, TOP_Z - 0.5),
     ]
+    out.append((RAIL, 'BAR', 'add', rail_box(), bottom, TOP_Z))
+    for name, tab_xy, at, tab_T, clear_D, head_D, cb_D in rail_laps():
+        out += [(RAIL, f'{name}_TAB', 'add', Polygon([on_rail(*q) for q in tab_xy]), TOP_Z - tab_T, TOP_Z),
+                (RAIL, f'{name}_M2_CLEAR', 'cut', (*on_rail(*at), clear_D), bottom - over, TOP_Z + over),
+                (RAIL, f'{name}_M2_HEAD', 'cut', (*on_rail(*at), head_D), TOP_Z - cb_D, TOP_Z + over)]
     for i in range(len(INSERT_D)):
         out.append((MOUNT_END, f'BOSS_{i}', 'add', (insert_x(i), INSERT_Y, mounts_v5.BOSS_D), 0.0, TOP_Z - FRAME_T + 0.5))
     clip = INSERT_Y + mounts_v5.INSERT_HOLE_D / 2 + SO4_WALL
@@ -189,20 +225,30 @@ def items():
 def bounds():
     """Expected bounding box (x0, y0, z0, x1, y1, z1)."""
     seats = [ctrl_v5.SHOULDER_X0, ctrl_v5.PCB_X + ctrl_v5.PCB_L + ctrl_v5.CLR + ctrl_v5.WALL]
-    return (seats[0], from_plate(seam_v5.TAB_END_X, 0)[1], 0.0, seats[1], round(rest_face() + REST['W'], 6), TOP_Z)
+    end = max([seats[1], *(on_rail(x, 0)[0] for _, tab, *_ in rail_laps() for x, _ in tab)])
+    return (seats[0], from_plate(seam_v5.TAB_END_X, 0)[1], 0.0, end, round(rest_face() + REST['W'], 6), TOP_Z)
+
+
+def rail_in_seats():
+    """Volume the seam rail shares with the outer end walls of the seats."""
+    shapes = [(p['shape'].intersection(rail_box()), p['z0'], p['z1']) for _, spec, offset in ctrl_v5.trial_seats()
+              for p in ctrl_v5.bracket(**spec, offset=offset)['prisms'] if not p['circles']]
+    bottom = seam_v5.PLATE_BOTTOM_Z + Z_SHIFT
+    zs = sorted({bottom, TOP_Z, *(z for _, a, b in shapes for z in (a, b) if bottom < z < TOP_Z)})
+    return sum(unary_union([s for s, z0, z1 in shapes if z0 < (a + b) / 2 < z1]).area * (b - a) for a, b in zip(zs, zs[1:]))
 
 
 def expected_volume():
-    """The two ends exactly, outside the rails, plus ctrl_v5's estimate of the seats."""
-    ends = sum(slab_volume([p[2:] for p in prisms() if p[0] == body]) for body in (PLATE_END, MOUNT_END))
+    """The two ends and the seam rail exactly, outside the seats, plus ctrl_v5's estimate of the seats."""
+    ends = sum(slab_volume([p[2:] for p in prisms() if p[0] == body]) for body in (PLATE_END, MOUNT_END, RAIL))
     front, rear = (next(p for p in prisms() if p[:2] == (body, 'WEB')) for body in (PLATE_END, MOUNT_END))
     width = WEB_X[1] - WEB_X[0]
     inside_rails = width * FUSE * (front[5] - front[4]) + width * FUSE * (ctrl_v5.UNDER_SWITCH_Z - rear[4])
-    return ends - inside_rails + ctrl_v5.trial_volume() - len(dots()) * math.pi * DOT_D ** 2 / 4 * DOT_DEPTH
+    return ends - inside_rails - rail_in_seats() + ctrl_v5.trial_volume() - len(dots()) * math.pi * DOT_D ** 2 / 4 * DOT_DEPTH
 
 
 def emit(feature, sketch, doc):
-    """Both ends as their own bodies, then the snap seats, combined into BODY; the seat marks last."""
+    """Both ends and the seam rail as their own bodies, then the snap seats, combined into BODY; the seat marks last."""
     plane = lambda z: dict(type='offset', base=dict(type='origin', name='XY'), distance=str(round(z, 6)))
     started = set()
     for body, name, op, shape, z0, z1 in prisms():
@@ -218,7 +264,7 @@ def emit(feature, sketch, doc):
                     extent=dict(convention='total_distance', direction='positive', distance=height),
                     **(dict(targets=[body]) if body in started else dict(body_names=[body])))
         started.add(body)
-    ctrl_v5.emit_trial(feature, sketch, tools=(PLATE_END, MOUNT_END))
+    ctrl_v5.emit_trial(feature, sketch, tools=(PLATE_END, MOUNT_END, RAIL))
     doc['appearances']['bodies'][BODY] = dict(name='Custom', color=COLOR, opacity=1.0)
     for i, (x, y) in enumerate(dots(), 1):
         feature('cylinder', f'{BODY}_DOT_{i}', axis=[0.0, 0.0, 1.0], base=[x, y, ctrl_v5.ROOF_TOP - DOT_DEPTH],

@@ -5,22 +5,22 @@
   "body": "SW_HOLE_SAMPLE",
   "material": "MJF PA12S-HP 검정",
   "print_flip_about_X": true,
-  "cad_volume_mm3": 13860.1401,
-  "stl_triangles": 51278,
+  "cad_volume_mm3": 13280.9653,
+  "stl_triangles": 53288,
   "stl_components": 1,
   "stl_bad_edges": 0,
-  "stl_volume_mm3": 13861.6832,
-  "stl_rel_volume_error": 0.000111,
+  "stl_volume_mm3": 13282.5444,
+  "stl_rel_volume_error": 0.000119,
   "print_bbox_mm": [
    145.35,
    33.0,
    8.0
   ],
   "bed_zmin": 0.0,
-  "stl_sha256": "1a2fb8a83b267c3fbffafc8bb04593b463c7572de029e255ab1b693c10b77597",
-  "step_sha256": "869d46f31eb9fecc934b3c7503a5d6abd46d1fdf7b51c054cbe667bc3beeaffe",
-  "source_sha256": "f33e1600daa6b3748f5057251fc7314aa938f735eaf0031349bb7358966635b7",
-  "shape_sha256": "f7c0e09304d8fb2e3168ed3593a741566eed6ab248f6a75d5f6addef70c1c5ee"
+  "stl_sha256": "844ea59549e6e703166fc79bdbdd7f268af2147d7a7ba3a5f8bd06b2d6544f46",
+  "step_sha256": "453599d54714604306c5f4dd6e593a014ad6739bb90b025a4450d0eed8f7f0bf",
+  "source_sha256": "21597506f3e1d68d46b1298f45e8f5ec9fb5d3c751b28588733c5065eb9066c6",
+  "shape_sha256": "cffa91581184aaf77b27cc38e4216c9d3876f47e3b878a45b26adb42a296f1c8"
  },
  {
   "order": "order1",
@@ -42,7 +42,7 @@
   "bed_zmin": 0.0,
   "stl_sha256": "fdc15a5246e6ac4e6cd3215622a41a2500115b24e5c34ba565ffb4fc956e3f19",
   "step_sha256": "8a5e5a1a471014775860901644958dfe61ffd6cba6145a3366c2883e5d805231",
-  "source_sha256": "f33e1600daa6b3748f5057251fc7314aa938f735eaf0031349bb7358966635b7",
+  "source_sha256": "21597506f3e1d68d46b1298f45e8f5ec9fb5d3c751b28588733c5065eb9066c6",
   "shape_sha256": "637b619f5c46d355fdb01e498d0080d83966545da99e4685e301335e2a55821c"
  },
  {
@@ -65,7 +65,7 @@
   "bed_zmin": 0.0,
   "stl_sha256": "f7e0c5fb8affa3baa5c4aca7b5462582abfc48c755a7e801ed43609a02e10bbe",
   "step_sha256": "6fba5df16f8fdb5d145aa39188061bb616da0899fd90cf8cf7538ec2bd42192f",
-  "source_sha256": "d1a32299552db9b1b1370e3dafea6813dc6a433485360d6d5346bbda4905982f",
+  "source_sha256": "398cdf07d28663fc7aff202c3dc67c37b50d5ed6b1001e2eeb771be3d6322b94",
   "shape_sha256": "d08035a519fb90361d6743b2851f7f58110c5bf93ae8dc27fc2e24de607f61bd"
  },
  {
@@ -88,7 +88,7 @@
   "bed_zmin": 0.0,
   "stl_sha256": "b56053a586c056310830cd45fa660274c87e3981248527f60752ea26df9d5691",
   "step_sha256": "af46a98dcb3699b4e71801654e185698ad00e96d60b513119878ad4f90549eea",
-  "source_sha256": "d1a32299552db9b1b1370e3dafea6813dc6a433485360d6d5346bbda4905982f",
+  "source_sha256": "398cdf07d28663fc7aff202c3dc67c37b50d5ed6b1001e2eeb771be3d6322b94",
   "shape_sha256": "4446a03e7cad65b352559b6f7f220afa3f723046efa3c22b3a02bcdd8f1331fe"
  },
  {
@@ -111,7 +111,7 @@
   "bed_zmin": 0.0,
   "stl_sha256": "c2dbb6fcffc391df863ab202522c37cc908592d726d303ca75ec819f614116a8",
   "step_sha256": "2b2a214fdc4a2c9448b9006f0dc1e4a7293646f327062d150de1bb3c66ed0f31",
-  "source_sha256": "d1a32299552db9b1b1370e3dafea6813dc6a433485360d6d5346bbda4905982f",
+  "source_sha256": "398cdf07d28663fc7aff202c3dc67c37b50d5ed6b1001e2eeb771be3d6322b94",
   "shape_sha256": "169e15cbba992db636f0ac40fc7d8dacda20c99c3a29f3c52fd622d723612eaa"
  },
  {
@@ -134,7 +134,7 @@
   "bed_zmin": 0.0,
   "stl_sha256": "74cc545f7c7a48fc992fd786531d7d98980a27ccacadcdedce20d09c60a9e3b7",
   "step_sha256": "a4d05b585796a719fcbcb9e8da848986610121efba787e3ad5e45c9254826570",
-  "source_sha256": "d1a32299552db9b1b1370e3dafea6813dc6a433485360d6d5346bbda4905982f",
+  "source_sha256": "398cdf07d28663fc7aff202c3dc67c37b50d5ed6b1001e2eeb771be3d6322b94",
   "shape_sha256": "00244e8f6c26f84f48db104fdd4dd41667178a9b150d843cd9e3210246508183"
  },
  {
@@ -143,21 +143,21 @@
   "body": "CTRL_SNAP_TRIAL",
   "material": "MJF PA12S-HP 검정",
   "print_flip_about_X": true,
-  "cad_volume_mm3": 9208.4861,
-  "stl_triangles": 68358,
+  "cad_volume_mm3": 12881.8187,
+  "stl_triangles": 72720,
   "stl_components": 1,
   "stl_bad_edges": 0,
-  "stl_volume_mm3": 9208.7491,
-  "stl_rel_volume_error": 2.9e-05,
+  "stl_volume_mm3": 12882.2427,
+  "stl_rel_volume_error": 3.3e-05,
   "print_bbox_mm": [
-   36.181,
+   52.95,
    139.9,
    8.0
   ],
   "bed_zmin": 0.0,
-  "stl_sha256": "25b65ae2a6caeb1a14573815b55eeb93bfc9db81a92a030535ffe088bdce49a2",
-  "step_sha256": "46b8c6256cc185b97400c6e5ab047755c807cb830ecba7f6ff7a65e6008eeba0",
-  "source_sha256": "f33e1600daa6b3748f5057251fc7314aa938f735eaf0031349bb7358966635b7",
-  "shape_sha256": "635f67f4c49b6558cb174c0364dff778657ef99ee28f27474ff73e119bd2ad88"
+  "stl_sha256": "d9054d7712ecb8eceff699449fba8055e1887d9a859e74155a1157999a16bd3c",
+  "step_sha256": "bfe5b09a1d4d8315ff4acd694ca6916a018c3ee2c7a56e6fa74455db5cd40ec7",
+  "source_sha256": "21597506f3e1d68d46b1298f45e8f5ec9fb5d3c751b28588733c5065eb9066c6",
+  "shape_sha256": "0a189a6a9ebe72fb015a9c7c6be288f760b1e61dc89be82d9a5f1883107a77f3"
  }
 ]

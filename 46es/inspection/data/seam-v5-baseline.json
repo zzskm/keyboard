@@ -868,8 +868,8 @@
    ]
   },
   "CTRL_SNAP_TRIAL": {
-   "shape_sha256": "635f67f4c49b6558cb174c0364dff778657ef99ee28f27474ff73e119bd2ad88",
-   "volume_mm3": 9208.486,
+   "shape_sha256": "0a189a6a9ebe72fb015a9c7c6be288f760b1e61dc89be82d9a5f1883107a77f3",
+   "volume_mm3": 12881.819,
    "bbox": [
     [
      113.0,
@@ -877,15 +877,15 @@
      0.0
     ],
     [
-     149.181,
+     165.95,
      -52.6355,
      8.0
     ]
    ]
   },
   "SW_HOLE_SAMPLE": {
-   "shape_sha256": "f7c0e09304d8fb2e3168ed3593a741566eed6ab248f6a75d5f6addef70c1c5ee",
-   "volume_mm3": 13860.14,
+   "shape_sha256": "cffa91581184aaf77b27cc38e4216c9d3876f47e3b878a45b26adb42a296f1c8",
+   "volume_mm3": 13280.965,
    "bbox": [
     [
      0.0,
