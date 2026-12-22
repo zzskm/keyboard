@@ -8,6 +8,7 @@
 | `assembly_v5.json` | 3D 부품과 붙는 상대(`attach`), 전체 과정 7묶음·9레이어, 부품 목록 |
 | `model/46es_assembly_review_v5.sc` | 모든 형상·치수·수량 |
 | `diagrams.py` | 생성기 상수·CAD·펌웨어에서 그리는 SVG |
+| `trial_figs.py` | 주문 1 시험편과 끼운 모습(SVG). `tools/coupon_v5.py`·`mate_v5.py`의 입체를 `check_fits`와 같은 자리에 놓고 그린다 |
 
 ## 화면
 

@@ -852,6 +852,7 @@ def build(out, ctx):
     folder = out / 'img' / 'diagrams'
     folder.mkdir(parents=True, exist_ok=True)
     snap = snap_panels()
+    import trial_figs              # it draws with the helpers of this module
     groups = {
         'magnet-polarity': magnet_panels(),
         'case-map': [(case_map(ctx), 'mount 4개의 자리(위에서 봄). 빨간 점이 케이스 나사, 노란 점이 인서트다.')],
@@ -869,6 +870,7 @@ def build(out, ctx):
         'diode': [(diode(), '다이오드는 검은 띠가 행 선 쪽(펌웨어 COL2ROW).')],
         'test-grid': [(test_grid(keys, pins), '키를 하나씩 눌러 표의 칸을 지운다. 빈 칸(빗금)은 키가 없는 자리.')],
         'keycaps': [(keycap_map(keys), '폭이 다른 키캡 3개의 자리(위에서 봄).')],
+        **trial_figs.groups(),
     }
     result = {}
     for gid, panels in groups.items():
