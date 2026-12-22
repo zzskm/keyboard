@@ -338,8 +338,8 @@ def build():
                         ('REF_MX_STEM',[231,189,53])]:
         for name in names(group):
             doc['appearances']['bodies'][name]=dict(name='Custom',color=color,opacity=1)
-    # The order-1 snap coupon and seam coupons are printed from model/ctrl_trials_v5.sc. Rebuild them here from the
-    # same code so the review model, the guide parts table and the 3D view show them.
+    # The order-1 mate coupon is printed from model/ctrl_trials_v5.sc. Rebuild it here from the same code so the review
+    # model and the guide parts table show it.
     feature, sketch = helpers(doc)
     emit_trial_parts(feature, sketch, doc)
     doc['name']='46es v5 assembly review - measured PSD60 proxy / MX / OEM'

@@ -6,8 +6,7 @@ L/T/R split (straight split bands, cover_v5), and the magnet seats. The four mou
 (tools/mounts_v5.py) and the Pro Micro bracket comes from tools/ctrl_v5.py (screwless
 snap, no gate). Three separate rest blocks stand on the PSD60 rear-wall bosses under the rear plate flanges
 (REAR_RESTS; the plates themselves carry no foot). The front seam of the plate halves (half-lap tab, M2, nut pocket)
-and the order-1 seam coupons come from tools/seam_v5.py. The base holds the
-plates; its reference-only switch envelopes and Wilmore housing stay suppressed (the review
+comes from tools/seam_v5.py. The base holds the plates; its reference-only switch envelopes and Wilmore housing stay suppressed (the review
 model re-enables the housing). The three cover pieces (tools/cover_v5.py, top decoration tools/cover_pattern_v5.py), the seam spine (tools/spine_v5.py) and
 the reference screws, nuts and magnets (tools/hardware_v5.py) are code since 2026-11-10 and run after the base.
 
@@ -15,17 +14,17 @@ model/seam_v5_base.json is source, one parameter or feature per line. It was cut
 (suppressed v4 mount/bracket chains, orphan sketches and dimensions dropped, the fixed v5 edits folded in, every
 body's BRep unchanged); the v4 file is in git history (tag 46es-pre-cleanup-2026-11-09 and earlier). Parts of it
 move into generator code step by step when the shape stays identical (plan 4-5): covers, spine and reference
-hardware, and since the 2026-11-10 seam redesign the front seam and its coupons; the plate bodies themselves stay
+hardware, and since the 2026-11-10 seam redesign the front seam; the plate bodies themselves stay
 (their outlines and openings are the r2 drawing's sketches).
 
-Outputs: model/46es_mount_seam_v5.sc (production), model/ctrl_trials_v5.sc (order-1 trial parts: the three-seat snap
-coupon, the seam coupon tab, and the B coupon (with its three seam pockets) and boss tab of tools/coupon_v5.py),
+Outputs: model/46es_mount_seam_v5.sc (production), model/ctrl_trials_v5.sc (order-1 trial parts: the mate coupon of
+tools/mate_v5.py, the B coupon and the boss tab of tools/coupon_v5.py),
 model/parameters_seam_v5.csv (production parameters) and model/seam_v5_build.json (build record).
 Run from the repository root with python 46es/tools/build_seam_v5.py.
   --probe   build into .cache/v5 without replacing the current CAD
   --mounts  build only the four mounts into .cache/v5/mounts_v5.sc from a
             parameter-only document and check their sections (seconds, for mount iteration)
-  --ctrl    build only the bracket B and the snap coupon (seats A, B, C) into .cache/v5/ctrl_v5.sc and check
+  --ctrl    build only the bracket B and the snap seats A, B, C of the mate coupon into .cache/v5/ctrl_v5.sc and check
             volumes and keep-outs
   --covers  build only the three cover pieces into .cache/v5/covers_v5.sc, check them and compare with production
   --refresh-record  after an edit that must not change the model: probe-build, require the
@@ -57,6 +56,7 @@ import coupon_v5
 import cover_v5
 import cover_pattern_v5
 import hardware_v5
+import mate_v5
 import seam_v5
 import spine_v5
 from cad_eval_cache import seed as seed_evaluation
@@ -65,7 +65,7 @@ from common import ROOT, CLI, sha, fingerprints, write_json
 
 BASE = ROOT / 'model/seam_v5_base.json'
 OUTPUT = ROOT / 'model/46es_mount_seam_v5.sc'
-# Order-1 trial parts (snap coupon, seam coupons, B coupon, boss tab): free bodies without plate cuts, so they live in a
+# Order-1 trial parts (mate coupon, B coupon, boss tab): free bodies without plate cuts, so they live in a
 # small parameter-only model of their own (plan 3-3, user 2026-11-10) instead of the production timeline.
 TRIALS_OUTPUT = ROOT / 'model/ctrl_trials_v5.sc'
 PARAMETERS_CSV = ROOT / 'model/parameters_seam_v5.csv'
@@ -128,7 +128,7 @@ REFERENCE_FEATURES = ('HOUSING_OUTER_REF_WIL', 'HOUSING_CAVITY_TBD', 'HOUSING_PO
 # Everything the production CAD is generated from. check_repository.py recomputes these fingerprints and the
 # output hash, so a commit that changes an input without regenerating the CAD (or the reverse) fails CI.
 BUILD_INPUTS = ('tools/build_seam_v5.py', 'tools/mounts_v5.py', 'tools/ctrl_v5.py', 'tools/cover_v5.py',
-                'tools/cover_pattern_v5.py', 'tools/cover_logo_xifiction.json', 'tools/spine_v5.py', 'tools/hardware_v5.py', 'tools/seam_v5.py', 'tools/coupon_v5.py',
+                'tools/cover_pattern_v5.py', 'tools/cover_logo_xifiction.json', 'tools/spine_v5.py', 'tools/hardware_v5.py', 'tools/seam_v5.py', 'tools/coupon_v5.py', 'tools/mate_v5.py',
                 'tools/make_key_dxf.py',
                 'model/mounts_cadcraft_phase1.dxf', 'inspection/data/features_by_panel.json',
                 'firmware/46es_kbfirmware.json', 'model/seam_v5_base.json')
@@ -577,7 +577,7 @@ def helpers(doc):
 
 def add_mount_params(doc):
     """The SO insert boss parameters of tools/mounts_v5.py (2026-11-12), for every document that builds mounts,
-    reference inserts or the B coupon."""
+    or reference inserts, and for the trials document."""
     names = {p['name'] for p in doc['params']}
     for name, expr, comment in MOUNT_PARAMS:
         assert name not in names, name
@@ -735,13 +735,9 @@ def rear_rest_clearance(plan, mounts, bodies, minimum=1.0):
     return out
 
 
-def seam_coupon_bodies():
-    return list(seam_v5.COUPON_PIECES)
-
-
 def trial_bodies():
     """Every body of model/ctrl_trials_v5.sc."""
-    return {ctrl_v5.TRIAL_BODY, *seam_coupon_bodies(), *coupon_v5.BODIES}
+    return {mate_v5.BODY, *coupon_v5.BODIES}
 
 
 def switch_openings():
@@ -757,9 +753,9 @@ def emit_seam(doc, feature, sketch):
     doc['visibility']['hidden_sketches'] += [f['id'] for f in doc['features'] if f['id'] >= first and f['type'] == 'sketch']
 
 
-def check_seam(evaluated, trials):
+def check_seam(evaluated):
     """The document's seam_* parameters and plate levels are the numbers tools/seam_v5.py drew; every variant passes
-    its wall rules; each coupon piece is one closed body from its pocket end to its tab end."""
+    its wall rules."""
     s, seam = seam_v5, seam_v5.PRODUCTION
     values = {p['name']: p['value'] for p in evaluated['params'] if p.get('value') is not None}
     for name, value in [('seam_tab_T', seam.tab_T), ('seam_M2_X', seam.screw[0]), ('seam_M2_Y', seam.screw[1]),
@@ -772,29 +768,22 @@ def check_seam(evaluated, trials):
     assert abs(values['split_center_X'] + values['split_SO_bypass'] - s.SPLIT_FRONT_X) < 1e-9
     assert abs(-values['TBD_pcb0_dy'] + values['TBD_plate_gap'] + values['TBD_cover_wall'] + values['TBD_cover_lip_clr']
                - s.RABBET_INNER_Y) < 1e-9
+    assert abs(-values['TBD_pcb0_dy'] + values['TBD_plate_gap'] - s.PLATE_FRONT_Y) < 1e-9
     assert (seam.screw, s.FRONT_PAD_HOLE_R) == SEAM_NUT_CLEARANCE, SEAM_NUT_CLEARANCE
     openings = switch_openings()
-    report = dict(production=s.check(seam, openings), coupons={})
+    report = dict(production=s.check(seam, openings))
     bodies = {b['name']: b for b in evaluated['bodies']}
     for name in ('PLATE_L_SPLIT_V1', 'PLATE_R_SPLIT_V1', 'REF_M2_SEAM_FRONT', 'REF_M2_SEAM_FRONT_NUT'):
         assert bodies[name]['closed'], name
     assert abs(bodies['PLATE_L_SPLIT_V1']['bbox']['max'][0] - s.TAB_END_X) < 1e-6, bodies['PLATE_L_SPLIT_V1']['bbox']
-    pieces = {b['name']: b for b in trials['bodies']}
     report['variants'] = {name: s.check(variant) for name, variant in s.VARIANTS.items()}
-    for name in s.COUPON_PIECES:
-        body, box = pieces[name], s.coupon_box(name)
-        assert body['closed'] and all(abs(a - e) < 1e-4 for a, e in zip(body['bbox']['min'] + body['bbox']['max'], box)), \
-            (name, body['bbox'], box)
-        tab, _ = s.COUPON_PIECES[name]
-        report['coupons'][name] = dict(tab=tab, volume_mm3=round(body['volume_mm3'], 3))
     return report
 
 
 def emit_trial_parts(feature, sketch, doc):
-    """The order-1 trial parts built from production code: the snap coupon and the seam coupon pieces (trials
-    model and review model; the review model shows them beside the plate)."""
-    ctrl_v5.emit_trial(feature, sketch)
-    seam_v5.emit_coupons(feature, sketch, doc)
+    """The mate coupon, which holds the snap seats and the seam tab built from production code (trials model and
+    review model; the review model shows it beside the plate)."""
+    mate_v5.emit(feature, sketch, doc)
 
 
 def ctrl_params():
@@ -828,7 +817,8 @@ def ctrl_params():
 
 
 def check_ctrl(evaluated, trials):
-    """The generator's Pro Micro frame matches the document; each bracket is one closed body of the expected volume."""
+    """The generator's Pro Micro frame matches the document; the bracket is one closed body of the expected volume (the
+    seats of the mate coupon: mate_v5.check)."""
     bodies = {b['name']: b for b in evaluated['bodies']}
     values = {p['name']: p['value'] for p in evaluated['params'] if p.get('value') is not None}
     c = ctrl_v5
@@ -841,14 +831,12 @@ def check_ctrl(evaluated, trials):
     assert abs(values['TBD_frame_T'] + values['TBD_standoff_H'] - c.PLATE_BOTTOM) < 1e-9
     assert 'CTRL_GATE_SPLIT_V1' not in bodies and 'REF_M2_GATE' not in bodies
     report = {}
-    assert c.TRIAL_BODY not in bodies, 'the snap coupon belongs in model/ctrl_trials_v5.sc'
-    bodies.update({b['name']: b for b in trials['bodies']})
+    assert c.TRIAL_BODY not in bodies, 'the mate coupon belongs in model/ctrl_trials_v5.sc'
     assert trial_bodies() == {b['name'] for b in trials['bodies']}, trials['bodies']
-    for body, expected in ((c.BODY, c.expected_volume()), (c.TRIAL_BODY, c.trial_volume())):
-        b = bodies[body]
-        assert b['closed'], b
-        assert abs(b['volume_mm3'] - expected) / expected < 0.015, (body, b['volume_mm3'], expected)
-        report[body] = dict(volume_mm3=round(b['volume_mm3'], 3), estimate_mm3=round(expected, 3), bbox=b['bbox'])
+    b, expected = bodies[c.BODY], c.expected_volume()
+    assert b['closed'], b
+    assert abs(b['volume_mm3'] - expected) / expected < 0.015, (c.BODY, b['volume_mm3'], expected)
+    report[c.BODY] = dict(volume_mm3=round(b['volume_mm3'], 3), estimate_mm3=round(expected, 3), bbox=b['bbox'])
     return report
 
 
@@ -1072,7 +1060,7 @@ def build(probe=False):
         doc['appearances']['bodies'][body] = dict(name='Custom', color=REAR_REST_COLOR, opacity=1.0)
 
     # Phase 2 (2026-11-09): tools/ctrl_v5.py builds the snap bracket (the base has no bracket),
-    # its two plate screw holes and the reference M2 screws. The order-1 snap coupon is built into
+    # its two plate screw holes and the reference M2 screws. The order-1 mate coupon is built into
     # model/ctrl_trials_v5.sc (trials_document); the keep-out checks of its seats run here with the production bracket's.
     for name, expr, comment in ctrl_params():
         new_param(name, expr, comment)
@@ -1114,10 +1102,10 @@ def build(probe=False):
         assert abs(bodies[name]['bbox']['max'][2] - top_z) < 1e-6, name
     mount_report = check_mounts(evaluated, mounts)
     ctrl_report['bodies'] = check_ctrl(evaluated, trials)
-    seam_report = check_seam(evaluated, trials)
+    seam_report = check_seam(evaluated)
     rest_report = check_rear_rests(evaluated, rests)
     rest_report['plan_clearance_mm'] = rear_rest_clearance(rests, mounts, bodies)
-    coupon_report = coupon_v5.check(trials, values)
+    coupon_report = dict(coupon_v5.check(trials, values, cover_windows()), **{mate_v5.BODY: mate_v5.check(trials, values)})
     active = sum(1 for f in evaluated['timeline'] if not f.get('suppressed'))
     info = dict(model=str(pending if probe else OUTPUT), base_sha=sha(BASE),
                 bodies=evaluated['body_count'], timeline=len(evaluated['timeline']), active_features=active,
@@ -1161,8 +1149,8 @@ def refresh_record():
 
 
 def trials_document(parts=True):
-    """Parameter-only copy of the base document holding the order-1 trial parts: the snap coupon (tools/ctrl_v5.py),
-    the seam coupon pieces (tools/seam_v5.py), the B coupon and the boss tab (tools/coupon_v5.py). They are free
+    """Parameter-only copy of the base document holding the order-1 trial parts: the mate coupon (tools/mate_v5.py),
+    the B coupon and the boss tab (tools/coupon_v5.py). They are free
     bodies (no plate cut, no reference screws), so they need the parameters and nothing else: the base's, the cover
     parameters (cover thickness, leg magnet clearance) and the coupons' own SMP_*. parts=False: parameters only."""
     doc, container = read_source()
@@ -1174,7 +1162,7 @@ def trials_document(parts=True):
     doc['next_id'] = 1
     doc['visibility'] = {key: [] for key in doc['visibility']}
     doc['appearances'] = {'bodies': {}}
-    doc['name'] = '46es v5 order-1 trials: snap coupon, seam coupons, B coupon, boss tab'
+    doc['name'] = '46es v5 order-1 trials: mate coupon, B coupon, boss tab'
     feature, sketch = helpers(doc)
     if parts:
         emit_trial_parts(feature, sketch, doc)
@@ -1186,11 +1174,11 @@ def trials_document(parts=True):
 
 
 def build_ctrl():
-    """Fast loop for bracket work (plan 3-2): the production bracket B and the snap coupon alone, from a
+    """Fast loop for bracket work (plan 3-2): the production bracket B and the three snap seats alone, from a
     parameter-only document (no plate cut, no reference screws), against their keep-outs and volume estimates."""
     CACHE.mkdir(parents=True, exist_ok=True)
     doc, container = trials_document(parts=False)
-    doc['name'] = '46es v5 snap bracket B and snap coupon only - bracket check'
+    doc['name'] = '46es v5 snap bracket B and snap seats only - bracket check'
     feature, sketch = helpers(doc)
     ctrl_v5.emit(feature, sketch, plate=None, references=False)
     ctrl_v5.emit_trial(feature, sketch)
@@ -1310,7 +1298,7 @@ if __name__ == '__main__':
                     help='after a refactor: probe-build, require the committed CAD to be reproduced exactly, '
                          'and update model/seam_v5_build.json without replacing the CAD')
     ap.add_argument('--ctrl', action='store_true',
-                    help='build and check only the bracket B and the snap coupon (.cache/v5/ctrl_v5.sc)')
+                    help='build and check only the bracket B and the snap seats (.cache/v5/ctrl_v5.sc)')
     ap.add_argument('--covers', action='store_true',
                     help='build and check only the three cover pieces (.cache/v5/covers_v5.sc)')
     a = ap.parse_args()

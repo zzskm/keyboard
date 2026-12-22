@@ -5,20 +5,21 @@
   "inspection/data/features_by_panel.json": "371b21a41b714b1694d1f7c43e97121821d22f60dd8840bea91220dcb88d0c14",
   "model/mounts_cadcraft_phase1.dxf": "8bf9ba7c9f06a1cbeeb276935114c135bceb89c183b6a99e7402ec5123d703b5",
   "model/seam_v5_base.json": "3de4d2feaeab9a6fc48b15bb1da16f6f730bca98143cfbfd6f680c85c326dd3c",
-  "tools/build_seam_v5.py": "ast:fc07fe6db6278d951f00e26a42736adc5404a68c45bf58c350afd52d2546c1a4",
-  "tools/coupon_v5.py": "ast:98fa13acf9f77518c2798e0e1c62780d15fa2ca46330d2147f3abe6277ddaeb3",
+  "tools/build_seam_v5.py": "ast:1ddb31c5e6b8ce9540e418e193f456900656b00195307f232fa8f3fe301cc8dd",
+  "tools/coupon_v5.py": "ast:340dae68e5390d0e216622a77cc55f083e5a1dd3cc31caae7598836ca7ba55c2",
   "tools/cover_logo_xifiction.json": "953d82c25ee394e16a754c1aa1e1600a6d619a5d716fc815b7df51f3cfa51773",
   "tools/cover_pattern_v5.py": "ast:34e7ec6c845c3198746d777c2a2e5615e6412315b51beaddc3e5eb4c1429ecaf",
   "tools/cover_v5.py": "ast:f51ff8618d92471353b1f7adcad2c7dcc415cdf9b1a4d0b5d12e4c8155f909c1",
-  "tools/ctrl_v5.py": "ast:509470e83cbd987c5179ad2dbb98fef8a3ec61f30f2c69c3d343599b98d4409e",
+  "tools/ctrl_v5.py": "ast:41b7f7a0488dd8579ec145fd94d3b68f7012f7950b319407a74e26c41e3e93f8",
   "tools/hardware_v5.py": "ast:ce6906ca058a044972578991ae08ddff9247b8ae940c135d771d9ca48e1061b0",
   "tools/make_key_dxf.py": "ast:55f2262eea711da74fb9777051a6e0c954e537eec613ff83925822c7b9829a52",
+  "tools/mate_v5.py": "ast:16f873b13fe2a037e61ab3ccf7a20fb0bfd13e2ff206e8ccccb26ee5effa6908",
   "tools/mounts_v5.py": "ast:9a207ef94489637ead162e3219e82d32074fcddc3b67e16b88d8250ba5f18951",
-  "tools/seam_v5.py": "ast:1319ddeb7ca44fd88fdbebcc4a9ca2632e04676d03faa1602cfcb3205adda7f0",
+  "tools/seam_v5.py": "ast:ecf18e9a06d57fd1f99be9c490a0c301d7babd2e662bf709ae6058eff044567d",
   "tools/spine_v5.py": "ast:57c0534b5757096718cef8fb91718733ca4d8f3153422f90550864911d73795e"
  },
  "output": "model/46es_mount_seam_v5.sc",
  "output_sha": "51f62a3d1f120a77f6c036c2219356e25d82e40bc28e3b57838e5813327b1048",
  "trials_output": "model/ctrl_trials_v5.sc",
- "trials_output_sha": "8aef7a9e16c5a2e3bbc6908b6c00cdc0aed0349075de2f6441a835a76824bf30"
+ "trials_output_sha": "f4f71c6f0766b50cdee20bffc7656c1da9525f032abd5a512809baade17dee58"
 }

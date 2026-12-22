@@ -94,8 +94,8 @@ M2_XY = ((121.7, PCB_Y + PCB_W / 2 - 3.1), (121.7, PCB_Y + PCB_W / 2 + 3.1))   #
 CONTACT_R = 3.0                        # screw pads touching the plate bottom
 CHAMFER = 0.4                          # entry chamfer on the end lip and ledge
 FUSE = 0.1                             # profile extrusions reach this far into their host, never flush with its faces
-# Order-1 snap trial: one coupon body with three seats side by side in Y (A shallower, B = production, C deeper),
-# joined rail to rail. Until 2026-11-16 the seats were three separate prints (bracket B, trials A and C); order 1 is
+# Order-1 snap trial: three seats side by side in Y (A shallower, B = production, C deeper), joined rail to rail. Since
+# 2026-12-22 they are the middle of the mate coupon (tools/mate_v5.py), which keeps this body name. Until 2026-11-16 the seats were three separate prints (bracket B, trials A and C); order 1 is
 # held to 10 uploads (decision, docs/design.md), so they print as one part that is not cut apart. Order 2 prints the
 # bracket with the engagement the trial picks.
 TRIAL_BODY = 'CTRL_SNAP_TRIAL'
@@ -431,9 +431,10 @@ def emit(feature, sketch, design=None, body=BODY, plate=PLATE, references=True, 
                     height=str(NUT_H + 0.2), radius='1', operation='cut', participants=[f'{name}_NUT'])
 
 
-def emit_trial(feature, sketch):
-    """The order-1 snap coupon: each seat as its own body (joining a seat's lips into a body that already holds another
-    seat fails in the kernel), each bridge joined to the seat above it, then the seats combined into TRIAL_BODY."""
+def emit_trial(feature, sketch, tools=()):
+    """The three snap seats of the order-1 mate coupon (tools/mate_v5.py): each seat as its own body (joining a seat's
+    lips into a body that already holds another seat fails in the kernel), each bridge joined to the seat above it,
+    then the seats and the bodies named in `tools` (the coupon's two ends) combined into TRIAL_BODY."""
     seats = trial_seats()
     bodies = [TRIAL_BODY if i == 0 else f'{TRIAL_BODY}_SEAT_{seat}' for i, (seat, _, _) in enumerate(seats)]
     for body, (seat, spec, offset) in zip(bodies, seats):
@@ -444,7 +445,8 @@ def emit_trial(feature, sketch):
         feature('box', f'{TRIAL_BODY}_BRIDGE_{j}', corner=[x0, y0, z0], length=str(round(x1 - x0, 6)),
                 width=str(round(y1 - y0, 6)), height=str(round(z1 - z0, 6)), operation='join',
                 participants=[body])
-    feature('combine', f'{TRIAL_BODY}_COMBINE', target=TRIAL_BODY, tools=bodies[1:], operation='join', keep_tools=False)
+    feature('combine', f'{TRIAL_BODY}_COMBINE', target=TRIAL_BODY, tools=[*bodies[1:], *tools], operation='join',
+            keep_tools=False)
 
 
 def expected_volume(design=None):

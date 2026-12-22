@@ -932,8 +932,8 @@
  },
  "trials": {
   "BOSS_TAB_SAMPLE": {
-   "shape_sha256": "e4ccee55568e1faffdef5e3ba7db88258cd0609a6122e9867c7f75deebdb5c6b",
-   "volume_mm3": 6278.275,
+   "shape_sha256": "8a3a2c840db613c47916d59010bb59b252ea05decc0bdd6f9642d2c8ba17b074",
+   "volume_mm3": 3482.869,
    "bbox": [
     [
      160.0,
@@ -941,56 +941,40 @@
      0.0
     ],
     [
-     190.0,
-     -262.0,
+     191.4129,
+     -277.033,
      7.5
     ]
    ]
   },
   "CTRL_SNAP_TRIAL": {
-   "shape_sha256": "6b2c96419352fba2414be9646bc22bb6073b4edb9564290d4a2ff95a91b3c451",
-   "volume_mm3": 4921.747,
+   "shape_sha256": "807306a2c05b8f6bb79ac4afd9499235bd2daa832035417bdb7b3bac4609f157",
+   "volume_mm3": 9232.661,
    "bbox": [
     [
      113.0,
-     -153.1355,
+     -192.5355,
      0.0
     ],
     [
      149.181,
-     -70.1355,
+     -52.6355,
      8.0
-    ]
-   ]
-  },
-  "SEAM_COUPON_L": {
-   "shape_sha256": "7e69e12d2b38e697bef195b08f81f0661a384cb2e6e1754a85d659186e236d29",
-   "volume_mm3": 1910.419,
-   "bbox": [
-    [
-     118.0,
-     -60.367,
-     8.0
-    ],
-    [
-     147.4,
-     -38.8,
-     13.0
     ]
    ]
   },
   "SW_HOLE_SAMPLE": {
-   "shape_sha256": "66d4da9086458468a98288f7f9e1e777ad9f5d4dbcb9fbf4a3aa6940c0f105c4",
-   "volume_mm3": 22014.431,
+   "shape_sha256": "7fd88ec738051aeb2fa6c5167f11dac946d0a4e1aa26965e4f819d9c00b2705f",
+   "volume_mm3": 13976.646,
    "bbox": [
     [
      0.0,
      -300.0,
-     -5.0
+     -3.0
     ],
     [
      145.35,
-     -256.5,
+     -267.0,
      5.0
     ]
    ]

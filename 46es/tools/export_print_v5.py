@@ -256,7 +256,8 @@ def export_order(order, parts, folders, bodies, input_hashes, digests, kept, scr
 def write_engravings(path):
     """thin_wall_scan.py --exclude regions: the engraved cover name and its boss tab copies. Its ribs are the font's
     (cover_pattern_v5.rib(), 0.25 at the production size), below the resin wall on purpose (user 2026-11-11); export
-    checks them against that rib instead of the material wall."""
+    checks them against that rib instead of the material wall. The seam screw relief of cover T and its copy in the boss
+    tab leave a 0.302 wall to the window, 0.6 high."""
     import coupon_v5
     import seam_v5
     sx, sy = seam_v5.PRODUCTION.screw
@@ -264,8 +265,9 @@ def write_engravings(path):
                                         depth=cover_pattern_v5.DEPTH)],
                '46es_v5_cover_T': [dict(name='T_seam_m2_relief', xy=[sx - 3.0, sy - 3.0, sx + 3.0, sy + 3.0],
                                         face='bottom', depth=2.5)],
-               '46es_v5_boss_tab': [dict(name=f'tab_text_{k}', xy=list(shape.bounds), face='bottom',
-                                         depth=cover_pattern_v5.DEPTH) for k, shape in coupon_v5.tab_texts().items()]}
+               '46es_v5_boss_tab': [*(dict(name=f'tab_text_{k}', xy=list(shape.bounds), face='bottom',
+                                           depth=cover_pattern_v5.DEPTH) for k, shape in coupon_v5.tab_texts().items()),
+                                    dict(name='tab_seam_m2_relief', xy=coupon_v5.relief_box(), face='top', depth=2.5)]}
     write_json(path, regions)
     return path
 
