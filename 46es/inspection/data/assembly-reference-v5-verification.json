@@ -28,6 +28,10 @@
       [
         0.3,
         "REF_MX_LOWER (23)"
+      ],
+      [
+        0.3,
+        "REF_MX_LOWER"
       ]
     ],
     "note": "The two corner pegs (K1 +x, K23 -x) are clipped in assembly; the bracket is checked against every other switch part and the case with a 0.3 mm search radius."
@@ -35,10 +39,10 @@
   "ok": true,
   "inputs": {
     "inspection/scripts/verify_assembly_reference_v5.py": "ast:d3a2b656cc5fafda10b3da1cac596502469705f53f4dc971ddd6039380049460",
-    "model/46es_assembly_review_v5.sc": "c4da25b3a297ebc8e36f82b7e37c21b85e536adecf3507d0082a7e2f89c6a813",
-    "model/assembly_reference_v5.json": "283fb6efeefdfd10af67421b0a29201be8442e3d164a518a2f83749b36c4575a",
-    "model/46es_mount_seam_v5.sc": "112c8268eae3f11141ec3606184028b78882ccd039230eca06a3efe8bf6d61b0",
-    "inspection/data/seam-v5-trial-print-set.json": "050f46093cf4410920d209564d109b1b6c2f6c1e27aa4a3ac45d4ae39e549ced"
+    "model/46es_assembly_review_v5.sc": "1287678d8780ef0a1fa7a32dcbf72708a17a3f068a75b8c1ef50475aa1812a7e",
+    "model/assembly_reference_v5.json": "a573e40add63a4769c1f77858c749d3b4614dd353cdf05a3ad4340d0d40a51d4",
+    "model/46es_mount_seam_v5.sc": "51f62a3d1f120a77f6c036c2219356e25d82e40bc28e3b57838e5813327b1048",
+    "inspection/data/seam-v5-trial-print-set.json": "261c4d330c4e0c09d7914b6ae2d8c9ebb6739ca9a706ba3bd6014f4b80943e13"
   },
   "mount_review_fit": {
     "overlaps": 0,
@@ -106,7 +110,7 @@
       "MOUNT_L_PAIR_V3": {
         "pairs_checked": 17,
         "min_distance_mm": 0.6,
-        "closest_reference": "REF_MX_GUIDE (32)"
+        "closest_reference": "REF_MX_GUIDE (29)"
       },
       "MOUNT_R_PAIR_V3": {
         "pairs_checked": 35,
@@ -115,10 +119,10 @@
       }
     }
   },
-  "model_sha": "c4da25b3a297ebc8e36f82b7e37c21b85e536adecf3507d0082a7e2f89c6a813",
-  "source_sha": "112c8268eae3f11141ec3606184028b78882ccd039230eca06a3efe8bf6d61b0",
-  "rim_Z": 14.000000000000007,
-  "cover_top_Z": 18.999999999999996,
+  "model_sha": "1287678d8780ef0a1fa7a32dcbf72708a17a3f068a75b8c1ef50475aa1812a7e",
+  "source_sha": "51f62a3d1f120a77f6c036c2219356e25d82e40bc28e3b57838e5813327b1048",
+  "rim_Z": 14.0,
+  "cover_top_Z": 19.0,
   "cover_above_rim_mm": 5.0,
   "cover_levels": {
     "COVER_L_DRAFT_TBD": {
@@ -242,7 +246,7 @@
     "min_distance_mm": 0.3,
     "target_mm": 0.25,
     "cap_bottom_rest_Z": 17.3,
-    "plate_top_Z": 13.000000000014348,
+    "plate_top_Z": 13.000000000000002,
     "travel_to_plate_mm": 4.3,
     "note": "Reference caps: bottom Z 17.30 = seat Z 11.30 + 6.0 (r2 based: on a 2T upper plate a fully pressed cap has almost no play -> about seat + 2 at bottom-out, about seat + 6 at rest). Pressed 4 mm they stop 0.30 above the plate top (Z 13); v5 upper layer 1.7 provides that 0.3 over r2. Real check since the 2nd pass (2026-11-06)."
   },
@@ -260,7 +264,7 @@
       "in_D_min": 95.334,
       "keycap_wall_min": 1.0
     },
-    "right_edge_X": 285.3880000000096,
+    "right_edge_X": 285.388,
     "wall_X": 285.307,
     "right_edge_overlap_mm": 0.081,
     "centred_gap_each_side_mm": 0.109,

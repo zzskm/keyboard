@@ -28,9 +28,9 @@ M3_SEAT_Z, M3_L, M3_HEAD_H, M3_HEAD_R = 9.5, 10, 1.65, 2.85     # seat = plate_t
 # faces with the mount (the knurl melts into the hole wall in reality); its bore is the M3 shank.
 INSERT_TOP_Z, INSERT_GAP = 8.0, 0.05                              # flush with the boss top (plate_top_Z - TBD_plate_T)
 MAGNET_Z = 11.6
-# PSD60 case screws H01..H06: (index, X, Y, shank bottom Z); H05 sits 1 mm higher
+# PSD60 case screws H01..H06 at the GH60 posts: (index, X, Y, shank bottom Z); every head sits at Z 2 (mounts_v5 CASE_HEAD_Z)
 CASE_SCREWS = [(1, 25.1993, 66.6992, -3.0), (2, 128.2, 47.6, -3.0), (3, 190.4994, 9.3993, -3.0),
-               (4, 260.0499, 66.6992, -3.0), (5, 3.70934, 38.0988, -2.0), (6, 281.29076, 38.0988, -3.0)]
+               (4, 260.0499, 66.6992, -3.0), (5, 3.70934, 38.0988, -3.0), (6, 281.29076, 38.0988, -3.0)]
 CASE_SCREW_L, CASE_HEAD_H = 5, 1.3
 Z_AXIS = [0.0, 0.0, 1.0]
 

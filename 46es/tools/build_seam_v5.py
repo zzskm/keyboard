@@ -1,6 +1,6 @@
 """Build the v5 production CAD from the v5 base timeline (model/seam_v5_base.json).
 
-The r2 cover layers have flat faces. The v5 cover keeps one flat Z 19 top per piece (plus the 1.0 mm engraved
+The r2 cover layers have flat faces. The v5 cover keeps one flat Z 19 top per piece (plus the engraved
 logo floor on L, tools/cover_pattern_v5.py), a key-block silhouette window with keycap clearance that also cuts the
 L/T/R split (straight split bands, cover_v5), and the magnet seats. The four mounts are extruded directly from the CADCraft drawing
 (tools/mounts_v5.py) and the Pro Micro bracket comes from tools/ctrl_v5.py (screwless
@@ -19,7 +19,7 @@ hardware, and since the 2026-11-10 seam redesign the front seam and its coupons;
 (their outlines and openings are the r2 drawing's sketches).
 
 Outputs: model/46es_mount_seam_v5.sc (production), model/ctrl_trials_v5.sc (order-1 trial parts: the three-seat snap
-coupon, the two seam coupon pieces, and the B coupon and boss tab of tools/coupon_v5.py),
+coupon, the seam coupon tab, and the B coupon (with its three seam pockets) and boss tab of tools/coupon_v5.py),
 model/parameters_seam_v5.csv (production parameters) and model/seam_v5_build.json (build record).
 Run from the repository root with python 46es/tools/build_seam_v5.py.
   --probe   build into .cache/v5 without replacing the current CAD
@@ -36,8 +36,11 @@ Run from the repository root with python 46es/tools/build_seam_v5.py.
 # Regenerate outputs with: python tools/build_seam_v5.py (and export scripts as needed)
 import argparse
 import copy
+import csv
+import io
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 import time
@@ -215,6 +218,17 @@ def top_levels(model, bodies=COVERS, tol=1e-4):
 
 
 # ------------------------------------------------------------------------------------ document helpers
+def plain_csv(path):
+    """Rewrite SolidCraft's parameter CSV with plain cells. Since 0.69 its export guards spreadsheet formulas (an
+    apostrophe before a leading - or =) and quotes cells holding a semicolon; the committed table keeps the
+    document's own expressions, so it can be compared with them, and minimal quoting."""
+    text = path.read_text(encoding='utf-8')
+    rows = [[c[1:] if re.match(r"'[-+=@]", c) else c for c in row] for row in csv.reader(io.StringIO(text, newline=''))]
+    out = io.StringIO(newline='')
+    csv.writer(out, lineterminator='\n').writerows(rows)
+    path.write_bytes(out.getvalue().encode('utf-8'))
+
+
 def silhouette_polys(keys, cell, close_r, min_rail, edge, res=0.1, fill_L=0.0, width='env_u'):
     """키 블록 실루엣 창. make_key_dxf.py::silhouette_polys와 동일 로직(width='env_u'). width='w_u'면 r2 칸 대신 실제 키캡 폭."""
     import numpy as np
@@ -989,9 +1003,9 @@ def build(probe=False):
     emit_plate_fixes(feature)
     s2 = seam_v5.VARIANTS['S2']
     new_param('v5_seam_fit', seam_v5.PRODUCTION.fit, '[2026-11-10 tools/seam_v5.py] 앞 이음 tab 옆면·걸림 턱의 위치결정 여유(편측). '
-              f'주문 1 이음 쿠폰의 S2 끝은 {s2.fit:g}')
+              f'주문 1 B 쿠폰의 S2 포켓은 {s2.fit:g}')
     new_param('v5_seam_nut_AF', seam_v5.PRODUCTION.nut_AF, '[2026-11-10 tools/seam_v5.py] 앞 이음 너트 포켓 맞변(닫힌 육각, M2 너트 4.0을 눌러 끼움). '
-              f'주문 1 이음 쿠폰의 S2 끝은 {s2.nut_AF:g}')
+              f'주문 1 B 쿠폰의 S2 포켓은 {s2.nut_AF:g}')
     new_param('v5_seam_tab_end_X', seam_v5.TAB_END_X, '[2026-11-10 tools/seam_v5.py] 앞 이음 tab 끝 X(L 조각의 오른쪽 끝). '
               f'걸림 턱은 X {seam_v5.NECK_END_X:g}부터 +Y로 {seam_v5.HOOK_Y:g}')
     emit_code_bodies(doc, feature)
@@ -1080,6 +1094,7 @@ def build(probe=False):
     # The print exports of both orders ride on the saving call (export_print_v5.py reads them by the saved hash).
     evaluated, elapsed = evaluate(seed, pending, [csv_export, *prebuild(OUTPUT, pending)])
     seal_prebuilt(OUTPUT, pending)
+    plain_csv(csv_pending)
     trials_seed, trials_pending = CACHE / 'seed_ctrl_trials_v5.sc', CACHE / 'ctrl_trials_v5.sc'
     write_seed(*trials_document(), trials_seed)
     trials, trials_elapsed = evaluate(trials_seed, trials_pending, prebuild(TRIALS_OUTPUT, trials_pending))

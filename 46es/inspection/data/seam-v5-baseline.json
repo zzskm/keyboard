@@ -2,8 +2,8 @@
  "about": "Expected v5 state: verify_seam_v5.py fails on any difference; --accept rewrites this file and prints the differences for the commit message. check_repository.py compares the fingerprints.",
  "bodies": {
   "COVER_L_DRAFT_TBD": {
-   "shape_sha256": "73f7cc8323a765e1199b29caee4cfef3ce9fe6ac2793e1df72f7ca114b72e780",
-   "volume_mm3": 15571.147,
+   "shape_sha256": "8d5c3e1242cc9825c1850e71e875426fcb97bd5986996c808586be0d1e9c6996",
+   "volume_mm3": 15571.15,
    "bbox": [
     [
      -0.393,
@@ -18,8 +18,8 @@
    ]
   },
   "COVER_R_DRAFT_TBD": {
-   "shape_sha256": "efb6447b78bb15d5d30c77a22f40d76f2c847371bee7ea36499dbbc0236499a0",
-   "volume_mm3": 15756.633,
+   "shape_sha256": "9a3f541055cecce881a44810ca273655f7005ca19249a7c28d0fcc45c87cde8c",
+   "volume_mm3": 15756.636,
    "bbox": [
     [
      156.7139,
@@ -34,7 +34,7 @@
    ]
   },
   "COVER_T_DRAFT_TBD": {
-   "shape_sha256": "7224299f8d7120bc810b764f367e7300d85353338b5bc4a1ffcb16aeb8072aea",
+   "shape_sha256": "af4daf26336bcb6240e08beda5d6f81284425fdb1a3cae40bfe15e7bf23381b0",
    "volume_mm3": 14177.263,
    "bbox": [
     [
@@ -50,8 +50,8 @@
    ]
   },
   "CTRL_BRACKET_SPLIT_V1": {
-   "shape_sha256": "8dc06da295f570c8286d708db2c8901c953a3689973208101bfd1a5aaaa8e25b",
-   "volume_mm3": 1575.36,
+   "shape_sha256": "95762a6e90367992d09675a3a43a52d8cdfeeea5f063e7a26de711d5445194c5",
+   "volume_mm3": 1575.358,
    "bbox": [
     [
      113.0,
@@ -66,7 +66,7 @@
    ]
   },
   "CTRL_KEEPOUT_TBD": {
-   "shape_sha256": "4c0a907397e194fc72ba263cab289ff12b61ef893f4f638a558871948f9b8bd1",
+   "shape_sha256": "6e36f1e2123f8092d51925993288b2e00d12ca5770fd22fa3a2f235c062669a4",
    "volume_mm3": 4240.8,
    "bbox": [
     [
@@ -82,13 +82,13 @@
    ]
   },
   "MOUNT_H02_SO3_MIN_V2": {
-   "shape_sha256": "b98ebfaf9e7bb47c91293bd6d1564d783fa18208aac31e48dd2fae2cdee897c4",
-   "volume_mm3": 2350.138,
+   "shape_sha256": "c61fdf6fa53ac741e88bc7a259be255bbce119f7066436dc92f6da07cbc94177",
+   "volume_mm3": 2350.123,
    "bbox": [
     [
      123.045,
      42.878,
-     -0.0
+     0.0
     ],
     [
      137.56,
@@ -98,8 +98,8 @@
    ]
   },
   "MOUNT_H03_SO6_MIN_V2": {
-   "shape_sha256": "4d8a8108c632266f71aa6d7c5ddf53aa48c653198feb1b953a5c1c0cc53d9b4a",
-   "volume_mm3": 3063.791,
+   "shape_sha256": "00244e8f6c26f84f48db104fdd4dd41667178a9b150d843cd9e3210246508183",
+   "volume_mm3": 3063.758,
    "bbox": [
     [
      125.881,
@@ -114,13 +114,13 @@
    ]
   },
   "MOUNT_L_PAIR_V3": {
-   "shape_sha256": "250615eb84d8d67b329d8f92e5406b0ea3ef7bd1b41010c53d10f0cac95fd6d5",
-   "volume_mm3": 5664.451,
+   "shape_sha256": "d08035a519fb90361d6743b2851f7f58110c5bf93ae8dc27fc2e24de607f61bd",
+   "volume_mm3": 5619.955,
    "bbox": [
     [
      -0.393,
      2.32,
-     -0.0
+     0.0
     ],
     [
      29.899,
@@ -130,13 +130,13 @@
    ]
   },
   "MOUNT_R_PAIR_V3": {
-   "shape_sha256": "f528af99a9a846c66a9319cf8c3e491d79b4685295313b4295f3d144c9879b6a",
-   "volume_mm3": 6119.668,
+   "shape_sha256": "4446a03e7cad65b352559b6f7f220afa3f723046efa3c22b3a02bcdd8f1331fe",
+   "volume_mm3": 6066.676,
    "bbox": [
     [
      240.0,
      2.32,
-     -0.0
+     0.0
     ],
     [
      285.05,
@@ -146,8 +146,8 @@
    ]
   },
   "PLATE_L_SPLIT_V1": {
-   "shape_sha256": "1ca88e3e8d692a2cb42d15a808365a71d0f48ef8f202e618f191d2256c57d8e4",
-   "volume_mm3": 38307.1,
+   "shape_sha256": "42c783cf7078572b160c3d8c6c051e0c1a3ddae9b3ec803536f75e6830601fba",
+   "volume_mm3": 38306.94,
    "bbox": [
     [
      -0.393,
@@ -162,8 +162,8 @@
    ]
   },
   "PLATE_R_SPLIT_V1": {
-   "shape_sha256": "51b971087515a065e692048ada2c7bdaf7523e38f6e0fabaeecd1d9cd991ca3d",
-   "volume_mm3": 40501.605,
+   "shape_sha256": "638f7cbee778392a9a84d8b258a0264ccdece5c7bad28e2a0c8b636b6e96bcf7",
+   "volume_mm3": 40501.505,
    "bbox": [
     [
      131.131,
@@ -178,8 +178,8 @@
    ]
   },
   "PLATE_SPINE_V1": {
-   "shape_sha256": "2b9d2b2b3698047401574aff72f3f874e058729a3e36d0d2937e28f40ad87829",
-   "volume_mm3": 1821.254,
+   "shape_sha256": "56280f6e5a534dc15080d2cda98f80f2eed4c8e3209f591877cd07b149a5d0fb",
+   "volume_mm3": 1821.243,
    "bbox": [
     [
      115.881,
@@ -194,7 +194,7 @@
    ]
   },
   "REAR_REST_1_V5": {
-   "shape_sha256": "045b606dc9abe6cfb57adde8392717831b42567728e4371efcf18cacd71728e9",
+   "shape_sha256": "2dd44db574f10c5458ee62a97c08ca8fd4357a7a23186458c2375b6ea2493139",
    "volume_mm3": 330.8,
    "bbox": [
     [
@@ -210,7 +210,7 @@
    ]
   },
   "REAR_REST_2_V5": {
-   "shape_sha256": "60fdb84773c7937ecd934ae6f7ffac0606a17fef1c2274f5a8874e4792c790e0",
+   "shape_sha256": "b964df92039b5e5b9998a5f726db022d9f091fe6dec0cdba01b2c225ddc3e835",
    "volume_mm3": 330.8,
    "bbox": [
     [
@@ -226,7 +226,7 @@
    ]
   },
   "REAR_REST_3_V5": {
-   "shape_sha256": "7634d9f9336e5d81257bafbae38147e3e5895f1b014a70967a2d914e27ed3e22",
+   "shape_sha256": "975151364a275624619d1dba3b0ebc7cde82d9f4e6d700ba7c8f3fe9037bf424",
    "volume_mm3": 330.8,
    "bbox": [
     [
@@ -242,104 +242,104 @@
    ]
   },
   "REF_CASE_H01_M2": {
-   "shape_sha256": "35e60d0dcccd1d3418e0f1f95b7d589b0b08288ccd6a4d1631372e457b35e709",
-   "volume_mm3": 30.447,
+   "shape_sha256": "c993b1e0422d9073ab7215edea43c07bd6838b84e3d19b2c2194514ac4d41853",
+   "volume_mm3": 30.451,
    "bbox": [
     [
      23.2993,
-     64.7993,
+     64.7992,
      -3.0
     ],
     [
      27.0993,
-     68.5991,
+     68.5992,
      3.3
     ]
    ]
   },
   "REF_CASE_H02_M2": {
-   "shape_sha256": "c0cb956faf41884a5d2ab7b90ff1b0481cb21f74f3f6be6f711bd4e7d41cfc52",
-   "volume_mm3": 30.447,
+   "shape_sha256": "466e0e8b76802d23fe0b46c86e77b99c2589df41a5a732c7166eef17de836c29",
+   "volume_mm3": 30.451,
    "bbox": [
     [
      126.3,
-     45.7001,
+     45.7,
      -3.0
     ],
     [
      130.1,
-     49.4999,
+     49.5,
      3.3
     ]
    ]
   },
   "REF_CASE_H03_M2": {
-   "shape_sha256": "c9ef5cb59ebf00e79aa6084d2507d26bdfe2957b067d1b3343efb9f5f2d89e07",
-   "volume_mm3": 30.447,
+   "shape_sha256": "06732f02a04c7ac4812cee44baa21043870c043674f88868588cc69e0105e1e9",
+   "volume_mm3": 30.451,
    "bbox": [
     [
      188.5994,
-     7.4994,
+     7.4993,
      -3.0
     ],
     [
      192.3994,
-     11.2992,
+     11.2993,
      3.3
     ]
    ]
   },
   "REF_CASE_H04_M2": {
-   "shape_sha256": "8035e6bd69deabe426667a92be1d2844fee77f53a149cdc9e831b08c77b5cc6d",
-   "volume_mm3": 30.447,
+   "shape_sha256": "fbecac3aa145fae8c5c90c13a7d9237a92a8ad69b4d37f5ad6913c21a45cd8e6",
+   "volume_mm3": 30.451,
    "bbox": [
     [
      258.1499,
-     64.7993,
+     64.7992,
      -3.0
     ],
     [
      261.9499,
-     68.5991,
+     68.5992,
      3.3
     ]
    ]
   },
   "REF_CASE_H05_M2": {
-   "shape_sha256": "48438407b6c57d245453354d2808e263924db817d18b301b2761804e383cef4b",
-   "volume_mm3": 30.447,
+   "shape_sha256": "4ff912342746ac3eebef4b535121711adab5cb27ecffa3c2d25dca554b943bea",
+   "volume_mm3": 30.451,
    "bbox": [
     [
-     1.8094,
-     36.1989,
-     -2.0
+     1.8093,
+     36.1988,
+     -3.0
     ],
     [
      5.6093,
-     39.9987,
-     4.3
+     39.9988,
+     3.3
     ]
    ]
   },
   "REF_CASE_H06_M2": {
-   "shape_sha256": "7c32a1aaa41f316078a2e65f4a1adeb72646b3112eff36c3ae530e1921d4bc36",
-   "volume_mm3": 30.447,
+   "shape_sha256": "aa651d80cf7b8732b513de9c9101ac8381db18776cfeb1281c6b1a5c68ee457c",
+   "volume_mm3": 30.451,
    "bbox": [
     [
      279.3908,
-     36.1989,
+     36.1988,
      -3.0
     ],
     [
-     283.1907,
-     39.9987,
+     283.1908,
+     39.9988,
      3.3
     ]
    ]
   },
   "REF_LEGMAG_L_COVER": {
-   "shape_sha256": "32e1cc1ca3945e6feb38529213f237fdb73c4e59409149d9b9746a6abfdff2b0",
-   "volume_mm3": 14.136,
+   "shape_sha256": "8e7d426bb46e36bbfc3309061d3c2d86ab65f3b9f290210a64770925a4d83e23",
+   "volume_mm3": 14.137,
    "bbox": [
     [
      92.5,
@@ -354,8 +354,8 @@
    ]
   },
   "REF_LEGMAG_L_PLATE": {
-   "shape_sha256": "ccb251f166fda4b357ded004845d75aaa6ce45b7545571d6d849f018ded48e53",
-   "volume_mm3": 14.136,
+   "shape_sha256": "f44fc399a0f76f38b46cec23c9854975a23f190e0425a2a5a6ac9a1c0f59cee5",
+   "volume_mm3": 14.137,
    "bbox": [
     [
      92.5,
@@ -370,8 +370,8 @@
    ]
   },
   "REF_LEGMAG_R_COVER": {
-   "shape_sha256": "eaa4a5d33b1ef1e50d28c1408e2e39b04495156c9f197bc75a417881800cb8d3",
-   "volume_mm3": 14.136,
+   "shape_sha256": "4ae48719d210161b91220689b8342c3d9ef34462adf337799a942c8660e5ecc4",
+   "volume_mm3": 14.137,
    "bbox": [
     [
      166.2,
@@ -386,8 +386,8 @@
    ]
   },
   "REF_LEGMAG_R_PLATE": {
-   "shape_sha256": "fd0626ad9bdfcb8290b05dcc94e244b2cb2b0d8b6d1b1358adff2f6aaba06ee2",
-   "volume_mm3": 14.136,
+   "shape_sha256": "fcf311e164cdfca59578e361ff8740c1321d3286001f77386f64bea522c2f246",
+   "volume_mm3": 14.137,
    "bbox": [
     [
      166.2,
@@ -402,8 +402,8 @@
    ]
   },
   "REF_M2_PLATE_1": {
-   "shape_sha256": "30908aebd56258d68c0fa7219a87ec26308ececa90afda6663731b62cdf0c1c4",
-   "volume_mm3": 33.588,
+   "shape_sha256": "436f5ba29e4ea5e70fa9cd48b034f015d42102d2ff64a687484a2c309462160b",
+   "volume_mm3": 33.593,
    "bbox": [
     [
      119.8,
@@ -412,14 +412,14 @@
     ],
     [
      123.6,
-     20.8644,
+     20.8645,
      11.5
     ]
    ]
   },
   "REF_M2_PLATE_1_NUT": {
-   "shape_sha256": "0bc3401982d3822cfbcb96eafbb896524a078b24cf52004ba75e44ae42ddbd17",
-   "volume_mm3": 17.145,
+   "shape_sha256": "014fcd3eacf7f55f822d93d3137d370613d441a5fcdf434eaa05dd360bdcb094",
+   "volume_mm3": 17.144,
    "bbox": [
     [
      119.7,
@@ -434,8 +434,8 @@
    ]
   },
   "REF_M2_PLATE_2": {
-   "shape_sha256": "b47fa17e00d1b84fb46c294c53d03eb19676a7eff50d483366b321114f5a45b9",
-   "volume_mm3": 33.588,
+   "shape_sha256": "14b0be9ca573096f64cf33b1ff763958948d51876624755ffc16655d0ea824de",
+   "volume_mm3": 33.593,
    "bbox": [
     [
      119.8,
@@ -444,14 +444,14 @@
     ],
     [
      123.6,
-     27.0644,
+     27.0645,
      11.5
     ]
    ]
   },
   "REF_M2_PLATE_2_NUT": {
-   "shape_sha256": "f1bcdda85bfc9e4821304c6520cb0f717ee9799896d4ddba116fe3b572892f56",
-   "volume_mm3": 17.145,
+   "shape_sha256": "5a0f1da0d8ef663ed3b5933751f536c09f2207c139b5233cb64eb082c2faf5ee",
+   "volume_mm3": 17.144,
    "bbox": [
     [
      119.7,
@@ -466,24 +466,24 @@
    ]
   },
   "REF_M2_PLATE_3": {
-   "shape_sha256": "66b75e25322178c2c5aeb28f48d61373c660a82a863891037ea5d73de9041248",
-   "volume_mm3": 33.588,
+   "shape_sha256": "80020ecd5c79d2b0dbcf35d4dfaf4649bf7ef65d8444f337182cffa2f83da54b",
+   "volume_mm3": 33.593,
    "bbox": [
     [
      124.481,
-     40.1001,
+     40.1,
      4.2
     ],
     [
      128.281,
-     43.8999,
+     43.9,
      11.5
     ]
    ]
   },
   "REF_M2_PLATE_3_NUT": {
-   "shape_sha256": "a57ee483764a134ff387924f902ac45dacb38bcf1983418966623a18d43e60d3",
-   "volume_mm3": 17.145,
+   "shape_sha256": "3a3c55ceafed0e3336580d19e1fe097e18043d6001a9ea348eaed85fdda72ad9",
+   "volume_mm3": 17.144,
    "bbox": [
     [
      124.0716,
@@ -498,24 +498,24 @@
    ]
   },
   "REF_M2_PLATE_4": {
-   "shape_sha256": "fc96c32d44f194d66a0158520ff8782cf2135ab03fc624b4c4bd04f1ad4ab027",
-   "volume_mm3": 33.588,
+   "shape_sha256": "aef43c7998a618ee4ec1565b31c30a1f31b13386a2f61918cc6a622d29cbe3bc",
+   "volume_mm3": 33.593,
    "bbox": [
     [
      133.481,
-     40.1001,
+     40.1,
      4.2
     ],
     [
      137.281,
-     43.8999,
+     43.9,
      11.5
     ]
    ]
   },
   "REF_M2_PLATE_4_NUT": {
-   "shape_sha256": "999ecfe24fc5017be89ba0fa9185d0d17986b68ed3be4f277eca6144a874e2f1",
-   "volume_mm3": 17.145,
+   "shape_sha256": "2e74cf0cdd5463aea230f2350502e105bd644c3f9293adb29e453f5309f858b5",
+   "volume_mm3": 17.144,
    "bbox": [
     [
      133.0716,
@@ -530,24 +530,24 @@
    ]
   },
   "REF_M2_PLATE_5": {
-   "shape_sha256": "a633d87390c9bbc160617df9f30102c827908ae47793275bdcd3a1c7cbf9d88e",
-   "volume_mm3": 33.588,
+   "shape_sha256": "647563e2c66cc95f202267a5aa5206199b519cd993e8e6f7338ba693c97fa06f",
+   "volume_mm3": 33.593,
    "bbox": [
     [
      119.981,
-     81.1001,
+     81.1,
      4.2
     ],
     [
      123.781,
-     84.8999,
+     84.9,
      11.5
     ]
    ]
   },
   "REF_M2_PLATE_5_NUT": {
-   "shape_sha256": "69dacfafd190c89356df8cb21066a23f2df8474e0cdadc3fc9826ec693cb700c",
-   "volume_mm3": 17.145,
+   "shape_sha256": "ad24fa3a4f23258ff39b551c95dadb40d8b8b58a07275a11cdf037bc65d4b1f1",
+   "volume_mm3": 17.144,
    "bbox": [
     [
      119.5716,
@@ -562,24 +562,24 @@
    ]
   },
   "REF_M2_PLATE_6": {
-   "shape_sha256": "8ac3e351ab5b3aeb7a93d66d3a8266341203f986013e9c923cea6b6a5ab82dea",
-   "volume_mm3": 33.588,
+   "shape_sha256": "8f5c26e2520137f058c3448ac68745820eaac4735b671947802dd74c1c33cd10",
+   "volume_mm3": 33.593,
    "bbox": [
     [
      140.981,
-     81.1001,
+     81.1,
      4.2
     ],
     [
      144.781,
-     84.8999,
+     84.9,
      11.5
     ]
    ]
   },
   "REF_M2_PLATE_6_NUT": {
-   "shape_sha256": "252354cc70f5de72636e03becc143efa17ad6c4309defc0eb61877cd47830922",
-   "volume_mm3": 17.145,
+   "shape_sha256": "447e5d1cd5dd84b467977af46a4c3818060c54c25c8e0d5c9e0543e125316990",
+   "volume_mm3": 17.144,
    "bbox": [
     [
      140.5716,
@@ -594,24 +594,24 @@
    ]
   },
   "REF_M2_SEAM_FRONT": {
-   "shape_sha256": "6c5b18362da6f042c6085a663d1b69b72c9a272f264edeb09072923586e1908f",
-   "volume_mm3": 30.447,
+   "shape_sha256": "6829d0e2c19de7d6edfd9e914dab06353f221f9640d79b172cf16378d6424483",
+   "volume_mm3": 30.451,
    "bbox": [
     [
      138.5,
-     4.7001,
+     4.7,
      6.6
     ],
     [
      142.3,
-     8.4999,
+     8.5,
      12.9
     ]
    ]
   },
   "REF_M2_SEAM_FRONT_NUT": {
-   "shape_sha256": "2398d4e111f29af1df896187a8508c3539be05578d6b40041f2ff49318eb2913",
-   "volume_mm3": 16.05,
+   "shape_sha256": "3521d04b820a381ced667d688cf51c4b4c9c6fb1657974130f05d449728642e2",
+   "volume_mm3": 16.049,
    "bbox": [
     [
      138.45,
@@ -626,40 +626,40 @@
    ]
   },
   "REF_SO1_INSERT": {
-   "shape_sha256": "d7cf4c40396e0d2e62a00660be71080e8857b3532dae502ee5150ea4d05e61f7",
-   "volume_mm3": 24.533,
+   "shape_sha256": "84c8b37eabd3c0c8425feab852879e07845f40b291ec63f2b6c1205510c17a8c",
+   "volume_mm3": 24.536,
    "bbox": [
     [
      4.444,
-     4.4701,
+     4.47,
      4.0
     ],
     [
      8.544,
-     8.5699,
+     8.57,
      8.0
     ]
    ]
   },
   "REF_SO1_M3_UPPER": {
-   "shape_sha256": "591fd4050e4ad553e29dd161acc2aca7ba232f51d92836cf2bb4cbd0ce2815ce",
-   "volume_mm3": 112.773,
+   "shape_sha256": "50f2300dad2d9c5c9b6a2b26dd88d745c58344025d9a7829592ffb3842025a9a",
+   "volume_mm3": 112.79,
    "bbox": [
     [
      3.644,
-     3.6701,
+     3.67,
      -0.5
     ],
     [
      9.344,
-     9.3699,
+     9.37,
      11.15
     ]
    ]
   },
   "REF_SO1_MAGNET": {
-   "shape_sha256": "db28f389a019e85f619faac5291ca0f226f9655f467aec252141bdb0bc38579b",
-   "volume_mm3": 14.136,
+   "shape_sha256": "8df287ea3afa8c454fd50715754933dddc0e3ffe6b34e5791a58b8fc747ec925",
+   "volume_mm3": 14.137,
    "bbox": [
     [
      4.994,
@@ -674,40 +674,40 @@
    ]
   },
   "REF_SO2_INSERT": {
-   "shape_sha256": "a96902936f28bd895b76ecce9bc7ac93b1d66cf7bf2a126c85985eb030daec88",
-   "volume_mm3": 24.533,
+   "shape_sha256": "426bdb036808e090a08b7aab27baff2d577d6551d34eb45e6f0608b833b8deb6",
+   "volume_mm3": 24.536,
    "bbox": [
     [
      4.444,
-     85.8951,
+     85.895,
      4.0
     ],
     [
      8.544,
-     89.9949,
+     89.995,
      8.0
     ]
    ]
   },
   "REF_SO2_M3_UPPER": {
-   "shape_sha256": "3dfc552530c6145fc1f6d9c8c61227e837ec78e4ff574036ac394a9a43464e1a",
-   "volume_mm3": 112.773,
+   "shape_sha256": "b5ce06c0462740d47f624fca2434178d718a242bbee9035623debfde3b5e1250",
+   "volume_mm3": 112.79,
    "bbox": [
     [
      3.644,
-     85.0951,
+     85.095,
      -0.5
     ],
     [
      9.344,
-     90.7949,
+     90.795,
      11.15
     ]
    ]
   },
   "REF_SO2_MAGNET": {
-   "shape_sha256": "ea49a02ddb630a764954ef2427167517406421c2010ef56db5fb7c9badce6dad",
-   "volume_mm3": 14.136,
+   "shape_sha256": "363f45ec6c9faaf4a820e9bbbf3afa71c56f37ed211ea1a08356e2c5914de6d5",
+   "volume_mm3": 14.137,
    "bbox": [
     [
      4.994,
@@ -722,40 +722,40 @@
    ]
   },
   "REF_SO3_INSERT": {
-   "shape_sha256": "c3c2040095e8d277a35472c11b22e5afa4cc5d2b20aa5780139cbeb7d3b20e61",
-   "volume_mm3": 24.533,
+   "shape_sha256": "e2afeb0f11f99852aabe7c008f9e9c403f7b32531bc11202a97365867095617c",
+   "volume_mm3": 24.536,
    "bbox": [
     [
      128.831,
-     85.8951,
+     85.895,
      4.0
     ],
     [
      132.931,
-     89.9949,
+     89.995,
      8.0
     ]
    ]
   },
   "REF_SO3_M3_UPPER": {
-   "shape_sha256": "5b1f931a4fd8077c40005e425abfe0eae00374b3e2a053d0e99bbebcb3135b6f",
-   "volume_mm3": 112.773,
+   "shape_sha256": "005b91f5d844638a58154ddc632c2114505b0ff9568731f6096e4e7ff07e8d5e",
+   "volume_mm3": 112.79,
    "bbox": [
     [
      128.031,
-     85.0951,
+     85.095,
      -0.5
     ],
     [
      133.731,
-     90.7949,
+     90.795,
      11.15
     ]
    ]
   },
   "REF_SO3_MAGNET": {
-   "shape_sha256": "9b17993b3453e4d6604a84631242ec4927a8abd0723ba84e7ac6d2a5fdf71958",
-   "volume_mm3": 14.136,
+   "shape_sha256": "676c4556d8aa688b9992b94991a68267579aeb9bf40c5f4643b3f7eda90d6c22",
+   "volume_mm3": 14.137,
    "bbox": [
     [
      129.381,
@@ -770,40 +770,40 @@
    ]
   },
   "REF_SO4_INSERT": {
-   "shape_sha256": "c445a95119f974646454df629de5a0371b956a09b24326c00807d3d211a7a4a1",
-   "volume_mm3": 24.533,
+   "shape_sha256": "406e601532198ff712b459b55c223fe13b80c437907f62133fcbcbf7ef93f73f",
+   "volume_mm3": 24.536,
    "bbox": [
     [
      248.37,
-     86.9571,
+     86.957,
      4.0
     ],
     [
      252.47,
-     91.0569,
+     91.057,
      8.0
     ]
    ]
   },
   "REF_SO4_M3_UPPER": {
-   "shape_sha256": "98270f2e285c21b29267663f6b624974923e0ad102b211dff643955ea86a6262",
-   "volume_mm3": 112.773,
+   "shape_sha256": "19fc80e7abdb13221e78d28cbb3197c1ff1a934c0f5a17554987d82fcfdaccf6",
+   "volume_mm3": 112.79,
    "bbox": [
     [
      247.57,
-     86.1571,
+     86.157,
      -0.5
     ],
     [
      253.27,
-     91.8569,
+     91.857,
      11.15
     ]
    ]
   },
   "REF_SO4_MAGNET": {
-   "shape_sha256": "5ecc2e1c4cb65a80afdeb903c81938bf95df8095369f86e9e87de14abf56630d",
-   "volume_mm3": 14.136,
+   "shape_sha256": "12a40091231130a40f0015e83cc68f9593e4c23368652d7bf045d50f0ddc0686",
+   "volume_mm3": 14.137,
    "bbox": [
     [
      248.92,
@@ -818,40 +818,40 @@
    ]
   },
   "REF_SO5_INSERT": {
-   "shape_sha256": "1c645a1f1341901cdb7afd32919407d44b0b227aad5320a90b94f3ecc63cadd5",
-   "volume_mm3": 24.533,
+   "shape_sha256": "df3fe72da359dd28c8c974915dd6784fd8123b3b3adffcc547d0ed4577aece2f",
+   "volume_mm3": 24.536,
    "bbox": [
     [
      276.469,
-     4.4701,
+     4.47,
      4.0
     ],
     [
      280.569,
-     8.5699,
+     8.57,
      8.0
     ]
    ]
   },
   "REF_SO5_M3_UPPER": {
-   "shape_sha256": "ff5f04721818da74c186a94b056e4e2f5aa5baeb7f256b5e5c0f43b2b3891800",
-   "volume_mm3": 112.773,
+   "shape_sha256": "da9b61e7b5b518b2c5c4e2809c686bd905d9f9ae9cef44b382984e3f4fdd132b",
+   "volume_mm3": 112.79,
    "bbox": [
     [
      275.669,
-     3.6701,
+     3.67,
      -0.5
     ],
     [
      281.369,
-     9.3699,
+     9.37,
      11.15
     ]
    ]
   },
   "REF_SO5_MAGNET": {
-   "shape_sha256": "661aecc42ae07e60711445bed51681ec3c01fcae889b3340e1ec6aa0510fc83c",
-   "volume_mm3": 14.136,
+   "shape_sha256": "3944f2d98fdca782824038b9ff7fe6950ad83d78eb5b72e64c8c3edbf28203c3",
+   "volume_mm3": 14.137,
    "bbox": [
     [
      277.019,
@@ -866,40 +866,40 @@
    ]
   },
   "REF_SO6_INSERT": {
-   "shape_sha256": "90f3179d9fa567a59fa1d8f175a8e9ad60f8067ff62ab68ef9caf4a2b736a966",
-   "volume_mm3": 24.533,
+   "shape_sha256": "15cbe55761f0c9f39f929f8e01fdc8e79e1ad9b64b10bb8cef9be05802af97f4",
+   "volume_mm3": 24.536,
    "bbox": [
     [
      128.831,
-     4.4701,
+     4.47,
      4.0
     ],
     [
      132.931,
-     8.5699,
+     8.57,
      8.0
     ]
    ]
   },
   "REF_SO6_M3_UPPER": {
-   "shape_sha256": "fb6b44a2d314fb6914d7a300d384bd4700fe8d76bbca2273ad8c95eeb943dc0c",
-   "volume_mm3": 112.773,
+   "shape_sha256": "dc402c8c1b311b3c50a9ef61d020223781efb6e1499900fa7fec117ffd6c1b4d",
+   "volume_mm3": 112.79,
    "bbox": [
     [
      128.031,
-     3.6701,
+     3.67,
      -0.5
     ],
     [
      133.731,
-     9.3699,
+     9.37,
      11.15
     ]
    ]
   },
   "REF_SO6_MAGNET": {
-   "shape_sha256": "8912955cf62e625e7dbd35de3791e74073d6ee8596dfb5d86dbdf4fad61ed83f",
-   "volume_mm3": 14.136,
+   "shape_sha256": "3dd44d1c04874903d2be1e8d9e2cb0655b5cb0e6937c2f7c2055a812d7f70c97",
+   "volume_mm3": 14.137,
    "bbox": [
     [
      129.381,
@@ -914,7 +914,7 @@
    ]
   },
   "USB_OUTLET_TBD": {
-   "shape_sha256": "675f2b567078b2c40f3c97fdbb239c0c8d1bd8966b5c6e4ed8c9eb1bbe06741c",
+   "shape_sha256": "75abace890051ffbebd6f40906509b4b9e5ce352ba6ab4176424e231fea389d8",
    "volume_mm3": 1152.0,
    "bbox": [
     [
@@ -932,8 +932,8 @@
  },
  "trials": {
   "BOSS_TAB_SAMPLE": {
-   "shape_sha256": "3480a8df111bcf9acb44f45f56fcd4d738534e8c0aad8cc74bbecbb55e266b09",
-   "volume_mm3": 6278.282,
+   "shape_sha256": "e4ccee55568e1faffdef5e3ba7db88258cd0609a6122e9867c7f75deebdb5c6b",
+   "volume_mm3": 6278.275,
    "bbox": [
     [
      160.0,
@@ -948,13 +948,13 @@
    ]
   },
   "CTRL_SNAP_TRIAL": {
-   "shape_sha256": "62156b4fabd790dba1ea0f91cde264c086e915ba5ec6d4849cfbad83e2830ea4",
-   "volume_mm3": 4921.752,
+   "shape_sha256": "6b2c96419352fba2414be9646bc22bb6073b4edb9564290d4a2ff95a91b3c451",
+   "volume_mm3": 4921.747,
    "bbox": [
     [
      113.0,
      -153.1355,
-     -0.0
+     0.0
     ],
     [
      149.181,
@@ -964,8 +964,8 @@
    ]
   },
   "SEAM_COUPON_L": {
-   "shape_sha256": "6a08ea627714b4f6ddc9dfe9b8e0dcbc2fe4f43b012386c2f2763649382be8d8",
-   "volume_mm3": 1910.422,
+   "shape_sha256": "7e69e12d2b38e697bef195b08f81f0661a384cb2e6e1754a85d659186e236d29",
+   "volume_mm3": 1910.419,
    "bbox": [
     [
      118.0,
@@ -980,13 +980,13 @@
    ]
   },
   "SW_HOLE_SAMPLE": {
-   "shape_sha256": "52bc6171b769f076070d2105d145ca9d65f541d57d5dcc53a69bc71adf9332b3",
-   "volume_mm3": 21686.617,
+   "shape_sha256": "66d4da9086458468a98288f7f9e1e777ad9f5d4dbcb9fbf4a3aa6940c0f105c4",
+   "volume_mm3": 22014.431,
    "bbox": [
     [
-     -0.0,
+     0.0,
      -300.0,
-     -3.0
+     -5.0
     ],
     [
      145.35,
