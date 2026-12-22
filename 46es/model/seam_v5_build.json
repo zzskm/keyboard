@@ -5,7 +5,7 @@
   "inspection/data/features_by_panel.json": "371b21a41b714b1694d1f7c43e97121821d22f60dd8840bea91220dcb88d0c14",
   "model/mounts_cadcraft_phase1.dxf": "8bf9ba7c9f06a1cbeeb276935114c135bceb89c183b6a99e7402ec5123d703b5",
   "model/seam_v5_base.json": "3de4d2feaeab9a6fc48b15bb1da16f6f730bca98143cfbfd6f680c85c326dd3c",
-  "tools/build_seam_v5.py": "ast:1ddb31c5e6b8ce9540e418e193f456900656b00195307f232fa8f3fe301cc8dd",
+  "tools/build_seam_v5.py": "ast:30b1f74d5bc9680b5b1f441c9cd3c37eb1c99877655f7729c4fe5a564cdc4ff0",
   "tools/coupon_v5.py": "ast:340dae68e5390d0e216622a77cc55f083e5a1dd3cc31caae7598836ca7ba55c2",
   "tools/cover_logo_xifiction.json": "953d82c25ee394e16a754c1aa1e1600a6d619a5d716fc815b7df51f3cfa51773",
   "tools/cover_pattern_v5.py": "ast:34e7ec6c845c3198746d777c2a2e5615e6412315b51beaddc3e5eb4c1429ecaf",
@@ -15,11 +15,11 @@
   "tools/make_key_dxf.py": "ast:55f2262eea711da74fb9777051a6e0c954e537eec613ff83925822c7b9829a52",
   "tools/mate_v5.py": "ast:16f873b13fe2a037e61ab3ccf7a20fb0bfd13e2ff206e8ccccb26ee5effa6908",
   "tools/mounts_v5.py": "ast:9a207ef94489637ead162e3219e82d32074fcddc3b67e16b88d8250ba5f18951",
-  "tools/seam_v5.py": "ast:ecf18e9a06d57fd1f99be9c490a0c301d7babd2e662bf709ae6058eff044567d",
+  "tools/seam_v5.py": "ast:a72315a92ecf170ef975290f322395ae034eef2d33f5e3977c53c7659b3fa77f",
   "tools/spine_v5.py": "ast:57c0534b5757096718cef8fb91718733ca4d8f3153422f90550864911d73795e"
  },
  "output": "model/46es_mount_seam_v5.sc",
- "output_sha": "51f62a3d1f120a77f6c036c2219356e25d82e40bc28e3b57838e5813327b1048",
+ "output_sha": "7a51984805a2255c6e797d928cfa1e2ab742e49f5826689dc0540908c1d54d6b",
  "trials_output": "model/ctrl_trials_v5.sc",
- "trials_output_sha": "f4f71c6f0766b50cdee20bffc7656c1da9525f032abd5a512809baade17dee58"
+ "trials_output_sha": "85bd98d49989c722d88e90352857bd68cf5a70beaa0b5d104ad03c63882f872a"
 }

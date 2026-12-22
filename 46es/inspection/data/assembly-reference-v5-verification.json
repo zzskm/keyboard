@@ -39,10 +39,10 @@
   "ok": true,
   "inputs": {
     "inspection/scripts/verify_assembly_reference_v5.py": "ast:d3a2b656cc5fafda10b3da1cac596502469705f53f4dc971ddd6039380049460",
-    "model/46es_assembly_review_v5.sc": "5ca1530bf563aafbd39fd4e0744fd33b3669dc5ca92d143749da00557107e1cb",
-    "model/assembly_reference_v5.json": "cf0ee38da8324bdad983fadc94a5bd398f265d46481b92a481b70934d0b91ee8",
-    "model/46es_mount_seam_v5.sc": "51f62a3d1f120a77f6c036c2219356e25d82e40bc28e3b57838e5813327b1048",
-    "inspection/data/seam-v5-trial-print-set.json": "b8bc3c568d94f255dd536d5380cb5209f7fbcde1d6d1f0cfcf1a66110500a856"
+    "model/46es_assembly_review_v5.sc": "6411dc21d39f3d406e5a9a0575da079cc4596d12f5484c030364e58bd14bc824",
+    "model/assembly_reference_v5.json": "ffa40e91508fc2b8b5b4266b19763629903b082801af8627ad16cf6db08b13cf",
+    "model/46es_mount_seam_v5.sc": "7a51984805a2255c6e797d928cfa1e2ab742e49f5826689dc0540908c1d54d6b",
+    "inspection/data/seam-v5-trial-print-set.json": "d1e01e493f49e818b801e49a667f1d4ddbf0a1ec92140b34ac8f4e6111874ce4"
   },
   "mount_review_fit": {
     "overlaps": 0,
@@ -119,8 +119,8 @@
       }
     }
   },
-  "model_sha": "5ca1530bf563aafbd39fd4e0744fd33b3669dc5ca92d143749da00557107e1cb",
-  "source_sha": "51f62a3d1f120a77f6c036c2219356e25d82e40bc28e3b57838e5813327b1048",
+  "model_sha": "6411dc21d39f3d406e5a9a0575da079cc4596d12f5484c030364e58bd14bc824",
+  "source_sha": "7a51984805a2255c6e797d928cfa1e2ab742e49f5826689dc0540908c1d54d6b",
   "rim_Z": 14.0,
   "cover_top_Z": 19.0,
   "cover_above_rim_mm": 5.0,

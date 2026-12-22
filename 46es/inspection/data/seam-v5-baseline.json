@@ -594,13 +594,13 @@
    ]
   },
   "REF_M2_SEAM_FRONT": {
-   "shape_sha256": "6829d0e2c19de7d6edfd9e914dab06353f221f9640d79b172cf16378d6424483",
-   "volume_mm3": 30.451,
+   "shape_sha256": "a8c23fbd25ea3a386dc2a5390354683b76251a20fcfdcebb8db2dc2de956c847",
+   "volume_mm3": 33.593,
    "bbox": [
     [
      138.5,
      4.7,
-     6.6
+     5.6
     ],
     [
      142.3,

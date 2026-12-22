@@ -3,16 +3,16 @@
  "inputs": {
   "inspection/scripts/verify_seam_v5.py": "ast:f614a9217ae03e5f85529bd564cfa900b4ca24f2215785bbdad7206079593126",
   "tools/parts_v5.py": "ast:c6aef5b85e801ed728b0e8114f06eef4db7f00f74051b83f466dbf3b4274340d",
-  "model/46es_mount_seam_v5.sc": "51f62a3d1f120a77f6c036c2219356e25d82e40bc28e3b57838e5813327b1048",
-  "model/ctrl_trials_v5.sc": "f4f71c6f0766b50cdee20bffc7656c1da9525f032abd5a512809baade17dee58",
+  "model/46es_mount_seam_v5.sc": "7a51984805a2255c6e797d928cfa1e2ab742e49f5826689dc0540908c1d54d6b",
+  "model/ctrl_trials_v5.sc": "85bd98d49989c722d88e90352857bd68cf5a70beaa0b5d104ad03c63882f872a",
   "model/parameters_seam_v5.csv": "94ec8e12c8b364e403a4f959f9591353714e79569f0c1cde8e8bbef80f6f43ca",
-  "inspection/data/seam-v5-baseline.json": "a09f82a1de8b9a2de0db5aa5c7d43bdca4c96c2b489057d92748fa5fb08afa68",
-  "inspection/data/seam-v5-print-set.json": "548445b51b8ab43db690c0d6ee0f4134560b785c712027eaf99671ecf81a23fa",
+  "inspection/data/seam-v5-baseline.json": "1f28376defc293431a8ead41777b7f6e8321a6ab50888f81c2c1d227102139f1",
+  "inspection/data/seam-v5-print-set.json": "34367aa29756c3c18d22147377090ee6c1194b0519b1e8ea41783031df053077",
   "inspection/data/seam-v5-mjf-thin-wall.json": "1a209fe1beb89b21c2ff0fac966809268292b0f1ca1dc5aa1e31ff976f7aca05",
-  "inspection/data/seam-v5-trial-print-set.json": "b8bc3c568d94f255dd536d5380cb5209f7fbcde1d6d1f0cfcf1a66110500a856"
+  "inspection/data/seam-v5-trial-print-set.json": "d1e01e493f49e818b801e49a667f1d4ddbf0a1ec92140b34ac8f4e6111874ce4"
  },
- "v5_sha": "51f62a3d1f120a77f6c036c2219356e25d82e40bc28e3b57838e5813327b1048",
- "baseline_sha": "a09f82a1de8b9a2de0db5aa5c7d43bdca4c96c2b489057d92748fa5fb08afa68",
+ "v5_sha": "7a51984805a2255c6e797d928cfa1e2ab742e49f5826689dc0540908c1d54d6b",
+ "baseline_sha": "1f28376defc293431a8ead41777b7f6e8321a6ab50888f81c2c1d227102139f1",
  "baseline_bodies": 61,
  "print_set": [
   {

@@ -22,6 +22,9 @@ dovetail was replaced for its slanted faces and open pocket, and its result coul
 2026-11-21 (decision): the pockets moved to the B coupon and one standalone L tab was left; 2026-12-22 (decision) that
 tab moved onto the mate coupon.
 
+2026-12-22: the screw is M2x6 like the six of the spine and the bracket, so one M2 length is bought. The tip goes to
+Z 5.6 inside the Front mount's nut hole (floor Z 1.5); no printed part changes.
+
 The numbers here are the source; the seam_* parameters of the document are documentation and are checked against
 them after evaluation (build_seam_v5.check_seam). Features are fixed numbers, as for the mounts and the bracket.
 """
@@ -41,12 +44,13 @@ PLATE_FRONT_Y = -0.367                        # -TBD_pcb0_dy + TBD_plate_gap
 RABBET_INNER_Y = 1.933                        # -TBD_pcb0_dy + TBD_plate_gap + TBD_cover_wall + TBD_cover_lip_clr
 COVER_LIP_H = 1.0                             # TBD_cover_lip_H
 M2_CLEAR_D, M2_HEAD_D = 2.4, 4.4              # split_M2_clear_D, split_M2_head_D
-SCREW_L, SCREW_HEAD_H = 5.0, 1.3              # ISO 7380 M2x5 button head: k 1.3, dk 3.5 (max 3.8)
+SCREW_L, SCREW_HEAD_H = 6.0, 1.3              # ISO 7380 M2x6 button head (hardware_v5.SPINE_SCREW_L): k 1.3, dk 3.5 (max 3.8)
 SCREW_HEAD_D = 3.8
 NUT_AF, NUT_H = 4.0, 1.6                      # DIN 934 M2: across flats 4.0 (3.82-4.0), height 1.6
 REF_NUT_AF = 3.9                              # reference nut drawn inside its tolerance so it clears a 4.0 pocket
 MIN_WALL = 1.0
 FRONT_PAD_HOLE_R = 2.80                       # mounts_v5: clearance in Front pad 1 for the nut bottom and screw tip
+FRONT_PAD_HOLE_Z = 1.5                        # mounts_v5.PAD_ROOT_Z: floor of that hole
 
 
 @dataclass(frozen=True)
@@ -118,6 +122,7 @@ def check(seam, openings=()):
         (seam, 'tab outside its pocket')
     assert report['nut_below_plate'] >= 0 and report['nut_Z'][0] > report['screw_tip_Z'], (seam, report)   # full thread
     assert NUT_AF / math.sqrt(3) + 0.15 <= FRONT_PAD_HOLE_R, 'the nut corners do not clear the Front pad hole'
+    assert report['screw_tip_Z'] - FRONT_PAD_HOLE_Z >= 1.0, (seam, 'the screw tip meets the floor of the Front pad hole')
     thin = {k: report[k] for k in ('tab_under_head', 'floor_over_nut', 'counterbore_wall', 'nut_wall_to_seam_face',
                                    'pocket_to_switch_opening') if report[k] < MIN_WALL - 1e-9}
     assert not thin, (seam, thin)
