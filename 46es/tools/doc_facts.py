@@ -8,6 +8,8 @@ is a pattern with one group and the value that group must show. Every match in t
 least one must exist, so a reworded sentence is noticed instead of silently unchecked. The decision history of
 docs/design.md keeps its old values and is not read. Add a row when a sentence repeats a generator constant.
 """
+import json
+import math
 import re
 import sys
 
@@ -25,6 +27,13 @@ NUMBER = r'(\d+(?:\.\d+)?)'
 STROKE, RIB = cover_pattern_v5.TEXT_HEIGHT / 4, cover_pattern_v5.TEXT_HEIGHT / 8
 TAB_SCALE = coupon_v5.TAB_TEXT['X1_3'][0]
 PLATE_T = seam_v5.PLATE_TOP_Z - seam_v5.PLATE_BOTTOM_Z
+# Order-2 gate (user decision 2026-12-22): the plate, scaled as the B coupon printed, stays R2_MARGIN under the width of
+# the acrylic r2 plates in use in this case. Sizes from the accepted CAD state; the limit is rounded down to 0.01.
+BASELINE = json.loads((ROOT / 'inspection/data/seam-v5-baseline.json').read_text(encoding='utf-8'))
+R2_W, R2_MARGIN = BASELINE['values']['REF_r2_W'], 0.2
+PLATE_W = (BASELINE['bodies']['PLATE_R_SPLIT_V1']['bbox'][1][0] - BASELINE['bodies']['PLATE_L_SPLIT_V1']['bbox'][0][0])
+COUPON_L = (lambda box: box[1][0] - box[0][0])(BASELINE['trials']['SW_HOLE_SAMPLE']['bbox'])
+COUPON_LIMIT = math.floor(COUPON_L * (R2_W - R2_MARGIN) / PLATE_W * 100) / 100
 
 # (what, files, pattern, expected value)
 FACTS = [
@@ -41,6 +50,10 @@ FACTS = [
     ('boss tab name strokes, larger', (PRINT,), rf'로고 음각\(획 [\d.]+·{NUMBER}\)', TAB_SCALE * STROKE),
     ('cover name rib', (PRINT,), rf'글자 사이 살 {NUMBER}', RIB),
     ('H06 slot centre offset', (DESIGN,), rf'H06 중심은 GH60보다 {NUMBER} 바깥', mounts_v5.CASE_SLOT_DX['H06']),
+    ('B coupon length limit for order 2', (DESIGN,), rf'B 쿠폰 길이 ≤ {NUMBER}', COUPON_LIMIT),
+    ('B coupon length limit for order 2', (VALIDATION,), rf'B 쿠폰 길이 ≤ {NUMBER}', COUPON_LIMIT),
+    ('B coupon length limit for order 2', (PRINT,), rf'B 쿠폰 길이 ≤ {NUMBER}', COUPON_LIMIT),
+    ('B coupon length', (PRINT, VALIDATION), rf'공칭 (145\.\d+)', COUPON_L),
 ]
 # Sentences that must not come back: the seam coupon has been a single L tab since 2026-11-21.
 FORBIDDEN = [((DESIGN, VALIDATION, PRINT, MODEL), r'이음 쿠폰 2개|시험편 5개')]
