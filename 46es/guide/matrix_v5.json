@@ -1,6 +1,5 @@
 {
-  "_doc": "CAD switch number (tools/make_key_dxf.load_keys order, 1-46) -> KBFirmware key id in firmware/46es_kbfirmware.json. Matched from the layer-0 legends (QWERTY order per physical row) and the 1.25u / 2u widths; diagrams.py checks that it is one-to-one and that each firmware row runs left to right in CAD X. The firmware display layout does not say whether switch 10 or 11 is Esc; that pair is unverified until compared with the wired r2.",
-  "uncertain": {"10": "Tab (3,1) 또는 Esc (3,0)", "11": "Esc (3,0) 또는 Tab (3,1)"},
+  "_doc": "CAD switch number (tools/make_key_dxf.load_keys order, 1-46) -> KBFirmware key id in firmware/46es_kbfirmware.json. Matched from the layer-0 legends (QWERTY order per physical row) and the 1.25u / 2u widths; diagrams.py checks that it is one-to-one, that each alpha row runs left to right in CAD X, and that Esc/Tab and the arrow keys lie front to back as in the firmware display layout (the display does not place Esc/Tab relative to the alpha rows as the plate does). Esc and Tab follow from that order: Esc is above Tab in the display (y 4.25 and 5.25) and switch 11 lies 19.02 mm behind switch 10 in the CAD, so 11 = Esc (3,0) and 10 = Tab (3,1); the four arrow keys agree in the same way.",
   "switch_to_key": {
     "1": 28, "2": 16, "3": 4, "4": 27, "5": 15, "6": 3, "7": 26, "8": 14, "9": 2, "10": 44,
     "11": 40, "12": 24, "13": 12, "14": 0, "15": 25, "16": 13, "17": 1, "18": 23, "19": 11, "20": 34,

@@ -116,8 +116,7 @@ def load(ctx):
     for n, key in enumerate(keys, 1):
         f = fkeys[s2k[n]]
         out.append(dict(n=n, x=key['x'], y=key['y'], rot=key['rot'], w=key['w_u'], row=f['row'], col=f['col'],
-                        legend=legend(f['keycodes'][0]), fw_w=f['state']['w'],
-                        uncertain=mapping['uncertain'].get(str(n))))
+                        legend=legend(f['keycodes'][0]), fw_w=f['state']['w'], fw_x=f['state']['x'], fw_y=f['state']['y']))
     for k in out:
         if k['w'] in (1.25, 2.0) and k['fw_w'] != k['w']:
             raise SystemExit(f"diagrams: switch {k['n']} is {k['w']}u but firmware key is {k['fw_w']}u")
@@ -125,6 +124,12 @@ def load(ctx):
         cols = [k['col'] for k in sorted((k for k in out if k['row'] == r), key=lambda k: k['x'])]
         if cols != sorted(cols):
             raise SystemExit(f'diagrams: firmware row {r} is out of X order on the plate: {cols}')
+    by_legend = {k['legend']: k for k in out}
+    # Esc/Tab and the arrows: above in the firmware display (its y grows to the front) = further back on the plate
+    for back, front in (('Esc', 'Tab'), ('↑', '↓'), ('↑', '←'), ('↑', '→'), ('←', '↓'), ('→', '↓')):
+        a, b = by_legend[back], by_legend[front]
+        if not (a['fw_y'] < b['fw_y'] and a['y'] > b['y']):
+            raise SystemExit(f"diagrams: {back} (switch {a['n']}) must lie behind {front} (switch {b['n']}), as in the firmware display")
     # the CAD this page shows must be the one the generator modules describe
     for name, value in [('TBD_ctrl_X', c.PCB_X), ('TBD_ctrl_Y', c.PCB_Y), ('ctrl5_hook_e', c.HOOK_E)]:
         if name in ctx.params and abs(ctx.params[name] - value) > 1e-3:
@@ -242,9 +247,6 @@ def wiring_map(ctx, keys, pins, role):
         cx, cy = P(k['x'], k['y'])
         body.append(text(cx, cy - 6, k['legend'], 15 if len(k['legend']) < 4 else 12, INK, weight=700))
         body.append(text(cx, cy + 12, f"C{k['col']}", 11, COL_INK, mono=True))
-        if k['uncertain']:
-            body.append(f'<circle cx="{cx + 20:.1f}" cy="{cy - 20:.1f}" r="9" fill="{RISK}"/>'
-                        + text(cx + 20, cy - 19.5, '?', 13, '#ffffff', weight=700))
     map_h = top + (y_hi - y_lo) * S
     # legend strip
     y = map_h + 26
@@ -269,9 +271,6 @@ def wiring_map(ctx, keys, pins, role):
         gx = 14 + i * (W / 3)
         body.append(f'<g transform="translate({gx - 14:.1f},0)">{mark}</g>')
         body.append(text(gx + 32, y, desc, 12, INK, 'start'))
-    y += 28
-    body.append(f'<circle cx="26" cy="{y:.1f}" r="9" fill="{RISK}"/>' + text(26, y + .5, '?', 13, '#ffffff', weight=700))
-    body.append(text(44, y, 'Esc·Tab 두 키의 순서는 펌웨어 배치도로 정해지지 않는다. r2 실물 배선과 대조한다.', 12, INK, 'start'))
     return svg(W, y + 20, ''.join(body), 'plate 아랫면 배선 지도: 행·열과 Pro Micro 핀')
 
 
