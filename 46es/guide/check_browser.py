@@ -1,17 +1,18 @@
-"""Browser check of the 46es v5 3D technical motion & interactive inspection guide.
+"""Browser check of the 46es v5 assembly guide: the work steps and the 36 s overview.
 
   python 46es/guide/check_browser.py --site 46es/guide/out
   GUIDE_URL=http://127.0.0.1:8766/ python 46es/guide/check_browser.py
 
 Verifies:
-  1. Initial paused load at t=0.0s with WebGL ready and 0 page errors.
-  2. SSOT live metrics parity (6 steps, 9 layers, 16 BOM cards, 197 pcs, 42 fasteners, 150 scan points, CAD verification).
-  3. All 36.0s timeline phases (dims 1.8s, explode 3.4s, hero M3x10 bolts 7.6s, hold 10.7s, X-Ray 14.0s, Core 18.0s, Seat Sim 22.2/24.2s, interactive BOM 29.5s, live 6-cell CAD report 35.5s).
-  4. 9 layer visibility toggles, CASE toggle, SOLO, ALL reset, and hidden-layer BOM ghost state.
-  5. 2-mode camera (presets, BTM underside ground shutoff, UserOverride stability across scrub, Play blend & drag interrupt).
-  6. Manual STEP 1-6 toggles, SPEC ↓ jump to <details id="reference-docs"> SVGs.
-  7. 6 responsive viewports (1920x1080, 1440x1100, 1280x800, 1024x768, 768x1024, 390x844) with 0 horizontal overflow.
-  8. WebGL unavailable fallback.
+  1. Overview, live metrics parity (7 groups, 9 layers, 16 BOM cards, 197 pcs, 42 fasteners, CAD verification).
+  2. All 36.0 s timeline phases (dims, explode, M3x10 bolts, hold, X-ray, core, seat sim, BOM, CAD report).
+  3. 9 layer toggles, SOLO, ALL reset; 2-mode camera; 7 group buttons; the link to the drawings.
+  4. 17 work steps: the parts in the 3D view are exactly those of the step, quantities sum to 197, instructions,
+     figures and CAD stills are there, the 3D labels neither overlap nor leave the view.
+  5. Moving between steps (buttons, keys, links, list), progress kept over a reload, large figures.
+  6. 6 viewports in both modes without horizontal overflow; every step at phone width.
+  7. The movement of a step ends at the same place as with reduced motion.
+  8. Without WebGL and without JavaScript, and in print, all steps can be read with their stills and figures.
 """
 import argparse
 import json
@@ -31,6 +32,19 @@ VIEWPORTS = (
     ('768x1024', 768, 1024),
     ('390x844', 390, 844),
 )
+VERIFICATION = Path(__file__).resolve().parents[1] / 'inspection/data/assembly-reference-v5-verification.json'
+STEPS, PIECES, GROUPS = 17, 197, 7
+IMAGES_LOADED = ("(root) => Promise.all(Array.from(document.querySelectorAll(root + ' img')).filter(i => i.getAttribute('src')).map(i => "
+                 "{ i.loading = 'eager'; return i.decode().then(() => i.naturalWidth > 0, () => false); }))")
+FRAMES = '() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))'
+OVERFLOW = 'document.documentElement.scrollWidth > window.innerWidth'
+# text or controls of the open card that reach past the card's own box
+CARD_OVERFLOW = """() => { const c = document.querySelector('.card.on'); const r = c.getBoundingClientRect();
+  return Array.from(c.querySelectorAll('*')).filter(e => { const b = e.getBoundingClientRect(); return b.width && b.right > r.right + 1; })
+    .map(e => e.tagName + ' ' + e.textContent.slice(0, 40)); }"""
+LABELS = """() => { const s = document.getElementById('stage-frame').getBoundingClientRect();
+  return Array.from(document.querySelectorAll('#motion-overlay [data-work-label] rect')).map(e => { const b = e.getBoundingClientRect();
+    return { name: e.parentNode.textContent, x0: b.left - s.left, x1: b.right - s.left, y0: b.top - s.top, y1: b.bottom - s.top, w: s.width, h: s.height }; }); }"""
 
 
 class QuietHandler(SimpleHTTPRequestHandler):
@@ -42,6 +56,331 @@ def serve(folder):
     server = ThreadingHTTPServer(('127.0.0.1', 0), partial(QuietHandler, directory=str(folder)))
     Thread(target=server.serve_forever, daemon=True).start()
     return server, f'http://127.0.0.1:{server.server_port}/'
+
+
+def label_problems(labels):
+    found = [f"{a['name']} leaves the view" for a in labels
+             if a['x0'] < 0 or a['y0'] < 0 or a['x1'] > a['w'] or a['y1'] > a['h']]
+    for i, a in enumerate(labels):
+        found += [f"{a['name']} covers {b['name']}" for b in labels[i + 1:]
+                  if min(a['x1'], b['x1']) - max(a['x0'], b['x0']) > 1 and min(a['y1'], b['y1']) - max(a['y0'], b['y0']) > 1]
+    return found
+
+
+def check_overview(page, base_url, shot_prefix):
+    page.goto(base_url + '#overview')
+    page.wait_for_function(READY, timeout=120000)
+
+    def seek_and_wait(t_sec):
+        page.evaluate('(t) => window.__motionControl.seek(t)', t_sec)
+        page.evaluate(FRAMES)
+
+    # 1. Initial paused state at 0.0s and live metrics parity
+    init_state = page.evaluate('window.__motionControl.getState()')
+    assert init_state['viewMode'] == 'overview', init_state
+    assert init_state['playing'] is False, init_state
+    assert abs(init_state['currentT'] - 0.0) < 0.01, init_state
+    assert init_state['cameraMode'] == 'Timeline', init_state
+    assert page.locator('#btn-play').get_attribute('aria-pressed') == 'false'
+    page.screenshot(path=shot_prefix + 'fhd-00s.png')
+
+    m = page.evaluate('window.__motionMetrics')
+    assert m['switches'] == 46, m
+    assert m['keycaps'] == 46, m
+    assert m['diodes'] == 46, m
+    assert m['pins'] == 92, m
+    assert m['wires'] == 16, m
+    assert m['pads'] == 16, m
+    assert m['fasteners'] == 42, m
+    assert m['scanPointsTotal'] == 150, m
+    assert m['stepsCount'] == GROUPS, m
+    assert abs(m['durationSec'] - 36.0) < 0.01, m
+    assert len(m['layers']) == 9, m['layers']
+    assert len(m['bom']) == 16, m['bom']
+    assert m['totalParts'] == PIECES, m['totalParts']
+    for key in ('groups', 'layers', 'bom'):
+        assert sum(row['count'] for row in m[key]) == PIECES, m[key]
+    assert sum(s['pieces'] for s in m['workSteps']) == PIECES, m['workSteps']
+    assert m['keycapsByWidth'] == {'1': 43, '1.25': 1, '2': 1, '2.25': 1}, m['keycapsByWidth']
+    assert m['printStats']['bodyCount'] == 14 and m['printStats']['uniqueStls'] == 12, m['printStats']
+    assert m['cadVerification'] and m['cadVerification']['overlaps'] == 0, m['cadVerification']
+    assert 280.0 < m['widthMm'] < 340.0 and 100.0 < m['depthMm'] < 140.0, m
+    assert 1.5 < m['tiltDeg'] < 3.5, m['tiltDeg']
+
+    # 2. Timeline phases
+    seek_and_wait(1.8)
+    w_text = page.locator('[data-dim="width"]').text_content() or ''
+    tilt_text = page.locator('[data-dim="tilt"]').text_content() or ''
+    assert f'{m["widthMm"]:.1f}' in w_text and '°' in tilt_text, (w_text, tilt_text, m['widthMm'])
+    page.screenshot(path=shot_prefix + 't01-dims.png')
+
+    seek_and_wait(3.4)
+    page.screenshot(path=shot_prefix + 't03-explode.png')
+
+    seek_and_wait(7.6)
+    bolt_tag = page.locator('#hud-bolt-tag')
+    assert bolt_tag.is_visible() and 'M3×10' in bolt_tag.inner_text(), bolt_tag.inner_text()
+    st76 = page.evaluate('window.__motionControl.getState()')
+    assert st76['activeBoltGuides'] >= 6, st76
+    page.screenshot(path=shot_prefix + 't07-bolts.png')
+
+    seek_and_wait(10.7)
+    assert not page.locator('#hud-bolt-tag').is_visible()
+    page.screenshot(path=shot_prefix + 't10-hold.png')
+
+    seek_and_wait(14.0)
+    tel = page.locator('#hud-telemetry')
+    assert tel.is_visible() and '나사·자석' in tel.inner_text() and '스위치 핀' in tel.inner_text(), tel.inner_text()
+    page.screenshot(path=shot_prefix + 't14-xray.png')
+
+    seek_and_wait(18.0)
+    svg_txt = page.locator('#motion-overlay').text_content() or ''
+    assert 'Pro Micro' in svg_txt and 'M3×10' in svg_txt and f'×{m["diodes"]}' in svg_txt, svg_txt
+    page.screenshot(path=shot_prefix + 't18-core.png')
+
+    seek_and_wait(22.2)
+    warn_badge = page.locator('[data-closeup-badge="warn"]')
+    assert warn_badge.is_visible() and '틈 +' in (warn_badge.text_content() or ''), warn_badge.text_content()
+    page.screenshot(path=shot_prefix + 't22-seat-warn.png')
+
+    seek_and_wait(24.2)
+    ok_badge = page.locator('[data-closeup-badge="ok"]')
+    assert ok_badge.is_visible() and '안착 0.0 mm ✓' in (ok_badge.text_content() or ''), ok_badge.text_content()
+    page.screenshot(path=shot_prefix + 't24-seat-ok.png')
+
+    seek_and_wait(29.5)
+    assert page.locator('#hud-bom').is_visible()
+    assert page.locator('.bom-card').count() == 16
+    assert page.evaluate(
+        "Array.from(document.querySelectorAll('.bom-card img')).every(img => img.complete && img.naturalWidth > 0)"
+    ), 'one or more BOM 3D thumbnails failed to load'
+    dom_bom_sum = page.evaluate(
+        "Array.from(document.querySelectorAll('.bom-card')).reduce((a, el) => a + Number(el.dataset.count), 0)"
+    )
+    assert dom_bom_sum == m['totalParts'], (dom_bom_sum, m['totalParts'])
+    plate_card = page.locator('.bom-card[data-bom-id="bom-plate"]')
+    plate_card.click()
+    assert plate_card.get_attribute('aria-pressed') == 'true'
+    plate_card.click()
+    page.screenshot(path=shot_prefix + 't29-bom.png')
+
+    seek_and_wait(35.5)
+    assert page.locator('#hud-report').is_visible()
+    assert 'mm' in page.locator('#rep-env').inner_text()
+    assert 'cm³' in page.locator('#rep-print').inner_text()
+    assert '42개' in page.locator('#rep-fast').inner_text()
+    assert '46키' in page.locator('#rep-keys').inner_text()
+    assert '4행 × 12열' in page.locator('#rep-matrix').inner_text()
+    assert f'겹침 0 ✓ ({PIECES}개)' in page.locator('#rep-fit').inner_text(), page.locator('#rep-fit').inner_text()
+    fit = json.loads(VERIFICATION.read_text(encoding='utf-8'))['mount_switch_pin_fit']
+    pin = min(v['min_distance_mm'] for v in fit['mounts'].values() if v['min_distance_mm'] is not None)
+    assert pin >= fit['target_mm'], fit
+    assert f'핀 {pin:.2f}' in page.locator('#rep-fit-sub').inner_text(), (pin, page.locator('#rep-fit-sub').inner_text())
+    page.screenshot(path=shot_prefix + 't35-report.png')
+
+    # 3. 9-layer visibility toggles, SOLO & ALL reset
+    seek_and_wait(0.0)
+    page.locator('.layer-btn[data-layer="case"]').click()
+    page.evaluate(FRAMES)
+    assert 'case' in page.evaluate('window.__motionControl.getState().hiddenLayers')
+    page.evaluate('window.__motionControl.soloLayer("plate")')
+    page.evaluate(FRAMES)
+    assert len(page.evaluate('window.__motionControl.getState().hiddenLayers')) == 8
+    page.locator('#btn-layers-all').click()
+    page.evaluate(FRAMES)
+    assert len(page.evaluate('window.__motionControl.getState().hiddenLayers')) == 0
+
+    # 2-mode camera: underside shutoff, UserOverride stability across scrub, Play blend
+    page.evaluate('() => { window.__motionControl.setLayer("case", false); window.__motionControl.setPreset("bottom", 0); }')
+    page.evaluate(FRAMES)
+    st_btm = page.evaluate('window.__motionControl.getState()')
+    assert st_btm['cameraMode'] == 'UserOverride', st_btm
+    assert st_btm['groundVisible'] is False, st_btm
+    pose_before = st_btm['cameraPose']
+    seek_and_wait(5.0)
+    pose_after = page.evaluate('window.__motionControl.getState().cameraPose')
+    assert abs(pose_before['azimuthDeg'] - pose_after['azimuthDeg']) < 0.01, (pose_before, pose_after)
+    assert abs(pose_before['elevationDeg'] - pose_after['elevationDeg']) < 0.01, (pose_before, pose_after)
+    page.screenshot(path=shot_prefix + 'case-off-btm.png')
+    page.evaluate('window.__motionControl.resetView()')
+    page.evaluate(FRAMES)
+    assert page.evaluate('window.__motionControl.getState().cameraMode') == 'Timeline'
+
+    # Group buttons & scrubber return
+    for group in range(1, GROUPS + 1):
+        btn = page.locator(f'.step-btn[data-step="{group}"]')
+        btn.click()
+        page.evaluate(FRAMES)
+        assert btn.get_attribute('aria-pressed') == 'true'
+    page.screenshot(path=shot_prefix + 'group-last.png')
+    page.locator('#timeline-scrubber').evaluate("el => { el.value = '5'; el.dispatchEvent(new Event('input', { bubbles: true })); }")
+    assert page.evaluate('window.__motionControl.getState().manualStep') is None
+
+    # The button to the drawings, and every drawing loads
+    page.locator('#btn-spec').click()
+    page.wait_for_function("Math.abs(document.getElementById('diagrams').getBoundingClientRect().top) < innerHeight", timeout=10000)
+    loaded = page.evaluate(IMAGES_LOADED, '#diagrams')
+    assert len(loaded) >= 10 and all(loaded), loaded
+    page.evaluate('window.scrollTo(0, 0)')
+    return m
+
+
+def check_steps(page, base_url, shot_prefix, data):
+    """Every work step at desktop width, then the ways to move between them."""
+    page.goto(base_url + '#start')
+    page.wait_for_function(READY, timeout=120000)
+    cards = page.locator('.card')
+    assert cards.count() == STEPS + 1, cards.count()
+    expected = data['work_steps']
+    assert len(expected) == STEPS and [s['n'] for s in expected] == list(range(1, STEPS + 1)), len(expected)
+    procedural = set(data['procedural_parts'])
+    problems = []
+    for step in expected:
+        page.evaluate('(id) => window.__guide.open(id)', step['id'])
+        page.evaluate(FRAMES)
+        state = page.evaluate('window.__motionControl.getState()')
+        assert state['viewMode'] == 'steps' and state['workStep'] == step['n'], (step['id'], state['workStep'])
+        shown, wanted = set(state['shownParts']), set(step['visible'])
+        assert shown - procedural == wanted - procedural, (step['id'], sorted(shown ^ wanted))
+        assert (shown ^ wanted) <= procedural, (step['id'], sorted(shown ^ wanted))
+        card = page.locator(f"#step-{step['id']}")
+        assert card.is_visible() and page.locator('.card:visible').count() == 1, step['id']
+        for part in ('.todo li', '.good dd'):
+            assert card.locator(part).count() >= 1, (step['id'], part)
+        assert step['title'] in card.locator('h2').inner_text(), step['id']
+        assert all(page.evaluate(IMAGES_LOADED, f"#step-{step['id']}")), f"step {step['id']}: an image did not load"
+        labels = page.evaluate(LABELS)
+        assert len(labels) == len(step['labels']), (step['id'], len(labels), len(step['labels']))
+        problems += [f"step {step['n']}: {p}" for p in label_problems(labels)]
+    assert not problems, problems
+
+    # Buttons, keys, list, links and address
+    now = lambda: page.evaluate('window.__guide.getState()')
+    page.evaluate('window.__guide.open(0)')
+    page.locator('#step-next').click()
+    assert now()['current'] == 1 and now()['done'] == [] and page.url.endswith('#step-prep'), now()
+    page.locator('#step-next').click()
+    assert now()['current'] == 2 and now()['done'] == ['prep'], now()
+    page.locator('#step-prev').click()
+    assert now()['current'] == 1, now()
+    page.keyboard.press('ArrowRight')
+    page.keyboard.press('ArrowRight')
+    assert now()['current'] == 3, now()
+    page.keyboard.press('ArrowLeft')
+    page.keyboard.press('d')
+    assert now()['current'] == 2 and set(now()['done']) == {'prep', 'magnet'}, now()
+    page.locator('#step-list-box > summary').click()
+    page.locator('#step-list a[data-n="12"]').click()
+    assert now()['id'] == 'wire' and not page.locator('#step-list-box').evaluate('(e) => e.open'), now()
+    page.locator('#step-wire .tick input').check()
+    assert '3 / 17' in page.locator('#step-progress').inner_text(), page.locator('#step-progress').inner_text()
+
+    # Progress stays over a reload, which goes to the linked step; without a link to the first open one
+    page.reload()
+    page.wait_for_function(READY, timeout=120000)
+    assert now()['id'] == 'wire' and set(now()['done']) == {'prep', 'magnet', 'wire'}, now()
+    page.goto('about:blank')
+    page.goto(base_url)
+    page.wait_for_function(READY, timeout=120000)
+    assert now()['id'] == 'insert', now()
+    page.evaluate("location.hash = '#step-9'")
+    page.wait_for_function("window.__guide.getState().current === 9")
+
+    # Large figure
+    page.evaluate("window.__guide.open('wire')")
+    page.locator('#step-wire .diagrams a').last.click()
+    big = page.locator('#figure-box')
+    assert big.is_visible() and page.locator('#figure-img').evaluate('(i) => i.decode().then(() => i.naturalWidth > 0)')
+    page.keyboard.press('ArrowRight')
+    assert now()['id'] == 'wire', 'a key moved the step behind the large figure'
+    page.keyboard.press('Escape')
+    assert not big.is_visible()
+
+    # Clearing the marks takes two presses
+    page.locator('#step-list-box > summary').click()
+    page.locator('#step-reset').click()
+    assert len(now()['done']) == 3, now()
+    page.locator('#step-reset').click()
+    assert now()['done'] == [], now()
+    page.locator('#step-list-box > summary').click()
+
+    # The two tabs
+    page.locator('[data-open="overview"]').first.click()
+    assert now()['mode'] == 'overview' and page.evaluate('window.__motionControl.getState().viewMode') == 'overview'
+    page.locator('[data-open="steps"]').first.click()
+    assert now()['mode'] == 'steps' and now()['id'] == 'wire', now()
+
+
+def check_viewports(page, shot_prefix, data):
+    results = {}
+    for label, vw, vh in VIEWPORTS:
+        page.set_viewport_size({'width': vw, 'height': vh})
+        page.evaluate('window.scrollTo(0, 0)')
+        for t in (3.4, 18.0, 29.5, 35.5):
+            page.evaluate("(t) => { window.__guide.open('overview'); window.__motionControl.seek(t); }", t)
+            page.evaluate(FRAMES)
+            assert not page.evaluate(OVERFLOW), f'Horizontal overflow at {label}, {t} s'
+            if label in ('1280x800', '390x844') and t in (29.5, 35.5):
+                page.screenshot(path=f'{shot_prefix}vp-{label}-{t:.0f}s.png')
+        steps = data['work_steps'] if vw == 390 else [s for s in data['work_steps'] if s['id'] in ('case-loose', 'wire', 'module')]
+        for step in steps:
+            page.evaluate('(id) => window.__guide.open(id)', step['id'])
+            page.evaluate(FRAMES)
+            assert not page.evaluate(OVERFLOW), f"Horizontal overflow at {label}, step {step['id']}"
+            assert not page.evaluate(CARD_OVERFLOW), (label, step['id'], page.evaluate(CARD_OVERFLOW))
+            found = label_problems(page.evaluate(LABELS))
+            assert not found, (label, step['id'], found)
+            assert page.locator('#step-next').is_visible(), (label, step['id'])
+            box = page.locator('#motion-canvas').bounding_box()
+            assert box['x'] >= 0 and box['x'] + box['width'] <= vw + 1, (label, step['id'], box)
+        page.screenshot(path=f'{shot_prefix}vp-{label}-step.png')
+        results[label] = 'ok'
+    return results
+
+
+def check_movement(browser, base_url, errors):
+    page = browser.new_page(viewport={'width': 1280, 'height': 800})
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.goto(base_url + '#step-spine')
+    page.wait_for_function(READY, timeout=120000)
+    page.evaluate("window.__guide.open('trial')")
+    page.wait_for_function("window.__motionControl.getState().stepProgress === 1", timeout=60000)
+    state = page.evaluate('window.__motionControl.getState()')
+    assert state['workStep'] == 7 and 'REAR_REST_1_V5' in state['shownParts'], state
+    page.close()
+
+
+def check_reading(browser, base_url, data):
+    """No WebGL, no JavaScript, print: every step with its instructions, its still and its figures."""
+    page = browser.new_page(viewport={'width': 1280, 'height': 800})
+    page.add_init_script("""
+        const orig = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function(type, ...args) {
+            if (type && type.includes('webgl')) return null;
+            return orig.call(this, type, ...args);
+        };
+    """)
+    page.goto(base_url)
+    page.wait_for_function("document.documentElement.dataset.motionFallback === '1'", timeout=30000)
+    assert page.locator('#motion-fallback').is_visible()
+    page.evaluate("window.__guide.open('trial')")
+    assert page.locator('#step-trial .todo li').first.is_visible()
+    has_stills = page.locator('.card img.still').count()
+    if has_stills:
+        assert has_stills >= STEPS and page.locator('#step-trial img.still').is_visible()
+        assert all(page.evaluate(IMAGES_LOADED, '.card')), 'a still or a figure did not load'
+    page.emulate_media(media='print')
+    assert page.locator('.card .todo:visible').count() == STEPS, page.locator('.card .todo:visible').count()
+    if has_stills:
+        assert page.locator('.card img.still:visible').count() >= STEPS
+    page.close()
+
+    context = browser.new_context(viewport={'width': 1280, 'height': 800}, java_script_enabled=False)
+    page = context.new_page()
+    page.goto(base_url)
+    assert page.locator('.card .todo:visible').count() == STEPS, page.locator('.card .todo:visible').count()
+    context.close()
+    return has_stills
 
 
 def run(base_url, shot_prefix, executable=None):
@@ -56,213 +395,19 @@ def run(base_url, shot_prefix, executable=None):
         errors = []
         page = browser.new_page(viewport={'width': 1920, 'height': 1080}, device_scale_factor=1, reduced_motion='reduce')
         page.on('pageerror', lambda e: errors.append(str(e)))
-        page.goto(base_url)
-        page.wait_for_function(READY, timeout=120000)
-
-        def wait_frames():
-            page.evaluate('() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))')
-
-        def seek_and_wait(t_sec):
-            page.evaluate('(t) => window.__motionControl.seek(t)', t_sec)
-            wait_frames()
-
-        # 1. Initial paused state at 0.0s
-        init_state = page.evaluate('window.__motionControl.getState()')
-        assert init_state['playing'] is False, init_state
-        assert abs(init_state['currentT'] - 0.0) < 0.01, init_state
-        assert init_state['cameraMode'] == 'Timeline', init_state
-        assert page.locator('#btn-play').get_attribute('aria-pressed') == 'false'
-        page.screenshot(path=shot_prefix + 'fhd-00s.png')
-
-        # 2. SSOT live metrics parity assertions
-        m = page.evaluate('window.__motionMetrics')
-        assert m['switches'] == 46, m
-        assert m['keycaps'] == 46, m
-        assert m['diodes'] == 46, m
-        assert m['pins'] == 92, m
-        assert m['wires'] == 16, m
-        assert m['pads'] == 16, m
-        assert m['fasteners'] == 42, m
-        assert m['scanPointsTotal'] == 150, m
-        assert m['stepsCount'] == 6, m
-        assert abs(m['durationSec'] - 36.0) < 0.01, m
-        assert len(m['layers']) == 9, m['layers']
-        assert len(m['bom']) == 16, m['bom']
-        assert m['totalParts'] == 197, m['totalParts']
-        assert sum(g['count'] for g in m['groups']) == 197, m['groups']
-        assert sum(l['count'] for l in m['layers']) == 197, m['layers']
-        assert sum(b['count'] for b in m['bom']) == 197, m['bom']
-        assert m['keycapsByWidth'] == {'1': 43, '1.25': 1, '2': 1, '2.25': 1}, m['keycapsByWidth']
-        assert m['printStats']['bodyCount'] == 14 and m['printStats']['uniqueStls'] == 12, m['printStats']
-        assert m['cadVerification'] and m['cadVerification']['overlaps'] == 0, m['cadVerification']
-        assert 280.0 < m['widthMm'] < 340.0 and 100.0 < m['depthMm'] < 140.0, m
-        assert 1.5 < m['tiltDeg'] < 3.5, m['tiltDeg']
-
-        # 3. Verify 36.0s timeline phases
-        seek_and_wait(1.8)
-        w_text = page.locator('[data-dim="width"]').text_content() or ''
-        tilt_text = page.locator('[data-dim="tilt"]').text_content() or ''
-        assert f'{m["widthMm"]:.1f}' in w_text and '°' in tilt_text, (w_text, tilt_text, m['widthMm'])
-        page.screenshot(path=shot_prefix + 't01-dims.png')
-
-        seek_and_wait(3.4)
-        page.screenshot(path=shot_prefix + 't03-explode.png')
-
-        # Hero G3-PLATE M3x10 bolt insertion (7.6s)
-        seek_and_wait(7.6)
-        bolt_tag = page.locator('#hud-bolt-tag')
-        assert bolt_tag.is_visible() and 'M3×10' in bolt_tag.inner_text(), bolt_tag.inner_text()
-        st76 = page.evaluate('window.__motionControl.getState()')
-        assert st76['activeBoltGuides'] >= 6, st76
-        page.screenshot(path=shot_prefix + 't07-bolts.png')
-
-        # 0.60s full-assembly hold (10.7s)
-        seek_and_wait(10.7)
-        assert not page.locator('#hud-bolt-tag').is_visible()
-        page.screenshot(path=shot_prefix + 't10-hold.png')
-
-        # X-Ray scan (14.0s)
-        seek_and_wait(14.0)
-        tel = page.locator('#hud-telemetry')
-        assert tel.is_visible() and 'FST' in tel.inner_text() and 'PIN' in tel.inner_text(), tel.inner_text()
-        page.screenshot(path=shot_prefix + 't14-xray.png')
-
-        # Core Focus (18.0s)
-        seek_and_wait(18.0)
-        svg_txt = page.locator('#motion-overlay').text_content() or ''
-        assert 'ATMEGA32U4' in svg_txt and 'M3×10' in svg_txt and f'×{m["diodes"]}' in svg_txt, svg_txt
-        page.screenshot(path=shot_prefix + 't18-core.png')
-
-        # Seat Sim (22.2s warn -> 24.2s ok)
-        seek_and_wait(22.2)
-        warn_badge = page.locator('[data-closeup-badge="warn"]')
-        assert warn_badge.is_visible() and 'SIM ΔZ' in (warn_badge.text_content() or ''), warn_badge.text_content()
-        page.screenshot(path=shot_prefix + 't22-seat-warn.png')
-
-        seek_and_wait(24.2)
-        ok_badge = page.locator('[data-closeup-badge="ok"]')
-        assert ok_badge.is_visible() and 'SIM SEAT 0.0 mm ✓' in (ok_badge.text_content() or ''), ok_badge.text_content()
-        page.screenshot(path=shot_prefix + 't24-seat-ok.png')
-
-        # Interactive BOM Grid (29.5s)
-        seek_and_wait(29.5)
-        bom_box = page.locator('#hud-bom')
-        assert bom_box.is_visible()
-        assert page.locator('.bom-card').count() == 16
-        all_thumbs_ok = page.evaluate(
-            "Array.from(document.querySelectorAll('.bom-card img')).every(img => img.complete && img.naturalWidth > 0)"
-        )
-        assert all_thumbs_ok, 'one or more BOM 3D thumbnails failed to load'
-        dom_bom_sum = page.evaluate(
-            "Array.from(document.querySelectorAll('.bom-card')).reduce((a, el) => a + Number(el.dataset.count), 0)"
-        )
-        assert dom_bom_sum == m['totalParts'], (dom_bom_sum, m['totalParts'])
-        # Click BOM card to verify bidirectional highlight
-        page.locator('.bom-card[data-bom-id="bom-plate"]').click()
-        assert page.locator('.bom-card[data-bom-id="bom-plate"]').get_attribute('aria-pressed') == 'true'
-        page.locator('.bom-card[data-bom-id="bom-plate"]').click()
-        page.screenshot(path=shot_prefix + 't29-bom.png')
-
-        # Live 6-cell CAD Report (35.5s)
-        seek_and_wait(35.5)
-        rep = page.locator('#hud-report')
-        assert rep.is_visible()
-        assert 'mm' in page.locator('#rep-env').inner_text()
-        assert 'cm³' in page.locator('#rep-print').inner_text()
-        assert '42 pcs' in page.locator('#rep-fast').inner_text()
-        assert '46 keys' in page.locator('#rep-keys').inner_text()
-        assert '4×12 io' in page.locator('#rep-matrix').inner_text()
-        assert '0 OVL ✓ (197)' in page.locator('#rep-fit').inner_text(), page.locator('#rep-fit').inner_text()
-        assert 'PIN 0.60' in page.locator('#rep-fit-sub').inner_text(), page.locator('#rep-fit-sub').inner_text()
-        page.screenshot(path=shot_prefix + 't35-report.png')
-
-        # 4. 9-Layer visibility toggles, SOLO & ALL reset
-        seek_and_wait(0.0)
-        page.locator('.layer-btn[data-layer="case"]').click()
-        wait_frames()
-        assert 'case' in page.evaluate('window.__motionControl.getState().hiddenLayers')
-        page.evaluate('window.__motionControl.soloLayer("plate")')
-        wait_frames()
-        assert len(page.evaluate('window.__motionControl.getState().hiddenLayers')) == 8
-        page.locator('#btn-layers-all').click()
-        wait_frames()
-        assert len(page.evaluate('window.__motionControl.getState().hiddenLayers')) == 0
-
-        # 5. 2-Mode Camera: BTM underside shutoff, UserOverride stability across scrub, Play blend
-        page.evaluate('() => { window.__motionControl.setLayer("case", false); window.__motionControl.setPreset("bottom", 0); }')
-        wait_frames()
-        st_btm = page.evaluate('window.__motionControl.getState()')
-        assert st_btm['cameraMode'] == 'UserOverride', st_btm
-        assert st_btm['groundVisible'] is False, st_btm
-        pose_before = st_btm['cameraPose']
-        seek_and_wait(5.0)
-        pose_after = page.evaluate('window.__motionControl.getState().cameraPose')
-        assert abs(pose_before['azimuthDeg'] - pose_after['azimuthDeg']) < 0.01, (pose_before, pose_after)
-        assert abs(pose_before['elevationDeg'] - pose_after['elevationDeg']) < 0.01, (pose_before, pose_after)
-        page.screenshot(path=shot_prefix + 'case-off-btm.png')
-
-        # Play returns to Timeline camera & interrupt returns to UserOverride
-        page.evaluate('window.__motionControl.resetView()')
-        wait_frames()
-        assert page.evaluate('window.__motionControl.getState().cameraMode') == 'Timeline'
-
-        # 6. Manual STEP 1-6 toggles & scrubber return
-        for step_num in range(1, 7):
-            btn = page.locator(f'.step-btn[data-step="{step_num}"]')
-            btn.click()
-            wait_frames()
-            assert btn.get_attribute('aria-pressed') == 'true'
-        page.screenshot(path=shot_prefix + 'step6-manual.png')
-        page.locator('#timeline-scrubber').evaluate("el => { el.value = '5'; el.dispatchEvent(new Event('input', { bubbles: true })); }")
-        assert page.evaluate('window.__motionControl.getState().manualStep') is None
-
-        # 7. SPEC ↓ button opens <details id="reference-docs"> & loads all SVGs
-        page.locator('#btn-spec').click()
-        assert page.locator('#reference-docs').evaluate('(el) => el.open') is True
-        diagram_imgs = page.locator('#reference-docs .diagrams img')
-        assert diagram_imgs.count() >= 10, diagram_imgs.count()
-        page.locator('#diagrams').scroll_into_view_if_needed()
-        page.wait_for_function(
-            "Array.from(document.querySelectorAll('#reference-docs .diagrams img')).every(i => i.complete && i.naturalWidth > 0)",
-            timeout=30000,
-        )
-        page.locator('#reference-docs > summary').click()
-        page.evaluate('window.scrollTo(0, 0)')
-
-        # 8. 6-Viewport responsive zero-overflow checks
-        viewport_results = {}
-        for label, vw, vh in VIEWPORTS:
-            page.set_viewport_size({'width': vw, 'height': vh})
-            page.evaluate('window.scrollTo(0, 0)')
-            seek_and_wait(35.5)
-            overflow = page.evaluate('document.documentElement.scrollWidth > window.innerWidth')
-            assert not overflow, f'Horizontal overflow at {label}'
-            viewport_results[label] = 'ok'
-            if label in ('1280x800', '390x844'):
-                page.screenshot(path=f'{shot_prefix}vp-{label}-report.png')
-                seek_and_wait(29.5)
-                assert not page.evaluate('document.documentElement.scrollWidth > window.innerWidth'), f'BOM overflow at {label}'
-                page.screenshot(path=f'{shot_prefix}vp-{label}-bom.png')
-
-        # 9. WebGL unavailable fallback check
-        fallback = browser.new_page(viewport={'width': 1280, 'height': 800})
-        fallback.add_init_script("""
-            const orig = HTMLCanvasElement.prototype.getContext;
-            HTMLCanvasElement.prototype.getContext = function(type, ...args) {
-                if (type && type.includes('webgl')) return null;
-                return orig.call(this, type, ...args);
-            };
-        """)
-        fallback.goto(base_url)
-        fallback.wait_for_function("document.documentElement.dataset.motionFallback === '1'", timeout=30000)
-        assert fallback.locator('#motion-fallback').is_visible()
-        assert fallback.locator('#reference-docs').evaluate('(el) => el.open') is True
-
+        data = page.request.get(base_url + 'assembly.json').json()
+        m = check_overview(page, base_url, shot_prefix)
+        page.goto('about:blank')
+        check_steps(page, base_url, shot_prefix, data)
+        viewport_results = check_viewports(page, shot_prefix, data)
+        check_movement(browser, base_url, errors)
+        stills = check_reading(browser, base_url, data)
         browser.close()
 
     assert not errors, errors
     return {
-        'steps': m['stepsCount'],
+        'work_steps': len(data['work_steps']),
+        'groups': m['stepsCount'],
         'layers': len(m['layers']),
         'total_parts': m['totalParts'],
         'switches': m['switches'],
@@ -274,6 +419,7 @@ def run(base_url, shot_prefix, executable=None):
         'tilt_deg': m['tiltDeg'],
         'cad_overlaps': m['cadVerification']['overlaps'],
         'viewports': viewport_results,
+        'stills': stills,
         'page_errors': errors,
         'fallback': 'passed',
     }

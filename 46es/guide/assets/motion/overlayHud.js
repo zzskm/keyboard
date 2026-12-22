@@ -347,18 +347,21 @@ export function createOverlayHud(domRefs, metrics, callbacks = {}) {
     const parts = ['<g font-family="IBM Plex Sans KR, Malgun Gothic, sans-serif">'];
     for (const it of items) {
       const x = clamp(it.pt.x - it.w / 2, 6, SVG_W - it.w - 6);
-      let y = clamp(it.pt.y - 62, 8, SVG_H - 44);
-      for (let n = 0; n < 8; n++) {
-        const hit = placed.find((r) => x < r.x + r.w + 6 && x + it.w + 6 > r.x && y < r.y + 40 && y + 40 > r.y);
-        if (!hit) break;
-        y = hit.y - 40;
+      // above the part if that is free, else below, else on top of the label in the way; never on another part's point
+      const clash = (top) => placed.find((r) => x < r.x + r.w + 6 && x + it.w + 6 > r.x && top < r.y + 40 && top + 40 > r.y);
+      const hides = (top) => items.some((o) => o !== it && o.pt.x > x - 5 && o.pt.x < x + it.w + 5 && o.pt.y > top - 5 && o.pt.y < top + 39);
+      const free = (top) => top >= 8 && top <= SVG_H - 44 && !clash(top) && !hides(top);
+      let y = [it.pt.y - 62, it.pt.y + 28, it.pt.y - 102, it.pt.y + 68].find(free);
+      if (y === undefined) {
+        y = clamp(it.pt.y - 62, 8, SVG_H - 44);
+        for (let n = 0; n < 8 && clash(y); n++) y = clash(y).y - 40;
       }
       placed.push({ x, y, w: it.w });
       parts.push(
-        `<line x1="${it.pt.x.toFixed(1)}" y1="${it.pt.y.toFixed(1)}" x2="${clamp(it.pt.x, x + 8, x + it.w - 8).toFixed(1)}" y2="${(y + 34).toFixed(1)}" stroke="${PALETTE.inkCss}" stroke-width="2"/>` +
+        `<g data-work-label><line x1="${it.pt.x.toFixed(1)}" y1="${it.pt.y.toFixed(1)}" x2="${clamp(it.pt.x, x + 8, x + it.w - 8).toFixed(1)}" y2="${(y > it.pt.y ? y : y + 34).toFixed(1)}" stroke="${PALETTE.inkCss}" stroke-width="2"/>` +
         `<circle cx="${it.pt.x.toFixed(1)}" cy="${it.pt.y.toFixed(1)}" r="4" fill="${PALETTE.inkCss}"/>` +
         `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${it.w}" height="34" rx="5" fill="#ffffff" stroke="${PALETTE.inkCss}" stroke-width="1.5"/>` +
-        `<text x="${(x + it.w / 2).toFixed(1)}" y="${(y + 24).toFixed(1)}" text-anchor="middle" font-size="19" font-weight="700" fill="${PALETTE.inkCss}">${it.label}</text>`,
+        `<text x="${(x + it.w / 2).toFixed(1)}" y="${(y + 24).toFixed(1)}" text-anchor="middle" font-size="19" font-weight="700" fill="${PALETTE.inkCss}">${it.label}</text></g>`,
       );
     }
     parts.push('</g>');

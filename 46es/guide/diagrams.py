@@ -609,24 +609,24 @@ def case_map(ctx):
     """Top view: the four mounts, their case screws with the slot direction, the SO seats and the rear bosses."""
     boxes = [ctx.bodies[n]['bbox'] for n in ('PLATE_L_SPLIT_V1', 'PLATE_R_SPLIT_V1')]
     x_lo, x_hi = min(b['min'][0] for b in boxes) - 8, max(b['max'][0] for b in boxes) + 8
-    y_lo, y_hi = min(b['min'][1] for b in boxes) - 8, max(b['max'][1] for b in boxes) + 14
+    y_lo, y_hi = min(b['min'][1] for b in boxes) - 8, max(b['max'][1] for b in boxes) + 20
     S = 2.5
 
     def P(x, y):
         return (x - x_lo) * S, (y_hi - y) * S
 
     W, H = (x_hi - x_lo) * S, (y_hi - y_lo) * S
-    b = [box(*P(x_lo + 5, y_hi - 7), *P(x_hi - 5, y_lo + 4), fill='#faf8f3', stroke=CASE_FILL, width=8),
-         text(W * .27, 14, '케이스 뒤쪽 (USB)', 14, MUTED), text(W * .33, H - 30, '케이스 앞쪽', 14, MUTED)]
+    b = [box(*P(x_lo + 5, y_hi - 13), *P(x_hi - 5, y_lo + 4), fill='#faf8f3', stroke=CASE_FILL, width=8),
+         text(W * .28, 13, '케이스 뒤쪽 (USB)', 14, MUTED), text(W * .33, H - 30, '케이스 앞쪽', 14, MUTED)]
     for n in range(1, 5):
         bb = ctx.bodies[f'REF_PSD_REAR_BOSS_{n}']['bbox']
         cx, cy = P((bb['min'][0] + bb['max'][0]) / 2, bb['max'][1])
         r = (bb['max'][0] - bb['min'][0]) / 2 * S
         b.append(f'<path d="M {cx - r:.1f} {cy:.1f} A {r:.1f} {r:.1f} 0 0 0 {cx + r:.1f} {cy:.1f} Z" fill="{CASE_FILL}" stroke="{MUTED}"/>')
-        b.append(text(cx, cy - 14, f'보스 {"①②③④"[n - 1]}', 14, INK, weight=700))
+        b.append(text(cx, 13, f'보스 {"①②③④"[n - 1]}', 14, INK, weight=700))
     for suffix, prof in mount_profiles().items():
         b.append(poly([P(*q) for q in list(prof['outline'].exterior.coords)[:-1]], fill=MOUNT_FILL, stroke='#5f6770', width=1.4))
-    for suffix, (x, y) in {'L': (12.5, 26), 'R': (252, 34), 'REAR': (118, 66), 'FRONT': (160, 20)}.items():
+    for suffix, (x, y) in {'L': (12.5, 26), 'R': (246, 22), 'REAR': (118, 66), 'FRONT': (160, 20)}.items():
         cx, cy = P(x, y)
         b.append(text(cx + (56 if suffix == 'L' else -50 if suffix == 'REAR' else 0), cy, f'{MOUNT_LABELS[suffix]} mount', 14, ACCENT, weight=700))
     for name, (_, (x, y), axis, half, _) in CASE_ANCHORS.items():
@@ -636,7 +636,7 @@ def case_map(ctx):
             b.append(arrow(cx, cy, cx + sign * d[0], cy + sign * d[1], RISK, 2.5, 8))
         b.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="5.5" fill="{RISK}"/>')
         right = name not in ('H04', 'H06')
-        b.append(text(cx + (28 if right else -28), cy - 14, name, 14, RISK, 'start' if right else 'end', 700))
+        b.append(text(cx + (28 if right else -28), cy + (16 if name == 'H06' else -14), name, 14, RISK, 'start' if right else 'end', 700))
     for name, (_, (x, y), _) in SO_ANCHORS.items():
         cx, cy = P(x, y)
         b.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{ctx.params["v5_so_insert_D"] / 2 * S:.1f}" fill="{BRASS}" stroke="{INK}"/>')

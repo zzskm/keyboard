@@ -40,7 +40,6 @@ REPO = ROOT.parent
 DATA = ROOT / 'inspection/data'
 TIMINGS = ROOT / '.cache/pipeline-timings.json'
 REVIEW_RUNS = ROOT / 'guide/.cache/visual-review'
-REVIEW_STEPS = ('step1', 'step2', 'step3', 'step4', 'step5', 'step6')  # validation.md 「재생성」 review line
 REVIEW_VIEWS = ('motion',)
 
 
@@ -129,7 +128,7 @@ STAGES = {
     'assembly': (assembly_stale, lambda a: py('46es/tools/build_assembly_reference_v5.py')),
     'verify_assembly': (lambda: record_stale('inspection/data/assembly-reference-v5-verification.json'),
                         lambda a: py('-B', '46es/inspection/scripts/verify_assembly_reference_v5.py')),
-    'review': (review_stale, lambda a: py('-B', '46es/guide/review_guide.py', '--steps', *a.review_steps,
+    'review': (review_stale, lambda a: py('-B', '46es/guide/review_guide.py', *(['--steps', *a.review_steps] if a.review_steps else []),
                                           '--views', *REVIEW_VIEWS)),
 }
 
@@ -244,7 +243,7 @@ def main():
     which = parser.add_mutually_exclusive_group()
     which.add_argument('--from', dest='start', choices=list(STAGES), help='with --run: this stage and all later ones')
     which.add_argument('--only', nargs='+', choices=list(STAGES), help='with --run: only these stages')
-    parser.add_argument('--review-steps', nargs='+', default=list(REVIEW_STEPS), help='guide steps for the review stage')
+    parser.add_argument('--review-steps', nargs='+', help='guide work steps for the review stage (default: all)')
     args = parser.parse_args()
     if (args.start or args.only) and not args.run:
         parser.error('--from/--only need --run')

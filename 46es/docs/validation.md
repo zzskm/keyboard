@@ -29,10 +29,10 @@
 | 케이스 내측 폭 | 전체 폭 285.781의 실제 접촉과 중심 맞춤 확인. 현재 대략값이면 편측 약 0.11 여유 |
 | 키캡 스커트 높이 | r2 upper plate 윗면 → 스커트 밑면을 쉴 때·끝까지 눌렀을 때 측정. 쉴 때 간격 g이면 `v5_keycap_bottom_above_seat = 2 + g` |
 | 케이스 테두리 높이 | 지지대 상면 기준 앞·뒤 측정. 현재 14는 대략값 |
-| 배선·Pro Micro·USB | 실제 부품·플러그·배선 돌출과 분해 여유 확인. 배선은 가이드 3D 형상이 없음 |
+| 배선·Pro Micro·USB | 실제 부품·플러그·배선 돌출과 분해 여유 확인. 가이드 3D의 배선은 경로를 보여 주는 그림이고 CAD 형상이 아님 |
 | 컨트롤러 스냅 | 실물 확인 대기. 주문 1 스냅 시험편의 자리 A·B·C에 실제 Pro Micro를 끼운다. 맨보드 끼움·해제 → 패드 5–12번 16선 납땜 뒤 끼움·해제(시험편은 plate 없이 하고, plate·mount를 단 상태의 암 해제 접근은 주문 2 브래킷으로 본다) → USB 쪽 당김에 모서리 턱 → 끝 립·암 립이 부품면 부품·납땜에 닿지 않는지 → 10회 탈착 뒤 암 균열·영구 처짐. 결과로 `ctrl5_hook_e`·`ctrl5_end_d`를 정해 `tools/ctrl_v5.py`에서 다시 만든다. CAD 변형률(삽입 1.75 %)은 실물 강도를 보증하지 않는다 |
 | Pro Micro 실측(M15) | 실물 확인 대기. 보드 L·W·두께, 패드 위치(가정: 1번 핀 USB 끝에서 3.8, 열은 긴 변에서 1.27 = 검토 모델 참고 도면), 부품면 가장자리 부품(가정: +X 끝 크리스털 0.7), USB 실드 다리. 다르면 `ctrl_v5` 상수와 검토 모델 참고 형상을 함께 고친다 |
-| 스위치 다리와 Pro Micro | 실물 확인 대기. 1번(+x)·23번(−x) 스위치 PCB 다리가 검토 CAD에서 Pro Micro 뒤 모서리에 0.86 mm 파고든다(`assembly-reference-v5-verification.json` controller). 실제 스위치로 확인하고 가이드 ctrl 단계대로 자른다 |
+| 스위치 다리와 Pro Micro | 실물 확인 대기. 1번(+x)·23번(−x) 스위치 PCB 다리가 검토 CAD에서 Pro Micro 뒤 모서리에 0.86 mm 파고든다(`assembly-reference-v5-verification.json` controller). 실제 스위치로 확인하고 가이드의 「브래킷 달고 Pro Micro 끼워 보기」 단계대로 자른다 |
 | 본 출력 후 커버 | 얇은 앞·뒤 베젤(최소 벽 약 1.1, [본 출력 벽 검사](../inspection/data/seam-v5-mjf-thin-wall.json))의 강도·휨, 위 다리 들뜸, 키캡 풀러 접근, 투명도·기포 확인. 윗면 로고 음각(L, `kb46es/26` 높이 2.4·획 0.60, 깊이 0.50)의 해상·바닥 결·서포트 자국, 홈이 레진으로 메워지지 않는지, 살 0.30과 B·6 안쪽 섬이 남는지 |
 
 ### 인터페이스 계약 · 제조 공차 · 주문 1 정량 합격 기준 (RC)
@@ -138,7 +138,7 @@ python 46es/tools/export_print_v5.py                       # print: 주문 1·2(
 python -B 46es/inspection/scripts/verify_seam_v5.py        # verify_seam(--accept: 의도한 설계 변경 뒤 기준 갱신, 아래)
 python 46es/tools/build_assembly_reference_v5.py           # assembly
 python -B 46es/inspection/scripts/verify_assembly_reference_v5.py   # verify_assembly
-python -B 46es/guide/review_guide.py --steps step1 step2 step3 step4 step5 step6 --views motion   # review(캡처만, 판정은 사람)
+python -B 46es/guide/review_guide.py                  # review(모든 단계 캡처만, 판정은 사람)
 ```
 
 파이프라인 밖의 명령:
@@ -179,7 +179,7 @@ python -B 46es/tools/finish.py      # 커밋 전: stage 범위 → 위 두 검�
 git config core.hooksPath .githooks # clone마다 한 번: 46es를 건드리는 커밋에 finish.py --hook(스모크·보고 틀 제외)을 건다
 ```
 
-`check_repository.py`는 현행 경로·문서 링크·가이드 부품 참조·생성 기록·CAD/CSV·입출력 해시·시험/본 출력 STL의 연결성·모서리·부피·기록을 검사한다. 문서 수치도 대조한다: `model/print_v5/README.md` 부품 표의 측정 칸(크기, 주문 2 부피·최소 벽, (cm³) 메모)은 `tools/doc_tables.py`가 출력 기록·벽 검사에서 쓰고 정적 검사는 그 결과와 글자까지 같기를 요구한다(파일 목록·재료는 `parts_v5.py`와 대조). 낡았으면 `doc_tables.py --write`. `design.md` 「현행 치수」는 문장 속 수치라 생성하지 않고, 형상 기준의 매개변수 값과 적힌 자릿수까지 맞는지만 본다(대조하는 행과 식은 `DESIGN_ROWS`). 수치를 바꾸는 설계 변경 뒤 이 검사가 고칠 문서 행을 알려 준다. `smoke_test.py`는 생성기의 순수 Python 형상(mount 윤곽의 층별 부피, 브래킷 금지 영역·벽, 커버 창)을 다시 계산해 커밋된 검증 기록·주문 1 부피와 비교한다(약 15 s). 둘 다 SolidCraft의 재평가·간섭 계산이나 브라우저 조작을 대신하지 않는다. 가이드 브라우저 검사는 [가이드 안내](../guide/README.md)를 따른다.
+`check_repository.py`는 현행 경로·문서 링크·가이드 부품 참조·가이드 조립 순서와 수량·생성 기록·CAD/CSV·입출력 해시·시험/본 출력 STL의 연결성·모서리·부피·기록을 검사한다. 문서 수치도 대조한다: `model/print_v5/README.md` 부품 표의 측정 칸(크기, 주문 2 부피·최소 벽, (cm³) 메모)은 `tools/doc_tables.py`가 출력 기록·벽 검사에서 쓰고 정적 검사는 그 결과와 글자까지 같기를 요구한다(파일 목록·재료는 `parts_v5.py`와 대조). 낡았으면 `doc_tables.py --write`. `design.md` 「현행 치수」는 문장 속 수치라 생성하지 않고, 형상 기준의 매개변수 값과 적힌 자릿수까지 맞는지만 본다(대조하는 행과 식은 `DESIGN_ROWS`). 수치를 바꾸는 설계 변경 뒤 이 검사가 고칠 문서 행을 알려 준다. `smoke_test.py`는 생성기의 순수 Python 형상(mount 윤곽의 층별 부피, 브래킷 금지 영역·벽, 커버 창)을 다시 계산해 커밋된 검증 기록·주문 1 부피와 비교한다(약 15 s). 둘 다 SolidCraft의 재평가·간섭 계산이나 브라우저 조작을 대신하지 않는다. 가이드 브라우저 검사는 [가이드 안내](../guide/README.md)를 따른다.
 
 생성기만 정리하고 형상이 그대로면 `build_seam_v5.py --refresh-record`를 쓴다. 캐시에 다시 빌드해 커밋된 CAD의 문서와 모든 바디 BRep가 같을 때만 생성 기록의 입력 지문을 갱신하고 CAD는 그대로 둔다. 다시 빌드한 CAD는 형상이 같아도 zip 바이트가 달라, 교체하면 그 해시에 묶인 주문 1·2 기록·검증·검토 모델이 모두 낡은 것이 되기 때문이다. 하나라도 다르면 실패하므로 그때는 전체 재생성을 한다.
 

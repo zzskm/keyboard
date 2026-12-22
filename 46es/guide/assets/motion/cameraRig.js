@@ -95,7 +95,7 @@ export function createCameraRig(metrics, container) {
 
   function zoomBy(factor) {
     enterUserOverride();
-    userPose.zoom = clamp(userPose.zoom * factor, 0.55, 4.5);
+    userPose.zoom = clamp(userPose.zoom * factor, 0.3, 4.5);
   }
 
   function panByPixels(dxPx, dyPx, viewportW, viewportH) {
@@ -200,7 +200,7 @@ export function createCameraRig(metrics, container) {
   function applyPose(pose = DEFAULT_CAM) {
     const az = THREE.MathUtils.degToRad(pose.azimuthDeg ?? DEFAULT_CAM.azimuthDeg);
     const el = THREE.MathUtils.degToRad(clamp(pose.elevationDeg ?? DEFAULT_CAM.elevationDeg, -85, 89));
-    const zoom = clamp(pose.zoom ?? DEFAULT_CAM.zoom, 0.55, 4.5);
+    const zoom = clamp(pose.zoom ?? DEFAULT_CAM.zoom, 0.2, 4.5);
     const off = pose.targetOffset || DEFAULT_CAM.targetOffset;
     const shiftX = pose.screenShiftX || 0;
     const shiftY = pose.screenShiftY || 0;

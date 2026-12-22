@@ -152,6 +152,11 @@ def _export_keys_and_pads(ctx, base):
     return keys_out, pads_out, spine_grooves, pins_spec
 
 
+# Meshes for the page only: a chord of 0.015 mm keeps an Ø2 circle at 20° a facet, under the edge-line angle of the viewer.
+# The default tessellation of SolidCraft 0.69 is 2.4 million triangles (33 MB); the print STLs do not come from here.
+MESH = dict(chord=0.015, flat_faces='compact', curved_faces='chord')
+
+
 def step_data(ctx, config, quantity, bodies, die):
     """The work steps for the 3D view: what is there, what moves into place, what is tinted."""
     fasteners = set(config['fastener_parts'])
@@ -334,7 +339,7 @@ def prepare(ctx, base, out, cli, model, model_sha, cache, expand, run, die, asse
 
     piece_colors = config.get('piece_colors', {})
     cache_key = hashlib.sha256(json.dumps(
-        [model_sha, [(p['id'], p['bodies']) for p in parts], piece_colors, 3]
+        [model_sha, [(p['id'], p['bodies']) for p in parts], piece_colors, MESH, 3]
     ).encode()).hexdigest()[:20]
     meshes = cache / 'web' / cache_key
     meshes.mkdir(parents=True, exist_ok=True)
@@ -376,7 +381,7 @@ def prepare(ctx, base, out, cli, model, model_sha, cache, expand, run, die, asse
             exports.append((p, piece))
             if not (meshes / filename).exists():
                 commands.append(dict(command='file.export_stl', params=dict(
-                    path=str(meshes / filename), bodies=bodies, quality='standard')))
+                    path=str(meshes / filename), bodies=bodies, **MESH)))
         p['mesh'] = p['pieces'][0]['mesh']
 
     if commands:

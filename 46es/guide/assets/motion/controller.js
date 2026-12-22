@@ -324,7 +324,7 @@ async function main() {
     return {
       azimuthDeg,
       elevationDeg,
-      zoom: Math.max(0.55, Math.min(4.5, fit * (view.zoom ?? 1))),
+      zoom: Math.max(0.2, Math.min(4.5, fit * (view.zoom ?? 1))),
       targetOffset: centre.sub(assets.metrics.center).toArray(),
       screenShiftX: 0,
       screenShiftY: 0,
@@ -993,6 +993,7 @@ async function main() {
     getState: () => ({
       viewMode,
       workStep,
+      stepProgress: viewMode !== 'steps' ? null : reducedMotion ? 1 : Math.min(1, (performance.now() - workStart) / STEP_DURATION_MS),
       shownParts: Array.from(assets.partNodes.entries()).filter(([, node]) => {
         for (let p = node; p; p = p.parent) if (!p.visible) return false;
         return true;
