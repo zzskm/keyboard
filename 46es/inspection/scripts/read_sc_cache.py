@@ -1,4 +1,8 @@
-"""Read-only SolidCraft SCBREP04 cache inspection; no export or CAD mutation."""
+"""Read-only SolidCraft BRep cache inspection; no export or CAD mutation.
+
+Two cache generations: SCBREP04 (SolidCraft 0.30) and SCBREP05 (0.69, solidcore kernel). `read` returns the older
+structure for both: solid -> shells -> faces (oriented loops, surface), edges (curve), vertices (points).
+"""
 import json, struct, zipfile, math
 from pathlib import Path
 
@@ -28,10 +32,39 @@ def read(path):
     def body(i):
         start,length=cache['slices'][i]
         raw=data[start:start+length]
-        assert raw[:8]==b'SCBREP04'
+        assert raw[:8] in (b'SCBREP04',b'SCBREP05'),raw[:8]
         r=Reader(raw); v=r.value(); assert r.i==len(raw),(r.i,len(raw))
+        if raw[:8]==b'SCBREP05': v['solid']=shells_of(v['solid'])
         return v
     return cache,body
+
+def shells_of(solid):
+    """A SCBREP05 solid (faces, edges and vertices shared by its shells) as SCBREP04 shells. Loops run clockwise seen
+    against the outward normal there; here they run counterclockwise about the surface normal, which points outward
+    when the shell uses the face forward. Tolerances, pcurves and use lists are left out: geometry only."""
+    vertices=[v['point'] for v in solid['vertices']]
+    edges=[]
+    for e in solid['edges']:                         # an edge is a piece of its curve: from its first to its last vertex
+        a,b=e['vertices']
+        kind=e['curve']['kind']
+        curve=(dict(kind='line',start=vertices[a],end=vertices[b]) if kind=='line'
+               else e['curve'] if kind in ('spline','rational_spline') else e['nurbs'])
+        edges.append(dict(curve=curve,vertices=e['vertices']))
+    def surface(s):
+        if s['kind']!='plane': return s
+        o=s['origin']
+        return dict(kind='plane_through',origin=o,u_point=[a+b for a,b in zip(o,s['u_axis'])],
+                    v_point=[a+b for a,b in zip(o,s['v_axis'])])
+    def loop(uses,forward):
+        uses=[dict(edge=u['edge'],forward=u['forward']) for u in uses['edges']]
+        return [dict(edge=u['edge'],forward=not u['forward']) for u in reversed(uses)] if forward else uses
+    shells=[]
+    for shell in solid['shells']:
+        assert shell['kind']=='faces' and not shell['wires'],shell['kind']
+        faces=[dict(forward=True,surface=surface(solid['faces'][f['face']]['surface']),
+                    loops=[loop(uses,f['forward']) for uses in solid['faces'][f['face']]['loops']]) for f in shell['faces']]
+        shells.append(dict(faces=faces,edges=edges,vertices=vertices))
+    return dict(shells=shells)
 
 def curve_points(curve, samples=1024):
     if curve['kind']=='line': return [curve['start'],curve['end']]

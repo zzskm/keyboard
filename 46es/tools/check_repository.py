@@ -359,6 +359,15 @@ def design_checks():
     return sum(map(len, DESIGN_ROWS.values()))
 
 
+def fact_checks():
+    """Numbers and counts in the prose of the current documents (tools/doc_facts.py)."""
+    import doc_facts
+    try:
+        return doc_facts.check()
+    except AssertionError as e:
+        require(False, str(e))
+
+
 def main():
     count = source_checks()
     build_checks()
@@ -366,7 +375,7 @@ def main():
     current, review, unchanged = model_checks()
     steps = guide_checks(list(review))
     prints = print_checks(current)
-    doc_numbers = print_readme_checks() + design_checks()
+    doc_numbers = print_readme_checks() + design_checks() + fact_checks()
     print(f'OK: {count} tracked files; links/JSON/Python; {unchanged} CAD bodies as in the v5 baseline; {steps} guide steps; '
           f'{prints} print meshes; {doc_numbers} document numbers')
     print('SolidCraft re-evaluation, fresh wall scans and browser interaction were not run.')

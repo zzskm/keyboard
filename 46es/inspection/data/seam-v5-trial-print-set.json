@@ -5,22 +5,22 @@
   "body": "SW_HOLE_SAMPLE",
   "material": "MJF PA12S-HP 검정",
   "print_flip_about_X": true,
-  "cad_volume_mm3": 21686.6173,
-  "stl_triangles": 19104,
+  "cad_volume_mm3": 22014.4307,
+  "stl_triangles": 87610,
   "stl_components": 1,
   "stl_bad_edges": 0,
-  "stl_volume_mm3": 21688.0681,
-  "stl_rel_volume_error": 6.7e-05,
+  "stl_volume_mm3": 22015.8924,
+  "stl_rel_volume_error": 6.6e-05,
   "print_bbox_mm": [
    145.35,
    43.5,
-   8.0
+   10.0
   ],
   "bed_zmin": 0.0,
-  "stl_sha256": "0a40b03c0dcd9656c5ce3147f3f298855bf8740c325fec43a4b6ed385da23031",
-  "step_sha256": "6eb705079b63f53348a91a3d398649b65f8bb48982e7407de0541dbf496a3a88",
-  "source_sha256": "ac85100a5957e79a6b9d279288dfbf47df288fc94d308e5fb25d249317580846",
-  "shape_sha256": "52bc6171b769f076070d2105d145ca9d65f541d57d5dcc53a69bc71adf9332b3"
+  "stl_sha256": "5c932176579eed0accbdf5d33235ff4ce1d3338411054bdae44644d2796fd9da",
+  "step_sha256": "c9c8a7886d45be9585b5f668855155a141c88f690766459317bd46747dda540c",
+  "source_sha256": "8aef7a9e16c5a2e3bbc6908b6c00cdc0aed0349075de2f6441a835a76824bf30",
+  "shape_sha256": "66d4da9086458468a98288f7f9e1e777ad9f5d4dbcb9fbf4a3aa6940c0f105c4"
  },
  {
   "order": "order1",
@@ -28,11 +28,11 @@
   "body": "BOSS_TAB_SAMPLE",
   "material": "8001 레진 투명",
   "print_flip_about_X": false,
-  "cad_volume_mm3": 6278.2824,
-  "stl_triangles": 7628,
+  "cad_volume_mm3": 6278.2748,
+  "stl_triangles": 25812,
   "stl_components": 1,
   "stl_bad_edges": 0,
-  "stl_volume_mm3": 6278.3177,
+  "stl_volume_mm3": 6278.3134,
   "stl_rel_volume_error": 6e-06,
   "print_bbox_mm": [
    30.0,
@@ -40,10 +40,10 @@
    7.5
   ],
   "bed_zmin": 0.0,
-  "stl_sha256": "1b2eb052395c51d199587f59ff7c763f54f25618d04444644c4ca2924ba97ad6",
-  "step_sha256": "a42be4b3bea2f7ec85174cd7663b5b118bacbf5ed0367c511aab1fc215c80cab",
-  "source_sha256": "ac85100a5957e79a6b9d279288dfbf47df288fc94d308e5fb25d249317580846",
-  "shape_sha256": "3480a8df111bcf9acb44f45f56fcd4d738534e8c0aad8cc74bbecbb55e266b09"
+  "stl_sha256": "399bb488f685afcb5a01c9b0ee35f97be9797d82963ffea913defbf803fc3a7b",
+  "step_sha256": "fbf4a9b15f7025106dce48b7ca6003c7cd5d58eed96d1b790a36b839a14fcd7d",
+  "source_sha256": "8aef7a9e16c5a2e3bbc6908b6c00cdc0aed0349075de2f6441a835a76824bf30",
+  "shape_sha256": "e4ccee55568e1faffdef5e3ba7db88258cd0609a6122e9867c7f75deebdb5c6b"
  },
  {
   "order": "order1",
@@ -51,22 +51,22 @@
   "body": "SEAM_COUPON_L",
   "material": "MJF PA12S-HP 검정",
   "print_flip_about_X": true,
-  "cad_volume_mm3": 1910.4219,
-  "stl_triangles": 1930,
+  "cad_volume_mm3": 1910.4188,
+  "stl_triangles": 7404,
   "stl_components": 1,
   "stl_bad_edges": 0,
-  "stl_volume_mm3": 1910.4331,
-  "stl_rel_volume_error": 6e-06,
+  "stl_volume_mm3": 1910.4327,
+  "stl_rel_volume_error": 7e-06,
   "print_bbox_mm": [
    29.4,
    21.567,
    5.0
   ],
   "bed_zmin": 0.0,
-  "stl_sha256": "9277281836f9b93eb5d8f1cf6fb7bb2cb7fb328b13830d5ddc8344bdc188944d",
-  "step_sha256": "ca434fd303a09f747f0d956c9f50bee4f7e40f37a4c74562328d69280013c0b6",
-  "source_sha256": "ac85100a5957e79a6b9d279288dfbf47df288fc94d308e5fb25d249317580846",
-  "shape_sha256": "6a08ea627714b4f6ddc9dfe9b8e0dcbc2fe4f43b012386c2f2763649382be8d8"
+  "stl_sha256": "4378615c6a5a362ddae78837bb84d5ce3fce3f2d35bc99d484a06568b4c094e5",
+  "step_sha256": "a82c550c19b844f889b5236293abfdfcfee93972fb30659dee534e3658c5c3d9",
+  "source_sha256": "8aef7a9e16c5a2e3bbc6908b6c00cdc0aed0349075de2f6441a835a76824bf30",
+  "shape_sha256": "7e69e12d2b38e697bef195b08f81f0661a384cb2e6e1754a85d659186e236d29"
  },
  {
   "order": "order1",
@@ -74,22 +74,22 @@
   "body": "MOUNT_L_PAIR_V3",
   "material": "MJF PA12S-HP 검정",
   "print_flip_about_X": false,
-  "cad_volume_mm3": 5664.451,
-  "stl_triangles": 4970,
+  "cad_volume_mm3": 5619.955,
+  "stl_triangles": 24146,
   "stl_components": 1,
   "stl_bad_edges": 0,
-  "stl_volume_mm3": 5664.8547,
-  "stl_rel_volume_error": 7.1e-05,
+  "stl_volume_mm3": 5620.2677,
+  "stl_rel_volume_error": 5.6e-05,
   "print_bbox_mm": [
    30.292,
    89.825,
    8.0
   ],
   "bed_zmin": 0.0,
-  "stl_sha256": "d34d95751d43b3808b5f9ba182c4dbd433b00627f35faf8becb2a821cbaf76b2",
-  "step_sha256": "e02f66aac23c7b3ee95e248405d9f94cbc765878337fe6e69fe10cc128e1ad96",
-  "source_sha256": "112c8268eae3f11141ec3606184028b78882ccd039230eca06a3efe8bf6d61b0",
-  "shape_sha256": "250615eb84d8d67b329d8f92e5406b0ea3ef7bd1b41010c53d10f0cac95fd6d5"
+  "stl_sha256": "f7e0c5fb8affa3baa5c4aca7b5462582abfc48c755a7e801ed43609a02e10bbe",
+  "step_sha256": "6fba5df16f8fdb5d145aa39188061bb616da0899fd90cf8cf7538ec2bd42192f",
+  "source_sha256": "51f62a3d1f120a77f6c036c2219356e25d82e40bc28e3b57838e5813327b1048",
+  "shape_sha256": "d08035a519fb90361d6743b2851f7f58110c5bf93ae8dc27fc2e24de607f61bd"
  },
  {
   "order": "order1",
@@ -97,22 +97,22 @@
   "body": "MOUNT_R_PAIR_V3",
   "material": "MJF PA12S-HP 검정",
   "print_flip_about_X": false,
-  "cad_volume_mm3": 6119.6682,
-  "stl_triangles": 5368,
+  "cad_volume_mm3": 6066.6757,
+  "stl_triangles": 23746,
   "stl_components": 1,
   "stl_bad_edges": 0,
-  "stl_volume_mm3": 6120.082,
-  "stl_rel_volume_error": 6.8e-05,
+  "stl_volume_mm3": 6066.9992,
+  "stl_rel_volume_error": 5.3e-05,
   "print_bbox_mm": [
    45.05,
    91.68,
    8.0
   ],
   "bed_zmin": 0.0,
-  "stl_sha256": "e3611c0ebdebde83eb7eeaa3a395da0a2840546800f4bca7455b9f0fbd854c2e",
-  "step_sha256": "82865a3a885706a804c7000d7c1af03d2de19caa532be107955bc081959bdd53",
-  "source_sha256": "112c8268eae3f11141ec3606184028b78882ccd039230eca06a3efe8bf6d61b0",
-  "shape_sha256": "f528af99a9a846c66a9319cf8c3e491d79b4685295313b4295f3d144c9879b6a"
+  "stl_sha256": "b56053a586c056310830cd45fa660274c87e3981248527f60752ea26df9d5691",
+  "step_sha256": "af46a98dcb3699b4e71801654e185698ad00e96d60b513119878ad4f90549eea",
+  "source_sha256": "51f62a3d1f120a77f6c036c2219356e25d82e40bc28e3b57838e5813327b1048",
+  "shape_sha256": "4446a03e7cad65b352559b6f7f220afa3f723046efa3c22b3a02bcdd8f1331fe"
  },
  {
   "order": "order1",
@@ -120,22 +120,22 @@
   "body": "MOUNT_H02_SO3_MIN_V2",
   "material": "MJF PA12S-HP 검정",
   "print_flip_about_X": false,
-  "cad_volume_mm3": 2350.138,
-  "stl_triangles": 5592,
+  "cad_volume_mm3": 2350.1232,
+  "stl_triangles": 21744,
   "stl_components": 1,
   "stl_bad_edges": 0,
-  "stl_volume_mm3": 2350.224,
-  "stl_rel_volume_error": 3.7e-05,
+  "stl_volume_mm3": 2350.2154,
+  "stl_rel_volume_error": 3.9e-05,
   "print_bbox_mm": [
    14.515,
    49.756,
    8.0
   ],
   "bed_zmin": 0.0,
-  "stl_sha256": "c707d3331439e69b102f910f79546cad2324ffcc8e5cbd5ae7ceedab45307b32",
-  "step_sha256": "367721488f158a35a294df316a7f4f3c63977ea73c3200c2500319031577c6fb",
-  "source_sha256": "112c8268eae3f11141ec3606184028b78882ccd039230eca06a3efe8bf6d61b0",
-  "shape_sha256": "b98ebfaf9e7bb47c91293bd6d1564d783fa18208aac31e48dd2fae2cdee897c4"
+  "stl_sha256": "107b48d952e4b960530f6110585cd45706f2604340644983d663d405b5ea63de",
+  "step_sha256": "e22fbe18d7f57fddea0bcb9f9c99b47c230447632bada13c685cb16b6e536364",
+  "source_sha256": "51f62a3d1f120a77f6c036c2219356e25d82e40bc28e3b57838e5813327b1048",
+  "shape_sha256": "c61fdf6fa53ac741e88bc7a259be255bbce119f7066436dc92f6da07cbc94177"
  },
  {
   "order": "order1",
@@ -143,11 +143,11 @@
   "body": "MOUNT_H03_SO6_MIN_V2",
   "material": "MJF PA12S-HP 검정",
   "print_flip_about_X": false,
-  "cad_volume_mm3": 3063.791,
-  "stl_triangles": 6230,
+  "cad_volume_mm3": 3063.7581,
+  "stl_triangles": 25096,
   "stl_components": 1,
   "stl_bad_edges": 0,
-  "stl_volume_mm3": 3064.0307,
+  "stl_volume_mm3": 3063.9965,
   "stl_rel_volume_error": 7.8e-05,
   "print_bbox_mm": [
    68.618,
@@ -155,10 +155,10 @@
    8.0
   ],
   "bed_zmin": 0.0,
-  "stl_sha256": "c15098daa86e14f3133cceb010a59f0f0d3424c7593b17e3191e0568afb880e9",
-  "step_sha256": "200a9aa037b8e727a5be9e9755adb1f8a902171a731216fcb00443ea5dc2c0c1",
-  "source_sha256": "112c8268eae3f11141ec3606184028b78882ccd039230eca06a3efe8bf6d61b0",
-  "shape_sha256": "4d8a8108c632266f71aa6d7c5ddf53aa48c653198feb1b953a5c1c0cc53d9b4a"
+  "stl_sha256": "74cc545f7c7a48fc992fd786531d7d98980a27ccacadcdedce20d09c60a9e3b7",
+  "step_sha256": "a4d05b585796a719fcbcb9e8da848986610121efba787e3ad5e45c9254826570",
+  "source_sha256": "51f62a3d1f120a77f6c036c2219356e25d82e40bc28e3b57838e5813327b1048",
+  "shape_sha256": "00244e8f6c26f84f48db104fdd4dd41667178a9b150d843cd9e3210246508183"
  },
  {
   "order": "order1",
@@ -166,21 +166,21 @@
   "body": "CTRL_SNAP_TRIAL",
   "material": "MJF PA12S-HP 검정",
   "print_flip_about_X": true,
-  "cad_volume_mm3": 4921.7521,
-  "stl_triangles": 6948,
+  "cad_volume_mm3": 4921.747,
+  "stl_triangles": 24874,
   "stl_components": 1,
   "stl_bad_edges": 0,
-  "stl_volume_mm3": 4921.8122,
-  "stl_rel_volume_error": 1.2e-05,
+  "stl_volume_mm3": 4921.7579,
+  "stl_rel_volume_error": 2e-06,
   "print_bbox_mm": [
    36.181,
    83.0,
    8.0
   ],
   "bed_zmin": 0.0,
-  "stl_sha256": "ae910b5e5d0d02f99476ec2c4608c5d79c1f4f73c9a1b79efdb25c992da4b2de",
-  "step_sha256": "78a6084f47205b85594b31267623e7d03673a5833c2e205d74c7f531771df159",
-  "source_sha256": "ac85100a5957e79a6b9d279288dfbf47df288fc94d308e5fb25d249317580846",
-  "shape_sha256": "62156b4fabd790dba1ea0f91cde264c086e915ba5ec6d4849cfbad83e2830ea4"
+  "stl_sha256": "278661ca900fd5671094144717c77d4217d5a29c9efcf8e3e243d17b42850fc3",
+  "step_sha256": "0c97712250ad75462ba650b4bab40299a05eda11e641192c1d6c39a360a16d42",
+  "source_sha256": "8aef7a9e16c5a2e3bbc6908b6c00cdc0aed0349075de2f6441a835a76824bf30",
+  "shape_sha256": "6b2c96419352fba2414be9646bc22bb6073b4edb9564290d4a2ff95a91b3c451"
  }
 ]

@@ -7,8 +7,8 @@ and a 1.1 mm thin-bezel test rib, 8001 resin). build_seam_v5.py puts them into m
   - Dropped unused rows A (r2 latch notch) and B (flat top) from the B coupon, keeping row C (v5 plate layers).
   - Integrated 3 front-seam R pockets (S1: fit 0.15 / nut AF 4.0, S2: 0.25 / 4.2, S3: 0.35 / 4.4) along the +Y edge
     of the B coupon, tested against the single standalone SEAM_COUPON_L tab (dropping separate SEAM_COUPON_1/2).
-  - Replaced flat 4 mm insert holes with 4 protruding Ø8.0 bosses (total height 8 mm, hole depth 5 mm = 4 insert + 1
-    melt relief over Ø3.4 bore), with the nominal Ø4.2 boss clipped on one side to 1.56 mm wall (matching mount SO4).
+  - Replaced flat 4 mm insert holes with 4 protruding Ø8.0 bosses (5 mm tall since 2026-12-22, total height 10 mm; hole
+    depth 5 mm = 4 insert + 1 melt relief over Ø3.4 bore), with the nominal Ø4.2 boss clipped on one side to 1.56 mm wall (matching mount SO4).
   - Extended boss_tab to 30 x 38 mm with a through window leaving a 1.1 x 18 x 6 mm thin-bezel test rib.
 """
 import math
@@ -27,7 +27,7 @@ CHAMFER = 3.0
 ROW_C_Y = 12.0                     # Y centre of row C switch holes from the coupon corner
 ROW_D_Y = 26.5                     # Y centre of row D hardware & SO insert bosses from the coupon corner
 COUPON_W = 43.5                    # coupon width Y: row C + row D + integrated seam-R pockets on +Y edge
-BOSS_PROTRUSION = 3.0              # SO insert boss protrusion below Z=0 (total Z -3..5 = 8 mm, matching mounts)
+BOSS_PROTRUSION = 5.0              # SO insert boss below Z=0: the whole 5 mm insert hole stands in the Ø8 boss, as on the mounts (Z 3..8)
 SO4_WALL = 1.56                    # mount SO4 minimum boss wall (reproduced on the nominal Ø4.2 boss #1)
 SO4_CLIP_INDEX = 1                 # index in ROW_D['INSERT'] for the nominal Ø4.2 boss
 # Row D: (name, X of each feature from the coupon corner); diameters come from the SMP_* parameters below
@@ -148,7 +148,7 @@ def emit(feature, sketch, doc):
     for i, x in enumerate(ROW_D['CB']):          # plate counterbore from the top over the M3 hole
         cyl(f'SMP_CB_{i}', X + x, y_d, f'SMP_cb_min + {i} * SMP_cb_step', 'SMP_T - TBD_so_cb_D', 'TBD_so_cb_D + 1')
         cyl(f'SMP_CB_HOLE_{i}', X + x, y_d, 'TBD_so_screw_D + TBD_so_clr', -1.0, 'SMP_T + 2')
-    for i, x in enumerate(ROW_D['INSERT']):      # SO insert: Ø8 boss protruding 3 mm below plate, 5 mm deep hole + M3 bore
+    for i, x in enumerate(ROW_D['INSERT']):      # SO insert: Ø8 boss below the plate, 5 mm deep hole inside it + M3 bore
         cyl(f'SMP_INS_BOSS_{i}', X + x, y_d, 'v5_so_boss_D', -BOSS_PROTRUSION, f'{BOSS_PROTRUSION:g} + 0.5', op='join')
         if i == SO4_CLIP_INDEX:
             # Clip -Y side of the nominal Ø4.2 boss to reproduce mount SO4's 1.56 mm minimum wall
@@ -239,7 +239,7 @@ def expected(values):
     for i in range(len(ROW_D['CB'])):
         cb = v['TBD_so_cb_D']
         vol -= disc(v['SMP_cb_min'] + i * v['SMP_cb_step']) * cb + disc(bore) * (T - cb)
-    # Row D: 4 protruding Ø8 SO insert bosses (Z -3..0) with 5 mm hole (Z -3..2) and Ø3.4 bore (Z 2..5)
+    # Row D: 4 protruding Ø8 SO insert bosses (Z -5..0) with 5 mm hole (Z -5..0) and Ø3.4 bore (Z 0..5)
     boss_r = v['v5_so_boss_D'] / 2
     ins_depth = v['v5_so_insert_hole_depth']
     for i in range(len(ROW_D['INSERT'])):

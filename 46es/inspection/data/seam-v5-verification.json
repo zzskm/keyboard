@@ -3,16 +3,16 @@
  "inputs": {
   "inspection/scripts/verify_seam_v5.py": "ast:f614a9217ae03e5f85529bd564cfa900b4ca24f2215785bbdad7206079593126",
   "tools/parts_v5.py": "ast:4be5b9e893ae0de7fc487b37275d1f0ec0ddd04830a72bc7bf25add19d4423d6",
-  "model/46es_mount_seam_v5.sc": "112c8268eae3f11141ec3606184028b78882ccd039230eca06a3efe8bf6d61b0",
-  "model/ctrl_trials_v5.sc": "ac85100a5957e79a6b9d279288dfbf47df288fc94d308e5fb25d249317580846",
-  "model/parameters_seam_v5.csv": "d8ac3f162a6c4ab20da87ff3528f226ba553bd3125bf97a558b7f8ab78a18be3",
-  "inspection/data/seam-v5-baseline.json": "af1c49f91626427bf1e0af71ca0997aa78ace98bd92e663108f455ec23c7feff",
-  "inspection/data/seam-v5-print-set.json": "f31af763eed1c5986d8d544bd0662d869bfd19a203055dfe9fe629d64ad4591c",
-  "inspection/data/seam-v5-mjf-thin-wall.json": "1077c4823079995c7b302a71fd28c603b611b35ab2f24bf3441ed4f314280540",
-  "inspection/data/seam-v5-trial-print-set.json": "050f46093cf4410920d209564d109b1b6c2f6c1e27aa4a3ac45d4ae39e549ced"
+  "model/46es_mount_seam_v5.sc": "51f62a3d1f120a77f6c036c2219356e25d82e40bc28e3b57838e5813327b1048",
+  "model/ctrl_trials_v5.sc": "8aef7a9e16c5a2e3bbc6908b6c00cdc0aed0349075de2f6441a835a76824bf30",
+  "model/parameters_seam_v5.csv": "94ec8e12c8b364e403a4f959f9591353714e79569f0c1cde8e8bbef80f6f43ca",
+  "inspection/data/seam-v5-baseline.json": "730ae12414fe60eab0f109fff79311accd1d75785ae25c665e2521934e4ae6c3",
+  "inspection/data/seam-v5-print-set.json": "548445b51b8ab43db690c0d6ee0f4134560b785c712027eaf99671ecf81a23fa",
+  "inspection/data/seam-v5-mjf-thin-wall.json": "1a209fe1beb89b21c2ff0fac966809268292b0f1ca1dc5aa1e31ff976f7aca05",
+  "inspection/data/seam-v5-trial-print-set.json": "261c4d330c4e0c09d7914b6ae2d8c9ebb6739ca9a706ba3bd6014f4b80943e13"
  },
- "v5_sha": "112c8268eae3f11141ec3606184028b78882ccd039230eca06a3efe8bf6d61b0",
- "baseline_sha": "af1c49f91626427bf1e0af71ca0997aa78ace98bd92e663108f455ec23c7feff",
+ "v5_sha": "51f62a3d1f120a77f6c036c2219356e25d82e40bc28e3b57838e5813327b1048",
+ "baseline_sha": "730ae12414fe60eab0f109fff79311accd1d75785ae25c665e2521934e4ae6c3",
  "baseline_bodies": 62,
  "print_set": [
   {
@@ -26,7 +26,7 @@
     8.0
    ],
    "wall_min_mm": 1.0,
-   "rel": 3.7e-05
+   "rel": 3.4e-05
   },
   {
    "file": "46es_v5_plate_R",
@@ -38,8 +38,8 @@
     95.33,
     8.0
    ],
-   "wall_min_mm": 1.047,
-   "rel": 1.9e-05
+   "wall_min_mm": 1.038,
+   "rel": 1.7e-05
   },
   {
    "file": "46es_v5_spine",
@@ -52,7 +52,7 @@
     5.45
    ],
    "wall_min_mm": null,
-   "rel": 4.5e-05
+   "rel": 4e-05
   },
   {
    "file": "46es_v5_ctrl_bracket",
@@ -65,7 +65,7 @@
     8.0
    ],
    "wall_min_mm": 1.0,
-   "rel": 9e-06
+   "rel": 6e-06
   },
   {
    "file": "46es_v5_cover_L",
@@ -77,8 +77,8 @@
     95.33,
     7.5
    ],
-   "wall_min_mm": 1.098,
-   "rel": 6e-06
+   "wall_min_mm": 1.095,
+   "rel": 5e-06
   },
   {
    "file": "46es_v5_cover_T",
@@ -90,7 +90,7 @@
     95.33,
     7.5
    ],
-   "wall_min_mm": 1.098,
+   "wall_min_mm": 1.095,
    "rel": 2e-06
   },
   {
@@ -103,8 +103,8 @@
     95.33,
     7.5
    ],
-   "wall_min_mm": 1.098,
-   "rel": 5e-06
+   "wall_min_mm": 1.095,
+   "rel": 4e-06
   },
   {
    "file": "46es_v5_rear_rest",
@@ -121,7 +121,7 @@
   }
  ],
  "bodies": 58,
- "timeline_active": 350,
+ "timeline_active": 347,
  "rear_rest_Z": [
   0.5,
   7.5
@@ -156,7 +156,7 @@
   "REF_M2_SEAM_FRONT",
   "REF_M2_SEAM_FRONT_NUT"
  ],
- "timeline": 357,
+ "timeline": 354,
  "sketches": 71,
  "params": 237,
  "cover_Z": [
@@ -168,7 +168,7 @@
   "COVER_L_DRAFT_TBD": {
    "top_Z": 19.0,
    "top_area_mm2": 2484.326,
-   "volume_mm3": 15571.147,
+   "volume_mm3": 15571.15,
    "floor_Z": 18.5,
    "floor_area_mm2": 29.199,
    "expected_mm2": 29.199
@@ -181,7 +181,7 @@
   "COVER_R_DRAFT_TBD": {
    "top_Z": 19.0,
    "top_area_mm2": 2524.426,
-   "volume_mm3": 15756.633
+   "volume_mm3": 15756.636
   }
  },
  "plate_supports": [
@@ -191,7 +191,7 @@
    "feature": "MOUNT_L_BODY",
    "top_Z": 8.0,
    "profile_area_mm2": 579.075,
-   "contact_area_mm2": 588.623
+   "contact_area_mm2": 844.523
   },
   {
    "mount": "MOUNT_R_PAIR_V3",
@@ -199,7 +199,7 @@
    "feature": "MOUNT_R_BODY",
    "top_Z": 8.0,
    "profile_area_mm2": 614.941,
-   "contact_area_mm2": 624.49
+   "contact_area_mm2": 1017.308
   },
   {
    "mount": "MOUNT_H02_SO3_MIN_V2",
@@ -207,7 +207,7 @@
    "feature": "MOUNT_REAR_BODY",
    "top_Z": 8.0,
    "profile_area_mm2": 142.585,
-   "contact_area_mm2": 103.212
+   "contact_area_mm2": 102.694
   },
   {
    "mount": "MOUNT_H02_SO3_MIN_V2",
@@ -223,7 +223,7 @@
    "feature": "MOUNT_FRONT_BODY",
    "top_Z": 8.0,
    "profile_area_mm2": 340.351,
-   "contact_area_mm2": 71.432
+   "contact_area_mm2": 71.43
   },
   {
    "mount": "MOUNT_H03_SO6_MIN_V2",
@@ -239,31 +239,31 @@
    "stl": "46es_v5_mount_L.stl",
    "sections": {
     "1.0": {
-     "section_area": 932.762,
+     "section_area": 932.757,
      "expected_area": 932.709,
-     "symmetric_difference_mm2": 0.0528,
-     "boundary_deviation_mm": 0.0034,
+     "symmetric_difference_mm2": 0.0483,
+     "boundary_deviation_mm": 0.0045,
      "ok": true
     },
     "2.5": {
-     "section_area": 902.136,
-     "expected_area": 902.078,
-     "symmetric_difference_mm2": 0.0604,
-     "boundary_deviation_mm": 0.0041,
+     "section_area": 857.647,
+     "expected_area": 857.614,
+     "symmetric_difference_mm2": 0.0348,
+     "boundary_deviation_mm": 0.0045,
      "ok": true
     },
     "3.6": {
-     "section_area": 579.12,
+     "section_area": 579.108,
      "expected_area": 579.075,
-     "symmetric_difference_mm2": 0.0454,
-     "boundary_deviation_mm": 0.0041,
+     "symmetric_difference_mm2": 0.0337,
+     "boundary_deviation_mm": 0.004,
      "ok": true
     },
     "6.0": {
-     "section_area": 579.12,
+     "section_area": 579.108,
      "expected_area": 579.075,
-     "symmetric_difference_mm2": 0.0454,
-     "boundary_deviation_mm": 0.004,
+     "symmetric_difference_mm2": 0.0335,
+     "boundary_deviation_mm": 0.0039,
      "ok": true
     }
    },
@@ -306,38 +306,38 @@
     ]
    },
    "plate_pads": 1,
-   "volume_mm3": 5664.451,
-   "layered_volume_mm3": 5664.467
+   "volume_mm3": 5619.955,
+   "layered_volume_mm3": 5620.003
   },
   "MOUNT_R_PAIR_V3": {
    "stl": "46es_v5_mount_R.stl",
    "sections": {
     "1.0": {
-     "section_area": 1032.009,
-     "expected_area": 1031.944,
-     "symmetric_difference_mm2": 0.0663,
+     "section_area": 1033.44,
+     "expected_area": 1033.384,
+     "symmetric_difference_mm2": 0.0582,
      "boundary_deviation_mm": 0.005,
      "ok": true
     },
     "2.5": {
-     "section_area": 978.75,
-     "expected_area": 978.692,
-     "symmetric_difference_mm2": 0.0903,
-     "boundary_deviation_mm": 0.0096,
+     "section_area": 922.891,
+     "expected_area": 922.852,
+     "symmetric_difference_mm2": 0.071,
+     "boundary_deviation_mm": 0.0097,
      "ok": true
     },
     "3.6": {
-     "section_area": 614.986,
+     "section_area": 614.971,
      "expected_area": 614.941,
-     "symmetric_difference_mm2": 0.0459,
-     "boundary_deviation_mm": 0.0041,
+     "symmetric_difference_mm2": 0.0313,
+     "boundary_deviation_mm": 0.0039,
      "ok": true
     },
     "6.0": {
-     "section_area": 614.986,
+     "section_area": 614.977,
      "expected_area": 614.941,
-     "symmetric_difference_mm2": 0.0461,
-     "boundary_deviation_mm": 0.004,
+     "symmetric_difference_mm2": 0.0371,
+     "boundary_deviation_mm": 0.0041,
      "ok": true
     }
    },
@@ -386,38 +386,38 @@
     ]
    },
    "plate_pads": 2,
-   "volume_mm3": 6119.668,
-   "layered_volume_mm3": 6119.676
+   "volume_mm3": 6066.676,
+   "layered_volume_mm3": 6066.715
   },
   "MOUNT_H02_SO3_MIN_V2": {
    "stl": "46es_v5_mount_H02_SO3.stl",
    "sections": {
     "1.0": {
-     "section_area": 550.642,
+     "section_area": 550.645,
      "expected_area": 550.634,
-     "symmetric_difference_mm2": 0.0111,
-     "boundary_deviation_mm": 0.0022,
+     "symmetric_difference_mm2": 0.0126,
+     "boundary_deviation_mm": 0.0024,
      "ok": true
     },
     "2.5": {
-     "section_area": 535.973,
+     "section_area": 535.968,
      "expected_area": 535.957,
-     "symmetric_difference_mm2": 0.0188,
+     "symmetric_difference_mm2": 0.0151,
      "boundary_deviation_mm": 0.0023,
      "ok": true
     },
     "3.6": {
-     "section_area": 142.593,
+     "section_area": 142.592,
      "expected_area": 142.585,
-     "symmetric_difference_mm2": 0.0084,
-     "boundary_deviation_mm": 0.0023,
+     "symmetric_difference_mm2": 0.0072,
+     "boundary_deviation_mm": 0.0021,
      "ok": true
     },
     "6.0": {
-     "section_area": 142.593,
+     "section_area": 142.594,
      "expected_area": 142.585,
-     "symmetric_difference_mm2": 0.0084,
-     "boundary_deviation_mm": 0.0023,
+     "symmetric_difference_mm2": 0.0096,
+     "boundary_deviation_mm": 0.0024,
      "ok": true
     }
    },
@@ -436,37 +436,37 @@
    },
    "pin_reliefs": {},
    "plate_pads": 3,
-   "volume_mm3": 2350.138,
+   "volume_mm3": 2350.123,
    "layered_volume_mm3": 2350.15
   },
   "MOUNT_H03_SO6_MIN_V2": {
    "stl": "46es_v5_mount_H03_SO6.stl",
    "sections": {
     "1.0": {
-     "section_area": 471.246,
+     "section_area": 471.241,
      "expected_area": 471.225,
-     "symmetric_difference_mm2": 0.0218,
-     "boundary_deviation_mm": 0.0035,
+     "symmetric_difference_mm2": 0.0172,
+     "boundary_deviation_mm": 0.0029,
      "ok": true
     },
     "2.5": {
-     "section_area": 431.961,
+     "section_area": 431.951,
      "expected_area": 431.922,
-     "symmetric_difference_mm2": 0.041,
-     "boundary_deviation_mm": 0.0032,
+     "symmetric_difference_mm2": 0.0313,
+     "boundary_deviation_mm": 0.0031,
      "ok": true
     },
     "3.6": {
-     "section_area": 340.378,
+     "section_area": 340.373,
      "expected_area": 340.351,
-     "symmetric_difference_mm2": 0.0276,
-     "boundary_deviation_mm": 0.0033,
+     "symmetric_difference_mm2": 0.0234,
+     "boundary_deviation_mm": 0.0032,
      "ok": true
     },
     "6.0": {
      "section_area": 340.378,
      "expected_area": 340.351,
-     "symmetric_difference_mm2": 0.0277,
+     "symmetric_difference_mm2": 0.028,
      "boundary_deviation_mm": 0.0033,
      "ok": true
     }
@@ -486,7 +486,7 @@
    },
    "pin_reliefs": {},
    "plate_pads": 1,
-   "volume_mm3": 3063.791,
+   "volume_mm3": 3063.758,
    "layered_volume_mm3": 3063.814
   }
  },
@@ -557,9 +557,9 @@
    2.5
   ],
   "bore_radii_mm": [
-   1.6999999999999857,
-   1.699999999999983,
-   1.699999999999985
+   1.6999999999999984,
+   1.6999999999999984,
+   1.6999999999999984
   ],
   "bore_radial_clearances_mm": [
    0.2,
@@ -571,8 +571,8 @@
    4.5
   ],
   "insert_hole_radii_mm": [
-   2.1000000000000063,
-   2.1000000000000054
+   2.099999999999995,
+   2.099999999999995
   ],
   "boss_wall_min_mm": 2.1,
   "check": "SolidCraft XY sections of the left mount at SO2 + the reference M3 cylinder"
@@ -582,36 +582,36 @@
    "file": "46es_v5_cover_L",
    "material": "8001 레진 투명",
    "volume_cm3": 15.57,
-   "wall_min_mm": 1.098,
-   "stl_volume_rel_err": 6e-06
+   "wall_min_mm": 1.095,
+   "stl_volume_rel_err": 5e-06
   },
   {
    "file": "46es_v5_cover_T",
    "material": "8001 레진 투명",
    "volume_cm3": 14.18,
-   "wall_min_mm": 1.098,
+   "wall_min_mm": 1.095,
    "stl_volume_rel_err": 2e-06
   },
   {
    "file": "46es_v5_cover_R",
    "material": "8001 레진 투명",
    "volume_cm3": 15.76,
-   "wall_min_mm": 1.098,
-   "stl_volume_rel_err": 5e-06
+   "wall_min_mm": 1.095,
+   "stl_volume_rel_err": 4e-06
   },
   {
    "file": "46es_v5_plate_L",
    "material": "MJF PA12S-HP 검정",
    "volume_cm3": 38.31,
    "wall_min_mm": 1.0,
-   "stl_volume_rel_err": 3.7e-05
+   "stl_volume_rel_err": 3.4e-05
   },
   {
    "file": "46es_v5_plate_R",
    "material": "MJF PA12S-HP 검정",
    "volume_cm3": 40.5,
-   "wall_min_mm": 1.047,
-   "stl_volume_rel_err": 1.9e-05
+   "wall_min_mm": 1.038,
+   "stl_volume_rel_err": 1.7e-05
   }
  ]
 }

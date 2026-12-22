@@ -111,16 +111,22 @@ SO_ANCHORS = {
     'SO5': ('R', (278.519, 6.520), ('REF_SO_dX5 - TBD_pcb0_dx', 'REF_SO_dY5 - TBD_pcb0_dy')),
     'SO6': ('FRONT', (130.881, 6.520), ('REF_SO_dX6 - TBD_pcb0_dx', 'REF_SO_dY6 - TBD_pcb0_dy')),
 }
-# name -> (mount, numeric anchor, slot axis, half straight length, head recess)
-# H05 keeps the shorter v4 slot (0.9) next to the left edge and has no head recess
-# (a 4.4 recess would leave 0.36 mm to the edge); its head sits on the frame top.
+# name -> (mount, numeric slot centre, slot axis, half straight length, head seat)
+# Head seat: True = a CASE_HEAD_W stadium at CASE_HEAD_Z; EAR = the whole Z 3 step pocket around the screw is lowered
+# to CASE_HEAD_Z instead (H05/H06 sit in ears at the case side walls, where a stadium would leave a wall under 1 mm).
+# Every case screw therefore clamps the same 2.0 mm, the thickness of the r2 bottom plate the stock screws held.
+# The slot axis follows the direction each post is expected to be off: H05 was measured 0.40 mm left of GH60 (M08),
+# as on the Wilmore case (0.39); H06 is 0.52 (Wilmore) to 0.83 mm (r2 plate) right of it, so its slot runs along X
+# and is centred CASE_SLOT_DX outward (reach -0.6..+1.2 with the M2 play). H04 keeps the mount R position along X.
+EAR = 'ear'
+CASE_SLOT_DX = {'H06': 0.3}
 CASE_ANCHORS = {
     'H01': ('L', (25.1993, 66.6992), 'X', 1.0, True),
-    'H05': ('L', (3.70934, 38.0988), 'X', 0.9, False),
+    'H05': ('L', (3.70934, 38.0988), 'X', 0.9, EAR),
     'H02': ('REAR', (128.2, 47.6), 'Y', 1.0, True),
     'H03': ('FRONT', (190.4994, 9.3993), 'Y', 1.0, True),
     'H04': ('R', (260.0499, 66.6992), 'Y', 1.0, True),
-    'H06': ('R', (281.29076, 38.0988), 'Y', 1.0, True),
+    'H06': ('R', (281.29076 + CASE_SLOT_DX['H06'], 38.0988), 'X', 0.7, EAR),
 }
 
 
@@ -253,17 +259,15 @@ def check_drawing(drawing):
         expected[suffix].append(('hole', name, Point(anchor).buffer(SO_BORE_D / 2, quad_segs=32)))
     for name, (suffix, anchor, axis, half, head) in CASE_ANCHORS.items():
         expected[suffix].append(('hole', name, slot(anchor, axis, half, CASE_SLOT_W)))
-        if head:
+        if head is True:
             expected[suffix].append(('recess', name, slot(anchor, axis, half, CASE_HEAD_W)))
     for suffix, items in expected.items():
         drawn = {'hole': list(drawing['holes'][suffix]), 'recess': list(drawing['recesses'][suffix])}
         for kind, name, shape in items:
             match = min(drawn[kind], key=lambda p: p.centroid.distance(shape.centroid), default=None)
-            # a clipped recess (H06 meets the outline) moves its centroid; its profile is still checked below
             if match is None or match.centroid.distance(shape.centroid) > (0.02 if kind == 'hole' else 0.3):
                 raise ValueError(f'drawing {suffix}_{kind.upper()} layer has no profile at {name}')
             drawn[kind].remove(match)
-            # A recess may be clipped by the outline (H06); a hole may not.
             if not shape.buffer(0.03).covers(match) or (kind == 'hole' and match.area < 0.97 * shape.area):
                 raise ValueError(f'drawing {name} {kind} differs from the parametric fastener')
             if not outlines[suffix].covers(match):
@@ -370,6 +374,14 @@ def feather_edges(material, cuts, limit=MIN_WALL - 0.02, min_area=0.15, min_exte
     return found
 
 
+def ear_pocket(name, head, outline, step_pockets):
+    """The Z 3 step pocket around a side-wall case screw; its floor becomes the head seat (CASE_HEAD_Z)."""
+    hit = [p for p in step_pockets if p.intersects(head)]
+    if len(hit) != 1 or not hit[0].buffer(1e-6).covers(head.intersection(outline)):
+        raise ValueError(f'{name}: the screw head at the slot ends leaves its ear pocket')
+    return hit[0]
+
+
 def profiles(drawing=None):
     """Everything the generator extrudes, as plan geometry per mount, plus expected sections."""
     drawing = drawing or read_drawing()
@@ -387,9 +399,12 @@ def profiles(drawing=None):
         bosses = {name: clean(Point(a).buffer(BOSS_D / 2, quad_segs=48).intersection(outline).intersection(flange_keep()))
                   for name, a in so.items()}
         slots = {name: slot(a, axis, half, CASE_SLOT_W) for name, (a, axis, half, _) in case.items()}
-        heads = {name: slot(a, axis, half, CASE_HEAD_W) for name, (a, axis, half, head) in case.items() if head}
-        reliefs = pin_reliefs(outline, pads, list(bosses.values()), list(heads.values()), keys)
         pads_union = unary_union(pads)
+        step_pockets = parts(clean(outline.difference(pads_union)))
+        heads = {name: slot(a, axis, half, CASE_HEAD_W) for name, (a, axis, half, head) in case.items() if head is True}
+        ears = {name: ear_pocket(name, slot(a, axis, half, CASE_HEAD_W), outline, step_pockets)
+                for name, (a, axis, half, head) in case.items() if head == EAR}
+        reliefs = pin_reliefs(outline, pads, list(bosses.values()), [*heads.values(), *ears.values()], keys)
         for name, boss in bosses.items():
             wall = inserts[name].boundary.distance(boss.boundary)
             if boss.geom_type != 'Polygon' or wall < BOSS_WALL_MIN - 1e-6:
@@ -401,7 +416,6 @@ def profiles(drawing=None):
             hit = [k['index'] for k in keys if boss.intersects(k['body'].buffer(SWITCH_BODY_CLR, join_style='mitre'))]
             if hit:
                 raise ValueError(f'{name} boss meets switch bodies {hit}')
-        step_pockets = parts(clean(outline.difference(pads_union)))
         # Switch bodies above SWITCH_BODY_Z: cut the pads where a 13.98 housing (+0.15) overlaps.
         nut = None
         if suffix == 'FRONT':
@@ -418,7 +432,7 @@ def profiles(drawing=None):
                     thin = [r for r in parts(pad.difference(hit)) if r.buffer(-MIN_WALL / 2).is_empty]
                     clearances[(i, key['index'])] = unary_union([hit, *thin]).buffer(0)
         for name, land in lands.items():
-            blockers = list(reliefs.values()) + list(heads.values()) + list(slots.values()) + ([nut] if nut else [])
+            blockers = [*reliefs.values(), *heads.values(), *ears.values(), *slots.values(), *([nut] if nut else [])]
             if any(land.intersection(b).area > 1e-6 for b in blockers):
                 raise ValueError(f'{name} land (AF {LAND_AF}) is cut by a relief, case fastener or nut clearance')
         # Every pocket and hole keeps an MJF wall to the outline; a thinner spot is a drawing problem.
@@ -428,10 +442,11 @@ def profiles(drawing=None):
                 raise ValueError(f'{suffix} {name}: wall to the outline is {wall:.3f} < {MIN_WALL}; widen the drawing there')
         out[suffix] = dict(mount=mount, outline=outline, pads=pads, step_pockets=step_pockets,
                            bores=bores, inserts=inserts, bosses=bosses,
-                           lands=lands, slots=slots, heads=heads, reliefs=reliefs, clearances=clearances, nut=nut)
+                           lands=lands, slots=slots, heads=heads, ears=ears, reliefs=reliefs, clearances=clearances,
+                           nut=nut)
         # No knife-edge of material next to anything the generator cuts, in any Z band.
-        cuts = [*bores.values(), *inserts.values(), *slots.values(), *heads.values(), *reliefs.values(),
-                *clearances.values(), *([nut] if nut else [])]
+        cuts = [*bores.values(), *inserts.values(), *slots.values(), *heads.values(), *ears.values(),
+                *reliefs.values(), *clearances.values(), *([nut] if nut else [])]
         for z0, z1, shape in layers(out[suffix]):
             for part in feather_edges(shape, cuts):
                 x, y = part.representative_point().coords[0]
@@ -444,7 +459,7 @@ def layers(profile):
     """Plan material of one mount per prismatic Z band: [(z0, z1, polygon), ...]."""
     outline, pads = profile['outline'], unary_union(profile['pads'])
     through = unary_union(list(profile['bores'].values()) + list(profile['slots'].values()))
-    pockets = unary_union(list(profile['heads'].values()))
+    pockets = unary_union([*profile['heads'].values(), *profile['ears'].values()])
     reliefs = unary_union(list(profile['reliefs'].values())) if profile['reliefs'] else Polygon()
     clearances = unary_union(list(profile['clearances'].values())) if profile['clearances'] else Polygon()
     nut = profile['nut'] or Polygon()
@@ -512,8 +527,10 @@ def emit(feature, sketch, profile_set):
             # Extend exterior open edges +0.5 mm past the outline so SolidCraft never faces coplanar side tangency,
             # while keeping every interior wall facing the Z 8 plateau exact.
             cut_poly = clean(pocket.union(pocket.buffer(0.5, join_style='mitre').difference(p['outline'])))
-            sk = sketch(f'SK_MOUNT_{suffix}_POCKET_{i}', plane('TBD_frame_T'), ring(cut_poly))
-            extrude(f'MOUNT_{suffix}_POCKET_{i}', sk, 'plate_top_Z - TBD_plate_T - TBD_frame_T + 0.1', 'cut', mount)
+            ear = any(pocket.equals(e) for e in p['ears'].values())
+            floor = '(TBD_frame_T - TBD_case_head_H)' if ear else 'TBD_frame_T'
+            sk = sketch(f'SK_MOUNT_{suffix}_POCKET_{i}', plane(floor), ring(cut_poly))
+            extrude(f'MOUNT_{suffix}_POCKET_{i}', sk, f'plate_top_Z - TBD_plate_T - {floor} + 0.1', 'cut', mount)
         for (i, key), hit in p['clearances'].items():
             sk = sketch(f'SK_MOUNT_{suffix}_PAD_{i}_SWITCH_{key}', plane('TBD_frame_T + TBD_standoff_H - 3 - 0.05'),
                         ring(hit))
@@ -529,11 +546,12 @@ def emit(feature, sketch, profile_set):
             cylinder(f'MOUNT_{suffix}_{name}_INSERT', expr, 'TBD_frame_T', 'v5_so_insert_hole_depth + 0.1',
                      '(v5_so_insert_hole_D) / 2', mount)
         for name, (anchor, axis, half, head) in ((n, v[1:]) for n, v in CASE_ANCHORS.items() if v[0] == suffix):
-            expr = (f'CAND_{name}_X', f'CAND_{name}_Y')
+            dx = CASE_SLOT_DX.get(name, 0)
+            expr = (f'(CAND_{name}_X + {dx:g})' if dx else f'CAND_{name}_X', f'CAND_{name}_Y')
             half_expr = 'TBD_case_adjust' if half == CASE_ADJUST else str(half)
             stadium(f'MOUNT_{suffix}_{name}_SLOT', expr, axis, half_expr, 'TBD_case_screw_D + TBD_case_screw_clr',
                     -1.0, 'plate_top_Z - TBD_plate_T + 2', mount)
-            if head:
+            if head is True:
                 stadium(f'MOUNT_{suffix}_{name}_HEAD', expr, axis, half_expr, 'TBD_case_head_D + TBD_case_head_clr',
                         'TBD_frame_T - TBD_case_head_H',
                         'plate_top_Z - TBD_plate_T - (TBD_frame_T - TBD_case_head_H) + 0.1', mount)

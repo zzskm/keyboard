@@ -1,6 +1,6 @@
 """Front seam between the plate halves: a half-lap tab on plate L over a pocket in plate R, one M2 screw from above
-and a nut in the underside of R. Also the order-1 seam coupons, built by the same code: two double-ended pieces that
-test both variants (COUPON_PIECES).
+and a nut in the underside of R. Also the order-1 seam coupon, built by the same code: one L tab (COUPON_PIECES)
+that is tried in the three R pockets (VARIANTS S1/S2/S3) along the edge of the B coupon (tools/coupon_v5.py).
 
 2026-11-10 (decision, docs/design.md): the v4 dovetail tab with a shallow nut pocket open to the seam face became a
 straight half-lap with a locating hook and a closed press-fit nut pocket.
