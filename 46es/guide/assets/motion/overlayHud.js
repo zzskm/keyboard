@@ -120,7 +120,7 @@ export function createOverlayHud(domRefs, metrics, callbacks = {}) {
       const hx = clamp(p111.x + 54, 20, SVG_W - 136);
       const hy = (p110.y + p111.y) / 2;
 
-      parts.push(`<g opacity="${bbox.opacity.toFixed(3)}" font-family="IBM Plex Mono, monospace">`);
+      parts.push(`<g opacity="${bbox.opacity.toFixed(3)}" font-family="IBM Plex Sans KR, Malgun Gothic, sans-serif">`);
       parts.push(
         `<line x1="${p000.x.toFixed(1)}" y1="${(p000.y + 12).toFixed(1)}" x2="${p100.x.toFixed(1)}" y2="${(p100.y + 12).toFixed(1)}" stroke="${PALETTE.orangeCss}" stroke-width="2"/>` +
         `<rect x="${(wx - 74).toFixed(1)}" y="${(wy - 18).toFixed(1)}" width="148" height="34" rx="3" fill="${PALETTE.bgCss}" stroke="${PALETTE.orangeCss}" stroke-width="1.5"/>` +

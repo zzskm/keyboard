@@ -334,6 +334,10 @@ def check_viewports(page, shot_prefix, data):
             box = page.locator('#motion-canvas').bounding_box()
             assert box['x'] >= 0 and box['x'] + box['width'] <= vw + 1, (label, step['id'], box)
         page.screenshot(path=f'{shot_prefix}vp-{label}-step.png')
+        if vw == 390:
+            hidden = page.evaluate("Array.from(document.querySelectorAll('.docs .tbl')).filter(t => t.scrollWidth > t.clientWidth + 1).length")
+            assert not hidden, f'{hidden} tables are cut off at {label}'
+            assert page.locator('.docs td:not([data-label])').count() == 0
         results[label] = 'ok'
     return results
 

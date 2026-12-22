@@ -190,9 +190,11 @@ def step_renders(spec, config, ctx, bodies_of):
                 style += [dict(body=n, color=look["highlight"]) for n in names]
             elif pid not in hot and pid.startswith("COVER_"):
                 style += [dict(body=n, opacity=0.35) for n in names]
+            elif pid not in hot and pid.startswith("PLATE_"):       # the CAD tells the halves apart by colour, the 3D view does not
+                style += [dict(body=n, color=look["plate"]) for n in names]
         out.append(dict(id=f"st-{step['id']}", show=[n for names in bodies.values() for n in names], style=style, size=look["size"],
                         camera=dict(target=[round((a + b) / 2, 2) for a, b in zip(lo, hi)],
-                                    yaw=round(math.radians(step["view"]["az"]), 4), pitch=round(math.radians(step["view"]["el"]), 4),
+                                    yaw=round(math.radians(-step["view"]["az"]), 4), pitch=round(math.radians(step["view"]["el"]), 4),
                                     distance=round(look["distance_per_width"] * wide / step["view"].get("zoom", 1), 1), fov=look["fov"])))
     return out
 
@@ -376,7 +378,7 @@ def s_issues(s, ctx):
 
 
 def s_parts(s, ctx):
-    rows, thin, small = "", [], []
+    rows, small = "", []
     for p in s["printed"]:
         for b in p["bodies"]:
             if b not in ctx.bodies:
@@ -385,10 +387,8 @@ def s_parts(s, ctx):
         dims = ctx.dims(p["bodies"][0])
         size = " × ".join(f"{x:.0f}" for x in dims)
         d = sorted(dims, reverse=True)
-        if d[0] < 30 or d[1] < 30:
+        if not (d[2] >= 5 or (d[0] >= 10 and d[2] >= 2)):   # JLC3DP, MJF and SLA (model/print_v5/README.md)
             small.append(tag_strip(ctx.text(p["label"])))
-        elif d[2] < 10:
-            thin.append(tag_strip(ctx.text(p["label"])))
         rows += (f"<tr><td>{ctx.text(p['label'])}<small><code>{html.escape(', '.join(p['bodies']))}</code></small></td>"
                  f'<td class="num">{p.get("qty", 1)}</td><td class="num">{vol:.1f} cm³</td><td class="num">{size}</td>'
                  f"<td>{ctx.text(p.get('orient', ''))}</td><td>{ctx.text(p.get('note', ''))}</td></tr>")
@@ -396,11 +396,8 @@ def s_parts(s, ctx):
     printed = ('<div class="tbl wide"><table><thead><tr><th>출력 부품</th><th>수량</th><th>부피</th><th>X × Y × Z mm</th>'
                f'<th>출력 방향</th><th>내용</th></tr></thead><tbody>{rows}</tbody></table></div>')
     auto_note = f"부피와 크기는 모델에서 읽은 값이다(합계 {total:.1f} cm³)."
-    if small:
-        auto_note += f" JLC3DP 최소 부품 크기 30 × 30 × 10보다 작은 부품: {', '.join(small)}."
-    if thin:
-        auto_note += f" 두께가 10보다 얇은 부품: {', '.join(thin)}."
-    auto_note += " 접수 가능 여부를 업체에 확인한다."
+    auto_note += (f" JLC3DP의 최소 부품 크기(5 × 5 × 5 또는 10 × 2 × 2)보다 작은 부품: {', '.join(small)}." if small else
+                  " 모든 부품이 JLC3DP의 최소 부품 크기(5 × 5 × 5 또는 10 × 2 × 2)를 넘는다.")
     hw_rows = "".join(f"<tr><td>{ctx.text(h['item'])}</td><td class=\"num\">{ctx.text(h['qty'])}</td>"
                       f"<td>{ctx.text(h['spec'])}</td><td>{ctx.text(h['decide'])}</td></tr>" for h in s["hardware"])
     hardware = ('<div class="tbl mid"><table><thead><tr><th>구매품</th><th>수량</th><th>규격·후보</th><th>정할 것</th></tr></thead>'
@@ -541,6 +538,18 @@ def s_steps(s, ctx):
     return sec_open(s, ctx) + f'<div class="stack">{intro}<ol class="steps">{lis}</ol></div></section>'
 
 
+def label_cells(page):
+    """Give every table cell the name of its column: on a phone each row becomes a card with those names (motion.css)."""
+    def table(m):
+        names = [tag_strip(h) for h in re.findall(r"<th[^>]*>(.*?)</th>", m[0], re.S)]
+
+        def row(r):
+            column = iter(names)
+            return re.sub(r"<td", lambda _: f'<td data-label="{html.escape(next(column))}"', r[0])
+        return re.sub(r"<tr><td.*?</tr>", row, m[0], flags=re.S)
+    return re.sub(r"<table.*?</table>", table, page, flags=re.S)
+
+
 def s_table(s, ctx):
     head = "".join(f"<th>{ctx.text(c)}</th>" for c in s["columns"])
     rows = ""
@@ -602,7 +611,7 @@ def build_page(spec, ctx, model_name, model_sha, n_renders):
     errors = sum(1 for t in ev["timeline"] if t.get("error"))
     warnings = sum(1 for t in ev["timeline"] if t.get("warning"))
     dof_ok = all(s.get("dof") == 0 for s in ev["sketches"])
-    body = "".join(SECTIONS[s["type"]](s, ctx) for s in spec["sections"] if s["type"] in SECTIONS)
+    body = label_cells("".join(SECTIONS[s["type"]](s, ctx) for s in spec["sections"] if s["type"] in SECTIONS))
     stamp = datetime.date.today().isoformat()
     auto_foot = (f"모델 <code>{html.escape(model_name)}</code>(SHA-256 {model_sha[:12]}): 바디 {ev['body_count']}, "
                  f"피처 {len(ev['timeline'])}, 스케치 {len(ev['sketches'])}{'개 모두 dof 0' if dof_ok else ''}, "
