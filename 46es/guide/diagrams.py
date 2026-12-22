@@ -2,7 +2,7 @@
 
 Geometry comes from the same modules that build the CAD: the Pro Micro frame, pads and snap bracket from
 tools/ctrl_v5.py, switch positions and pins from tools/mounts_v5.py (make_key_dxf), mount outlines from the
-mount drawing, plate/spine extents from the evaluated review model. The matrix comes from
+mount drawing, plate extents from the evaluated review model. The matrix comes from
 firmware/46es_kbfirmware.json and guide/matrix_v5.json (switch number -> firmware key).
 
 Views use the guide's conventions: "bottom" = the module turned over about X as on the bench
@@ -21,8 +21,8 @@ sys.path.insert(0, str(ROOT / 'tools'))
 import ctrl_v5 as c  # noqa: E402
 from make_key_dxf import load_keys, rect  # noqa: E402
 import hardware_v5 as hw  # noqa: E402
-from mounts_v5 import (CASE_ANCHORS, MX_CONTACT_SIZE, MX_CONTACTS, MX_GUIDES, SO_ANCHORS, SO_BORE_D, SO_PLATES,  # noqa: E402
-                       profiles as mount_profiles)
+from mounts_v5 import (CASE_ANCHORS, MX_CONTACT_SIZE, MX_CONTACTS, MX_GUIDES, REAR_MOUNT, REAR_WIRE_W, REAR_WIRE_Y,  # noqa: E402
+                       SO_ANCHORS, SO_BORE_D, SO_PLATES, profiles as mount_profiles)
 import seam_v5  # noqa: E402
 
 FONT = "IBM Plex Sans KR, Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif"
@@ -34,7 +34,6 @@ PLATE, PLATE_EDGE = '#eef1ee', '#9aa49f'
 RISK, RISK_SOFT = '#ae352e', '#f6dedb'
 BOARD, PAD_GOLD = '#24564a', '#d9a640'
 ACCENT = '#0e6a75'
-SPINE_GROOVES_Y = (49.0, 64.0, 72.0)     # spine underside wire grooves (v4 CAD; the guide text cites the same Y)
 LEGENDS = {'BSPC': '⌫', 'PGUP': 'PgUp', 'PGDN': 'PgDn', 'SCLN': ';', 'QUOT': "'", 'COMM': ',', 'DOT': '.', 'SLSH': '/',
            'ESC': 'Esc', 'TAB': 'Tab', 'LCTL': 'Ctrl', 'LGUI': 'Win', 'RALT': 'AltGr', 'UP': '↑', 'LEFT': '←',
            'DOWN': '↓', 'RGHT': '→', 'SPC': 'Spc'}
@@ -180,7 +179,6 @@ def greedy_path(points):
 # ------------------------------------------------------------------ wiring map
 def wiring_map(ctx, keys, pins, role):
     plates = [ctx.bodies[n]['bbox'] for n in ('PLATE_L_SPLIT_V1', 'PLATE_R_SPLIT_V1')]
-    spine = ctx.bodies['PLATE_SPINE_V1']['bbox']
     x_lo = min(b['min'][0] for b in plates) - 6
     x_hi = max(b['max'][0] for b in plates) + 6
     y_lo = min(b['min'][1] for b in plates) - 6
@@ -208,11 +206,9 @@ def wiring_map(ctx, keys, pins, role):
             if max(abs(ox0 - bb['min'][0]), abs(oy0 - bb['min'][1]), abs(ox1 - bb['max'][0]), abs(oy1 - bb['max'][1])) > .8:
                 raise SystemExit(f'diagrams: mount outline {suffix} does not match {name} in the review CAD')
         body.append(shape(prof['outline'], fill='url(#hatch)', stroke=RISK, width=1.2, extra=' stroke-opacity=".7"'))
-    body.append(box(*P(spine['min'][0], spine['min'][1]), *P(spine['max'][0], spine['max'][1]), fill='#d7dcd8',
-                    stroke=PLATE_EDGE, width=1))
-    half = ctx.params.get('spine_wire_W', 3.0) / 2
-    for gy in SPINE_GROOVES_Y:
-        body.append(box(*P(spine['min'][0] - 1.5, gy - half), *P(spine['max'][0] + 1.5, gy + half), fill=ACCENT))
+    rear, half = ctx.bodies[REAR_MOUNT]['bbox'], REAR_WIRE_W / 2
+    for gy in REAR_WIRE_Y:                   # open channels under the seam
+        body.append(box(*P(rear['min'][0] - 1.5, gy - half), *P(rear['max'][0] + 1.5, gy + half), fill=ACCENT))
     f = c.frame()
     body.append(box(*P(f['x0'], f['y0']), *P(f['x1'], f['y1']), fill=BOARD, stroke='#10302a', width=1.5))
     body.append(box(*P(f['x0'] - .75, f['yc'] - 3.8), *P(f['x0'] + 5.4, f['yc'] + 3.8), fill='#b9c2c9'))
@@ -265,7 +261,7 @@ def wiring_map(ctx, keys, pins, role):
         body.append(text(gx + 46, gy, desc, 12, INK, 'start', mono=True))
     y += 3 * 30 + 6
     marks = [(box(14, y - 9, 38, y + 9, fill='url(#hatch)', stroke=RISK, width=1.2), 'mount 자리 · 배선이 지나면 안 됨'),
-             (box(14, y - 4, 38, y + 4, fill=ACCENT), f'spine 배선 홈 Y {" · ".join(f"{g:.0f}" for g in SPINE_GROOVES_Y)} · 행 선이 이음을 건너는 곳'),
+             (box(14, y - 4, 38, y + 4, fill=ACCENT), f'가운데 뒤 mount의 배선 통로 Y {" · ".join(f"{g:.0f}" for g in REAR_WIRE_Y)} · 행 선이 이음을 건너는 곳'),
              (line([(14, y), (38, y)], ROW_COLORS[0], 4), '실선 = 행 선(색), 점선 = 열 선(C 번호)')]
     for i, (mark, desc) in enumerate(marks):
         gx = 14 + i * (W / 3)
@@ -678,7 +674,38 @@ def insert_panels(ctx):
             panel('튀어나오면 안 됨', .9, RISK, '✕', '③ 윗면보다 나오면 plate가 뜬다. 다시 데워 더 누른다.')]
 
 
-# ------------------------------------------------------------------ front seam
+# ------------------------------------------------------------------ seam: three half-laps
+SEAM_ORDER = (('FRONT', '① 앞'), ('REAR', '② 뒤'), ('MID', '③ 가운데'))     # the order the screws are tightened in
+
+
+def seam_overview():
+    """The whole seam from above: the three tabs of plate L in the pockets of plate R and the order of the screws."""
+    x0, x1, y0, y1, S = 113.0, 166.0, seam_v5.PLATE_FRONT_Y, seam_v5.PLATE_REAR_Y, 4.2
+    left, right = '#cfe3e6', '#e6e2d8'
+
+    def P(x, y):
+        return 12 + (x - x0) * S, 44 + (y1 - y) * S
+
+    line_l = [(x - seam_v5.SPLIT_GAP / 2, min(max(y, y0), y1)) for x, y in seam_v5.SPLIT_LINE]
+    line_r = [(x + seam_v5.SPLIT_GAP / 2, min(max(y, y0), y1)) for x, y in seam_v5.SPLIT_LINE]
+    b = [text(12, 16, '이음 3곳과 조이는 순서', 14, INK, 'start', 700),
+         poly([P(x0, y0), *[P(*q) for q in line_l], P(x0, y1)], fill=left, stroke=ACCENT, width=1.4),
+         poly([P(x1, y0), *[P(*q) for q in line_r], P(x1, y1)], fill=right, stroke='#8b8372', width=1.4)]
+    front = seam_v5.PRODUCTION
+    laps = {'FRONT': (*seam_v5.outlines(front), front.screw), **{n: (lap.tab, lap.pocket, lap.screw) for n, lap in seam_v5.LAPS.items()}}
+    for name, label in SEAM_ORDER:
+        tab, pocket, (sx, sy) = laps[name]
+        b.append(poly([P(*q) for q in pocket], fill='#ffffff', stroke='#8b8372', width=1.2))
+        b.append(poly([P(*q) for q in tab], fill=left, stroke=ACCENT, width=1.2))
+        cx, cy = P(sx, sy)
+        edge = P(max(x for x, _ in pocket), sy)[0]
+        b.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="{seam_v5.SCREW_HEAD_D / 2 * S:.1f}" fill="#4a525a"/>')
+        b.append(text(edge + 8, cy, label, 16, RISK, 'start', 700))
+    b.append(text(*P(121.5, 60), '왼쪽', 14, ACCENT, weight=700) + text(*P(154, 62), '오른쪽', 14, '#6b6353', weight=700))
+    b.append(text(P((x0 + x1) / 2, 0)[0], 34, '↑ 케이스 뒤쪽', 12, MUTED))
+    return svg(24 + (x1 - x0) * S, 56 + (y1 - y0) * S, ''.join(b), '이음 3곳을 위에서 본 모습과 조이는 순서')
+
+
 def seam_panels(ctx):
     m = seam_v5.PRODUCTION
     tab, pocket = seam_v5.outlines(m)
@@ -686,7 +713,7 @@ def seam_panels(ctx):
     X0, X1, S = 128.0, 154.0, 17.0
     LEFT, RIGHT = '#cfe3e6', '#e6e2d8'
     W = (X1 - X0) * S
-    out = []
+    out = [(seam_overview(), '이음은 세 곳이다. 왼쪽 plate의 탭 3개가 오른쪽 plate의 포켓에 얹힌다. 숫자 순서로 조인다.')]
 
     # ① drop the tab in from above (section through the screw)
     def section(lift, screw, title, extra):
@@ -719,11 +746,11 @@ def seam_panels(ctx):
     out.append((section(3.6, False, '위에서 내린다', lambda P: [
         arrow(*P(143.8, 16.2), *P(143.8, 13.4), RISK, 3.5, 11),
         text(P(sx, 0)[0], P(0, 7.0)[1], '너트를 먼저 눌러 끼운다', 13, RISK, weight=700)]),
-        '① 너트를 끼운 오른쪽 plate 위로 왼쪽 plate의 탭을 내린다(옆에서 자른 모습).'))
+        '너트를 끼운 오른쪽 plate 위로 왼쪽 plate의 탭을 내린다(앞 이음을 옆에서 자른 모습). 세 곳이 함께 앉는다.'))
     out.append((section(0, True, f'M2×{seam_v5.SCREW_L:g}으로 조인다', lambda P: [
         text(P(sx + 2.8, 0)[0], P(0, bottom + m.nut_D + .65)[1], f'너트 위 살 {m.floor - m.nut_D:.1f}', 13, RISK, 'start', 700),
         text(P(sx, 0)[0], P(0, 14.0)[1], '나사머리는 윗면 아래', 13, INK, weight=600)]),
-        f'② M2×{seam_v5.SCREW_L:g}을 가볍게 조인다. 너트 위 살이 {m.floor - m.nut_D:.1f} mm뿐이다.'))
+        f'M2×{seam_v5.SCREW_L:g}을 가볍게 조인다. 너트 위 살이 {m.floor - m.nut_D:.1f} mm뿐이다.'))
 
     # ③ plan: the hook only passes from above
     def Q(x, y):
@@ -739,7 +766,7 @@ def seam_panels(ctx):
     hx, hy = Q((seam_v5.NECK_END_X + seam_v5.TAB_END_X) / 2, seam_v5.TAB_Y[1] + seam_v5.HOOK_Y / 2)
     b.append(text(hx, hy, '턱', 14, RISK, weight=700))
     b.append(text(Q(X1 - .4, 0)[0], Q(0, 13.9)[1], '이 턱 때문에 옆으로는', 12, RISK, 'end', 600) + text(Q(X1 - .4, 0)[0], Q(0, 13.1)[1], '들어가지 않는다', 12, RISK, 'end', 600))
-    out.append((svg(W, 30 + 14 * S + 10, ''.join(b), '앞 이음을 위에서 본 모습'), f'③ 탭 끝의 턱이 좌우로 벌어지는 것을 막는다. 둘레 틈은 {m.fit:g} mm.'))
+    out.append((svg(W, 30 + 14 * S + 10, ''.join(b), '앞 이음을 위에서 본 모습'), f'앞 이음. 탭 끝의 턱이 좌우로 벌어지는 것을 막는다. 둘레 틈은 {m.fit:g} mm로 가장 작아서 여기가 자리를 정한다.'))
     return out
 
 

@@ -2,33 +2,45 @@
 
 The steps live in guide_v5.json (the section of type "assembly"), the parts and what each part is fixed to in
 assembly_v5.json ("attach"). A step says which parts it uses for the first time ("adds"), which earlier parts it puts in
-place again ("moves") and which earlier parts are not on the bench ("away"). problems() finds an order nobody can build,
-such as diodes before switches or the plate screwed into the case before it is wired; build_guide.py and
-tools/check_repository.py stop on it.
+place again ("moves"), which earlier parts are not on the bench ("away") and which parts leave the case in one piece at
+its end ("lift_out").
+
+The plate is screwed into the case twice. The first time it is bare: the case carries it while the switches are pressed
+in. Then the M3 screws come out, the module is lifted out and wired, and the same screws fix it for good. The rules name
+these moments FIXED, OUT and FINAL. problems() finds an order nobody can build, such as switches before FIXED or
+wiring before OUT; build_guide.py and tools/check_repository.py stop on it.
 """
 import fnmatch
 
-UNDERSIDE_WORK = 'soldering under the plate cannot be reached once the plate is screwed into the case'
+CLAMP = 'm3-upper'                                  # the screws between plate and case
+PLATES = ('PLATE_L_SPLIT_V1', 'PLATE_R_SPLIT_V1')
+FIXED, OUT, FINAL = '@fixed', '@out', '@final'      # the steps of the first fixing, the lift-out and the last fixing
+MOMENTS = {FIXED: 'the plate is first screwed into the case', OUT: 'the module is lifted out of the case',
+           FINAL: 'the last fixing in the case'}
+UNDER_PLATE = ('CTRL_BRACKET_SPLIT_V1', 'm2-nuts-bracket', 'm2-bracket', 'controller', 'diodes', 'matrix-wires')
+UNDERSIDE_WORK = 'the underside of the plate cannot be reached while the plate is screwed into the case'
 # (earlier, later, reason): `earlier` is used in an earlier step than `later`. PLACED_LATER parts are prepared early and
 # put in place in a later step; for them the later step counts.
-PLACED_LATER = ('magnets-cover',)
+PLACED_LATER = ('magnets-cover', 'COVER_L_DRAFT_TBD', 'COVER_T_DRAFT_TBD', 'COVER_R_DRAFT_TBD')
 ORDER = (
-    ('switches', 'm3-upper', UNDERSIDE_WORK),
-    ('diodes', 'm3-upper', UNDERSIDE_WORK),
-    ('matrix-wires', 'm3-upper', UNDERSIDE_WORK),
-    ('m2-bracket', 'm3-upper', UNDERSIDE_WORK),
-    ('m2-plate', 'm3-upper', 'the spine nuts are under the plate'),
-    ('m2-5', 'm2-plate', 'the tab drops in from above, so the seam closes before the spine holds both halves'),
-    ('m2-plate', 'diodes', 'the halves cannot be parted once wires cross the seam'),
     ('inserts', 'case-screws', 'the inserts are heat-set outside the case'),
-    ('case-screws', 'm3-upper', 'the case screws are under the plate'),
-    ('m3-upper', 'magnets-cover', 'the cover magnets hold on to the M3 heads'),
+    ('case-screws', FIXED, 'the case screws are under the plate'),
+    ('REAR_REST_1_V5', FIXED, 'the rest blocks carry the rear edge of the plate'),
+    ('m2-nut-seam', FIXED, 'the seam nuts are under the plate'),
+    ('m2-seam', FIXED, 'the three seam screws join the halves before the case holds them'),
+    (FIXED, 'switches', 'the case carries the seam while the switches are pressed in'),
+    ('switches', OUT, 'every switch goes in while the case carries the plate'),
+    *((OUT, pid, UNDERSIDE_WORK) for pid in UNDER_PLATE),
+    *((pid, FINAL, UNDERSIDE_WORK) for pid in UNDER_PLATE),
+    *((FINAL, pid, 'the covers hold on to the M3 heads') for pid in PLACED_LATER),
 )
-# Steps that must lie strictly between two others: (step id, after the part is fixed, before the part is fixed, reason)
+# Steps between two others: (step id, after the part is fixed or the moment, before the next one, reason). `press` may be
+# the step that ends with the lift-out: the seam is pressed first, while the case still carries it.
 GATES = (
-    ('test', 'controller', 'm3-upper', 'the electrical test comes after the wiring and before the case'),
+    ('trial', 'housing', FIXED, 'the mounts are lined up with the plate before it is fixed'),
     ('press', 'switches', 'diodes', 'gluing the seam is decided before the wiring'),
-    ('trial', 'housing', 'm3-upper', 'the mounts are lined up with the plate before it is fixed'),
+    ('test', 'controller', FINAL, 'the electrical test comes after the wiring and before the last fixing'),
+    ('test', 'matrix-wires', FINAL, 'the electrical test comes after the wiring and before the last fixing'),
 )
 CASE_PARTS = ('housing',)
 
@@ -130,20 +142,58 @@ def problems(steps, config, quantity, total):
     loose = set(quantity) - set(config['attach']) - {'housing', 'PLATE_L_SPLIT_V1', 'PLATE_R_SPLIT_V1'}
     if loose:
         found.append(f'attach says nothing about {sorted(loose)}')
+    moments, wrong = case_moments(steps, config)
+    found += wrong
+    when = {**first, **moments}
     for earlier, later, reason in ORDER:
-        if earlier in first and later in first and not first[earlier] < (fixed if later in PLACED_LATER else first)[later]:
-            found.append(f'{earlier} must come before {later}: {reason}')
+        if earlier in when and later in when and not when[earlier] < (fixed if later in PLACED_LATER else when)[later]:
+            found.append(f'{MOMENTS.get(earlier, earlier)} must come before {MOMENTS.get(later, later)}: {reason}')
+    if FIXED in moments and fixed.get('case-screws', -1) > moments[FIXED]:
+        found.append(f"{steps[fixed['case-screws']]['id']}: the case screws are turned under a fixed plate")
     for sid, after, before, reason in GATES:
         if sid not in ids:
             found.append(f'step {sid} is missing: {reason}')
-        elif after in fixed and before in fixed and not last_before(steps, after, before) < ids.index(sid) < fixed[before]:
+        elif after in when and before in when and not last_before(steps, after, when[before]) < ids.index(sid) < when[before]:
             found.append(f'step {sid} is out of place: {reason}')
+    if 'press' in ids and OUT in moments and ids.index('press') > moments[OUT]:
+        found.append('step press is out of place: the seam is pressed while the case carries it')
     return found
 
 
-def last_before(steps, pid, before):
-    """Last step that works on `pid` before `before` is fixed."""
-    end = max(i for i, s in enumerate(steps) if before in s.get('adds', []) or before in s.get('moves', []))
+def on_plate(config, parts):
+    """Those of `parts` that hang on the plate, directly or through another part, and so leave the case with it."""
+    found = {p for p in parts if p in PLATES}
+    while True:
+        more = {p for p in parts if p not in found and found & set(config['attach'].get(p, []))}
+        if not more:
+            return found
+        found |= more
+
+
+def case_moments(steps, config):
+    """({FIXED, OUT, FINAL: step index}, what is wrong with them): fixed, lifted out in one piece, fixed again."""
+    fixings = [i for i, s in enumerate(steps) if CLAMP in s.get('adds', []) or CLAMP in s.get('moves', [])]
+    lifts = [i for i, s in enumerate(steps) if s.get('lift_out')]
+    if len(fixings) != 2 or len(lifts) != 1:
+        return {}, [f'the plate must be fixed in the case twice and lifted out once, not {len(fixings)} and {len(lifts)} times']
+    (start, final), out = fixings, lifts[0]
+    found = []
+    if not start < out < final:
+        found.append('the module must be lifted out between the first and the last fixing')
+    for i, step in enumerate(steps):
+        shown = set(visible(steps, i))
+        if start <= i <= out and not {CLAMP, *PLATES, *CASE_PARTS} <= shown:
+            found.append(f"{step['id']}: the plate is screwed into the case, but not all of plate, case and M3 screws are there")
+        if out < i < final and shown & {CLAMP, *CASE_PARTS}:
+            found.append(f"{step['id']}: the module is out of the case, but the case or its M3 screws are there")
+    leaving, hanging = set(steps[out]['lift_out']), on_plate(config, visible(steps, out))
+    if leaving != hanging:
+        found.append(f"{steps[out]['id']}: the lift-out must take all that hangs on the plate and nothing else: {sorted(leaving ^ hanging)}")
+    return {FIXED: start, OUT: out, FINAL: final}, found
+
+
+def last_before(steps, pid, end):
+    """Last step before step `end` that works on `pid`."""
     hits = [i for i, s in enumerate(steps[:end]) if pid in s.get('adds', []) or pid in s.get('moves', [])]
     return hits[-1] if hits else len(steps)
 
@@ -156,7 +206,13 @@ def group_problems(config):
         late = [h for h in hosts if index[h] > index[pid]]
         if late:
             found.append(f"overview group {config['steps'][index[pid]]['code']}: {pid} lands before {late}")
+    lifts = [i for i, group in enumerate(config['steps']) if group.get('lift_out')]
+    if len(lifts) != 1:
+        return found + ['overview: exactly one group starts by lifting the module out of the case']
+    # one group is one scene: the module comes out at the start of the lift-out group and is fixed again at its end
+    index.update({FIXED: index[CLAMP], OUT: lifts[0] - .5, FINAL: lifts[0] + .5})
     for earlier, later, reason in ORDER:
-        if index[earlier] > index[later]:
-            found.append(f'overview: {earlier} must come before {later}: {reason}')
+        together = index[earlier] == index[later] and (earlier, later) == (FIXED, 'switches')     # needs its own scene
+        if index[earlier] > index[later] or together:
+            found.append(f'overview: {MOMENTS.get(earlier, earlier)} must come before {MOMENTS.get(later, later)}: {reason}')
     return found

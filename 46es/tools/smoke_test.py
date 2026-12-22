@@ -43,24 +43,51 @@ def guide_order_mutations():
         out[at[sid]][key] = change(out[at[sid]].get(key, []))
         return out
 
+    def moved(sid, before):
+        out = [s for s in steps if s['id'] != sid]
+        i = next(i for i, s in enumerate(out) if s['id'] == before)
+        return copy.deepcopy(out[:i] + [steps[at[sid]]] + out[i:])
+
+    # wrong order -> what the check must say about it (an order may be wrong in more than one way)
+    fixed, out, final = (work_steps.MOMENTS[k] for k in (work_steps.FIXED, work_steps.OUT, work_steps.FINAL))
     broken = {
-        'wiring before the switches': swapped('switch', 'wire'),
-        'plate in the case before the wiring': swapped('module', 'wire'),
-        'plate in the case before the electrical test': swapped('module', 'test'),
-        'covers before the plate is screwed down': swapped('cover', 'module'),
-        'case screws under a fixed plate': swapped('case-loose', 'module'),
-        'spine before the front seam': swapped('seam', 'spine'),
-        'a part used twice': edited('cover', 'adds', lambda v: v + ['switches']),
-        'a part never used': edited('module', 'adds', lambda v: []),
-        'work on a part that is set aside': edited('mcu', 'away', lambda v: v + ['controller']),
-        'a case step on the bench': edited('module', 'away', lambda v: v + ['housing']),
+        'wiring before the switches': (swapped('switch', 'wire'), f'{out} must come before diodes'),
+        'the last fixing before the wiring': (moved('module', 'wire'), f'matrix-wires must come before {final}'),
+        'the last fixing before the electrical test': (moved('module', 'test'), 'step test is out of place'),
+        'switches before the plate is fixed in the case': (moved('switch', 'case-tight'), f'{fixed} must come before switches'),
+        'the bracket before the module is lifted out': (moved('bracket', 'press'), f'{out} must come before CTRL_BRACKET_SPLIT_V1'),
+        'diodes before the module is lifted out': (moved('wire', 'press'), f'{out} must come before diodes'),
+        'wires before the module is lifted out': (moved('wire', 'press'), f'{out} must come before matrix-wires'),
+        'the plate in the case before the seam screws': (moved('seam', 'switch'), f'm2-seam must come before {fixed}'),
+        'wiring before the seam check': (moved('press', 'mcu'), 'step press is out of place: gluing'),
+        'the seam check left out': ([s for s in steps if s['id'] != 'press'], 'step press is missing'),
+        'the module never lifted out': (edited('press', 'lift_out', lambda v: []), 'fixed in the case twice and lifted out once'),
+        'the switches left behind by the lift-out': (edited('press', 'lift_out', lambda v: [p for p in v if p != 'switches']), 'the lift-out must take all'),
+        'the plate fixed only once': (edited('module', 'moves', lambda v: [p for p in v if p != 'm3-upper']), 'fixed in the case twice and lifted out once'),
+        'wiring with the case still there': (edited('wire', 'away', lambda v: [p for p in v if p != 'm3-upper']), 'the module is out of the case, but'),
+        'the first fixing gone while the switches go in': (edited('switch', 'away', lambda v: v + ['m3-upper']), 'the plate is screwed into the case, but'),
+        'covers before the plate is screwed down': (swapped('cover', 'module'), f'{final} must come before COVER_L_DRAFT_TBD'),
+        'case screws under a fixed plate': (edited('switch', 'moves', lambda v: v + ['case-screws']), 'the case screws are turned under a fixed plate'),
+        'mounts lined up after the first fixing': (swapped('trial', 'case-tight'), 'step trial is out of place'),
+        'a part used twice': (edited('cover', 'adds', lambda v: v + ['switches']), 'switches was already used'),
+        'a part never used': (edited('keycap', 'adds', lambda v: []), "no step uses ['keycaps']"),
+        'work on a part that is set aside': (edited('mcu', 'away', lambda v: v + ['controller']), 'set aside and used at once'),
+        'a case step on the bench': (edited('module', 'away', lambda v: v + ['housing']), 'but the case is not shown'),
     }
-    for what, order in broken.items():
-        assert work_steps.problems(order, config, pieces, total), f'the guide step check accepts: {what}'
-    old = copy.deepcopy(config)          # the published overview: wiring in the case, then plate, then switches
-    old['steps'] = [old['steps'][i] for i in (0, 3, 1, 2, 4, 5, 6)]
-    assert work_steps.group_problems(old), 'the overview check accepts wiring before the plate'
-    return len(broken) + 1
+    for what, (order, reason) in broken.items():
+        found = work_steps.problems(order, config, pieces, total)
+        assert any(reason in f for f in found), f'the guide step check accepts: {what} ({found})'
+
+    # the overview: (order of the groups, group that starts with the lift-out)
+    films = {'the published overview, wired and filled above the case, then fixed': ((0, 1, 3, 4, 2, 5, 6), 'G5-WIRE'),
+             'wiring before the plate': ((0, 4, 1, 2, 3, 5, 6), 'G5-WIRE'),
+             'the module never lifted out': (range(7), None),
+             'the module lifted out before the switches': (range(7), 'G4-SWITCH')}
+    for what, (order, lift) in films.items():
+        film = copy.deepcopy(config)
+        film['steps'] = [dict(film['steps'][i], lift_out=film['steps'][i]['code'] == lift) for i in order]
+        assert work_steps.group_problems(film), f'the overview check accepts: {what}'
+    return len(broken) + len(films)
 
 
 def main():
@@ -95,6 +122,10 @@ def main():
     seams = {'production': seam_v5.check(seam_v5.PRODUCTION, openings)}
     seams.update({name: seam_v5.check(variant) for name, variant in seam_v5.VARIANTS.items()})
 
+    # Middle and rear laps: walls, play, and the nut against the tops of the Rear mount below.
+    tops = mounts['REAR']['pads']
+    laps = {name: seam_v5.check_lap(lap, openings, tops) for name, lap in seam_v5.LAPS.items()}
+
     # Order-1 coupons put together (and the B coupon on the mounts): no overlap but where a joint is meant to touch.
     fits = coupon_v5.check_fits(coupon_v5.with_params(read('inspection/data/seam-v5-baseline.json')['values']))
 
@@ -102,7 +133,7 @@ def main():
     windows = cover_windows()
 
     orders = guide_order_mutations()
-    print(f'OK: {len(mounts)} mount profiles, {len(designs)} bracket seats, {len(seams)} seam variants, {len(windows)} cover windows, '
+    print(f'OK: {len(mounts)} mount profiles, {len(designs)} bracket seats, {len(seams)} seam variants, {len(laps)} laps, {len(windows)} cover windows, '
           f'{len(fits["overlap_mm2"])} coupon fits, {orders} wrong guide orders rejected '
           f'({time.perf_counter() - started:.1f} s, no SolidCraft)')
 

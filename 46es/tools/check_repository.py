@@ -226,7 +226,7 @@ def guide_checks(names):
     return work_step_checks(spec, config, names)
 
 
-GUIDE_PIECES = 197   # every physical piece of the keyboard; the matrix wires are drawn but not counted
+GUIDE_PIECES = 192   # every physical piece of the keyboard; the matrix wires are drawn but not counted
 
 
 def work_step_checks(spec, config, names):

@@ -158,19 +158,10 @@ split_bracket_gap,mm,0.3 mm,0.3,[candidate] roof-to-plate gap away from mounting
 split_M2_clear_D,mm,2.4 mm,2.4,[candidate] M2 clearance hole; actual hardware unconfirmed,false
 split_M2_head_D,mm,4.4 mm,4.4,[assumed envelope] M2 head diameter; hardware unconfirmed,false
 split_SO_bypass,mm,6 mm,6,[candidate] SO3/SO6 seam detour in +X; fixed original outline,false
-split_spine_W,mm,4 mm,4,[candidate] 3.8..4.2 mm; central stem width,false
-split_spine_bottom_Z,mm,3.05 mm,3.05,[v5 2026-11-11] stem underside = Rear mount frame top TBD_frame_T 3 + split_support_gap. Rear shim removed; was 4,false
-split_spine_seat_D,mm,0.5 mm,0.5,[candidate] plate underside pocket depth,false
-split_fit_X,mm,0.15 mm,0.15,[candidate] front locating recess side clearance; sample required,false
-split_fit_rear_Y,mm,0.4 mm,0.4,[candidate] rear locating recess lengthwise clearance,false
-split_nut_AF,mm,4.2 mm,4.2,"[candidate] M2 hex nut pocket AF, assumed metal nut AF4.0",false
-split_nut_depth,mm,1.8 mm,1.8,[candidate] pocket for assumed M2 nut thickness1.6,false
 split_H05_adjust,mm,0.9 mm,0.9,[candidate] H05 X arc-center adjustment ±0.9; M2 axis approx ±1.1 incl clearance,false
-split_support_Y,mm,56 mm,56,[candidate] H02 rear support; do not move over case screw,false
-split_support_gap,mm,0.05 mm,0.05,[assembly target] 0..0.1 mm spine bottom to Rear frame top after shim film; not as-printed accuracy,false
 split_flange_W,mm,2 mm,2,[candidate] interrupted perimeter flange width; switch guards required,false
 split_flange_H,mm,3 mm,3,"[candidate] underside flange depth, Z5..8 at default; mount top3",false
-split_M2_plate_seat_Z,mm,10.2 mm,10.2,"[2026-11-11] ISO 7380 M2×6 버튼헤드(머리 Ø3.5–3.8 × 1.3, 머리 윗면 Z11.5), 와셔 없음, 끝Z4.2. Plate 잔여 살1.7(spine seat)/2.2(bracket) 이상.",false
+split_M2_plate_seat_Z,mm,10.2 mm,10.2,"[2026-11-11] ISO 7380 M2×6 버튼헤드(머리 Ø3.5–3.8 × 1.3, 머리 윗면 Z11.5), 와셔 없음, 끝Z4.2. 브래킷 자리의 plate 잔여 살 2.2.",false
 split_gate_ear_Z,mm,4.8 mm,4.8,"[candidate] M2x5 low head below, 0.7 nominal clearance to mount top",false
 split_gate_cap_Z,mm,split_gate_ear_Z+1.6 mm,6.4,[검토 후보] ear 상면과 접촉. cap 아래6.4. PCB 위치와 독립.,false
 side_pair_bridge_W,mm,8 mm,8,[review v3] L/R pair connector width; existing mounting holes remain unchanged,false
@@ -181,8 +172,6 @@ seam_M2_X,mm,140.4 mm,140.4,[2026-11-10 tools/seam_v5.py] 앞 이음 M2 중심 X
 seam_M2_Y,mm,6.6 mm,6.6,[v4 2026-11-05] 앞 이음 M2 중심 Y(tab 폭 3.0~10.2 가운데),false
 seam_cb_D,mm,1.4 mm,1.4,"[2026-11-11 tools/seam_v5.py] tab 윗면 M2 머리 카운터보어 깊이. 1.2→1.4: ISO 7380 M2 버튼헤드 H1.3 → 머리 윗면 Z12.9(커버 밑면 Z13 아래), 머리 아래 tab 살 1.0",false
 seam_nut_D,mm,1.3 mm,1.3,[2026-11-10 tools/seam_v5.py] R 아랫면 M2 너트(AF4×1.6) 육각 포켓 깊이. 1.0→1.3: 닫힌 포켓이 너트 면을 잡는다. 너트는 0.3 아래로 나오고 포켓 위 살은 1.3,false
-spine_wire_W,mm,3 mm,3,[v4 2026-11-05] spine 줄기 아랫면 배선 홈 폭(Y). 행 배선이 seam을 건너는 곳,false
-spine_wire_H,mm,2.95 mm,2.95,"[v5 2026-11-11] spine 배선 홈 높이(Z, 줄기 밑면 split_spine_bottom_Z에서 위로). 홈 윗면 Z 6 유지: 남는 줄기 높이 2.5, 아래 mount 윗면 Z3까지 통로 3. 이전 2(밑면 Z 4)",false
 v5_key_margin,mm,1.0,1,"[v5 사용자 목표 2026-11-06] 키캡(실제 폭, 바닥 외곽) ↔ 커버 창 최소 여유. SK35_COVER_SILHOUETTE_V5 창 윤곽은 이 여유를 담는 고정 숫자(tools/build_seam_v5.py에서 재생성)",false
 v5_cover_silhouette_cell,mm,20.35,20.35,[v5 2026-11-10] 커버 창 실루엣 래스터 셀 크기. 키 블록마다 실제 키캡 폭(r2 칸 폭 아님)의 회전 셀 사각형을 합침. 키캡 18.05 + 2×v5_key_margin + 래스터·단순화 오차 0.3(시험값 16은 키캡 간격 0.31),false
 v5_cover_silhouette_close_r,mm,0.0,0,"[v5 2026-11-09] 오목 모서리 둥글림 반경(0 = 둥글림 없음, 직각 계단 유지)",false
@@ -210,6 +199,14 @@ v5_so_bore_D,mm,3.4 mm,3.4,[설계 2026-12-22] mount 프레임의 M3 관통홀. 
 v5_seam_fit,mm,0.15,0.15,[2026-11-10 tools/seam_v5.py] 앞 이음 tab 옆면·걸림 턱의 위치결정 여유(편측). 주문 1 B 쿠폰의 S2 포켓은 0.25,false
 v5_seam_nut_AF,mm,4.0,4,"[2026-11-10 tools/seam_v5.py] 앞 이음 너트 포켓 맞변(닫힌 육각, M2 너트 4.0을 눌러 끼움). 주문 1 B 쿠폰의 S2 포켓은 4.2",false
 v5_seam_tab_end_X,mm,147.4,147.4,[2026-11-10 tools/seam_v5.py] 앞 이음 tab 끝 X(L 조각의 오른쪽 끝). 걸림 턱은 X 144.2부터 +Y로 2.4,false
+v5_lap_tab_T,mm,2.6,2.6,[2026-12-22 tools/seam_v5.py] 뒤·가운데 반턱의 tab 두께(plate 윗면에서). 앞 이음은 seam_tab_T,false
+v5_lap_cb_D,mm,1.6,1.6,[2026-12-22 tools/seam_v5.py] 뒤·가운데 반턱의 M2 머리 자리 깊이. 머리 윗면이 커버 밑 0.3이라 커버에 회피 포켓이 없다,false
+v5_lap_M2_clear_D,mm,2.8,2.8,[2026-12-22 tools/seam_v5.py] 뒤·가운데 tab의 M2 구멍. 너트는 plate R에 있어 tab이 나사에서 편측 0.4 움직인다(위치는 앞 이음만 잡는다),false
+v5_lap_M2_head_D,mm,4.8,4.8,[2026-12-22 tools/seam_v5.py] 뒤·가운데 반턱의 M2 머리 자리 지름,false
+v5_lap_rear_M2_X,mm,140.4,140.4,[2026-12-22 tools/seam_v5.py] 뒤 반턱 M2 X,false
+v5_lap_rear_M2_Y,mm,86.3,86.3,[2026-12-22 tools/seam_v5.py] 뒤 반턱 M2 Y,false
+v5_lap_mid_M2_X,mm,134.9,134.9,[2026-12-22 tools/seam_v5.py] 가운데 반턱 M2 X,false
+v5_lap_mid_M2_Y,mm,38.7,38.7,[2026-12-22 tools/seam_v5.py] 가운데 반턱 M2 Y,false
 v5_rear_boss_1_X,mm,36.0,36,"[사진 추정·미실측 2026-11-09] PSD60 뒤 벽 안쪽 반원 보스 1 중심 X. 사용자 제공 KPrepublic 제품 사진을 H01–H06으로 사영 보정(잔차 ≤ 0.8, 기준점 하나씩 빼면 ±2–4). 실측 M22",false
 v5_rear_boss_2_X,mm,113.6,113.6,"[사진 추정·미실측 2026-11-09] PSD60 뒤 벽 안쪽 반원 보스 2 중심 X. 사용자 제공 KPrepublic 제품 사진을 H01–H06으로 사영 보정(잔차 ≤ 0.8, 기준점 하나씩 빼면 ±2–4). 실측 M22",false
 v5_rear_boss_3_X,mm,170.1,170.1,"[사진 추정·미실측 2026-11-09] PSD60 뒤 벽 안쪽 반원 보스 3 중심 X. 사용자 제공 KPrepublic 제품 사진을 H01–H06으로 사영 보정(잔차 ≤ 0.8, 기준점 하나씩 빼면 ±2–4). 실측 M22",false
@@ -233,6 +230,7 @@ ctrl5_hook_e,mm,0.4,0.4,"[v5 2단계 2026-11-09 시험 후보] 스냅 암 립이
 ctrl5_end_d,mm,0.98,0.98,"[v5 2단계 시험 후보] +X 끝 립·받침이 PCB 끝을 덮는 길이. 패드 열 사이에서만 덮고 크리스털(끝에서 0.7) 양옆으로 나눔. 12번 패드 링 끝 ↔ PCB 끝 0.39(검토 모델 참고 배치, M15 미실측). 시험편 자리 A 0.7 / C 1.2",false
 ctrl5_stop_gap,mm,1.0,1,[v5 2단계 시험 후보] 암 끝 바깥면 ↔ 레일. 해제 이동 겸 과변형 제한(시험편 자리 C 1.1),false
 ctrl5_clr_z,mm,0.15,0.15,"[v5 2단계 설계 후보] PCB 면 ↔ 립·받침 Z 여유(편측). 립 윗면 Z 1.85, 받침 Z 3.75",false
+ctrl5_nut_AF,mm,4.2,4.2,"[v5 2단계 2026-11-09, 매개변수로 2026-12-22] 브래킷 M2 너트 포켓 맞변. 아래가 열린 포켓에 너트를 돌지 않게 넣는다(이음 3곳의 닫힌 포켓은 v5_seam_nut_AF)",false
 ctrl5_M2_1_X,mm,121.7,121.7,"[v5 2단계 2026-11-09] 브래킷 M2 앞(옛 125, 17: 배선 5번 패드 위 0.8에 너트 보스). 미배선 1–4번 구역, 패드 열 사이",false
 ctrl5_M2_1_Y,mm,18.964485,18.964485,[v5 2단계 2026-11-09] 브래킷 M2 앞 Y = PCB 중심선 − 3.1,false
 ctrl5_M2_2_X,mm,121.7,121.7,"[v5 2단계 2026-11-09] 브래킷 M2 뒤(옛 125, 25)",false

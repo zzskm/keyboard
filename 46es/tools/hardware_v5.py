@@ -1,5 +1,4 @@
-"""Reference hardware drawn in the production CAD: M2 screws and nuts at the spine, the SO M3 screws, heat-set inserts
-and magnets, PSD60 case screws. Hidden bodies for the guide and the clearance checks, never printed.
+"""Reference hardware drawn in the production CAD: the SO M3 screws, heat-set inserts and magnets, PSD60 case screws. Hidden bodies for the guide and the clearance checks, never printed.
 
 Moved out of model/seam_v5_base.json into code on 2026-11-10 (plan 4-5, step 3). The features are the base's, in
 the same order and with the same expressions; they now run after the base timeline. Only their own features touch
@@ -8,16 +7,11 @@ The same day the base lost the REF_M2_LAP_1..4 chain (20 features) and MIN_V2_RE
 created four lap screws with nuts and deleted them again.
 
 Positions are the base's fixed numbers, some carrying the float noise of their v4 evaluation (6.494000000000001);
-they are kept bit for bit. REF_M2_PLATE_1/2 (bracket B screws) come from ctrl_v5.
+they are kept bit for bit. The M2 screws and nuts come from the parts they hold: REF_M2_PLATE_1/2 (bracket) from ctrl_v5,
+REF_M2_SEAM_* (laps) from seam_v5.
 """
-import math
-
-# M2 screws through the plate halves and the spine (spine_v5.SCREWS), nut under the spine: REF_M2_PLATE_3..6
-SPINE_SCREWS = [(3, 126.381, 42.0), (4, 135.381, 42.0), (5, 121.881, 83.0), (6, 142.881, 83.0)]
-SPINE_SCREW_L = 6
 # ISO 7380 M2 button head (2026-11-11, was the low-head NBK SSH-M2-6 4 x 1.1): k 1.3, dk 3.5 drawn at its max 3.8
 M2_HEAD_H, M2_HEAD_D = 1.3, 3.8
-SPINE_NUT_Z, SPINE_NUT_H, SPINE_NUT_AF = 5.2, 1.6, 4
 # SO fasteners (2026-11-12): the stock black M3x10 button head goes from the plate counterbore floor (Z 9.5) through
 # the heat-set insert in the mount boss (Z 4-8) and the frame bore, its tip 0.5 below the mount (case cavity). Until
 # 2026-11-12 an M3x4 above and an M3x5 below held a 6 mm brass hex standoff. Magnet above each screw head.
@@ -35,17 +29,6 @@ CASE_SCREW_L, CASE_HEAD_H = 5, 1.3
 Z_AXIS = [0.0, 0.0, 1.0]
 
 
-def hex_sketch(x, y, across_flats):
-    """Fixed hexagon with a vertex on +X, point ids as the app writes a closed polyline."""
-    r = across_flats / math.sqrt(3)
-    ids = ['l1.start'] + [f'l{i}.end' for i in range(1, 6)]
-    points = [dict(fixed=True, id='origin', pos=[0.0, 0.0])]
-    points += [dict(fixed=False, id=ids[i], pos=[x + r * math.cos(math.radians(60 * i)), y + r * math.sin(math.radians(60 * i))])
-               for i in range(6)]
-    curves = [dict(a=i, b=i % 6 + 1, construction=False, fixed=True, id=f'l{i}', type='line') for i in range(1, 7)]
-    return dict(constraints=[], counters=dict(l=6), curves=curves, points=points)
-
-
 def emit(feature):
     """Append the reference hardware to the timeline through build_seam_v5.helpers' feature()."""
     def screw(name, x, y, z, length, radius, head_z, head_h, head_r):
@@ -54,16 +37,6 @@ def emit(feature):
         feature('cylinder', f'{name}_HEAD_JOIN', axis=Z_AXIS, base=[x, y, head_z], height=head_h, operation='join',
                 participants=[name], radius=head_r)
 
-    for i, x, y in SPINE_SCREWS:
-        name = f'REF_M2_PLATE_{i}'
-        screw(name, x, y, f'split_M2_plate_seat_Z-{SPINE_SCREW_L}', SPINE_SCREW_L, '(2 mm) / 2',
-              'split_M2_plate_seat_Z', str(M2_HEAD_H), f'({M2_HEAD_D:g} mm) / 2')
-        sk = feature('sketch', f'{name}_NUT_SK', sketch=hex_sketch(x, y, SPINE_NUT_AF),
-                     plane=dict(base=dict(name='XY', type='origin'), distance=str(SPINE_NUT_Z), type='offset'))
-        feature('extrude', f'{name}_NUT_HEX', body_names=[f'{name}_NUT'], operation='new_body', profiles=dict(type='all'),
-                extent=dict(convention='total_distance', direction='positive', distance=str(SPINE_NUT_H)), sketch=sk)
-        feature('cylinder', f'{name}_NUT_THREAD_VOID', axis=Z_AXIS, base=[x, y, SPINE_NUT_Z - 0.2], height='2',
-                operation='cut', participants=[f'{name}_NUT'], radius='(2 mm) / 2')
     for i, x, y in STANDOFFS:
         screw(f'REF_SO{i}_M3_UPPER', x, y, M3_SEAT_Z - M3_L, M3_L, '(3 mm) / 2',
               M3_SEAT_Z, str(M3_HEAD_H), str(M3_HEAD_R))

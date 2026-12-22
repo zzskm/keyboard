@@ -3,8 +3,8 @@
 model/mounts_cadcraft_phase1.dxf is the plan-view source: each mount outline is
 extruded full-height (Z 0-8) as one monolithic body, then only the functional
 step-down pockets (Z 3-8, outside the drawn top plateaus: switch 16.5 mm
-openings, plate downturned flanges, case fastener access, and the Rear spine
-channel) are cut away (2026-11-22 simplification). Fastener holes, integrated
+openings, plate downturned flanges, case fastener access) are cut away
+(2026-11-22 simplification). Fastener holes, integrated
 SO insert seats and head recesses follow the document parameters at the GH60/SO
 anchors; the drawing's hole layers are checked against them.
 
@@ -17,6 +17,11 @@ around each Ø4.2 x 5 insert hole. The upper M3 (stock black M3x10 button head)
 runs through the plate, the insert and the frame bore. Pin reliefs are derived
 from the switch layout (make_key_dxf) and the KS-3X1 pin positions, so a
 changed outline gets its reliefs recomputed.
+
+Rear mount since 2026-12-22 (decision: the seam spine is gone): it carries both
+plate halves along the seam, so its top is the whole outline less what must pass
+(rear_pads): the three row-wire channels, the H02 screw, the nut of the middle
+lap and the switch openings. The drawing keeps only its SO3 plateau.
 
 Used by tools/build_seam_v5.py (feature emission) and
 inspection/scripts/verify_seam_v5.py (expected section profiles).
@@ -76,6 +81,13 @@ PAD_FLANGE_CLEARANCE = 0.3
 SWITCH_BODY_Z = 4.95               # TBD_frame_T + TBD_standoff_H - 3 - 0.05: nothing above this under a switch body
 SWITCH_BODY_CLR = 0.15
 MIN_WALL = 1.0                     # MJF
+# Rear mount top: open channels for the three row wires that cross the seam (floor FRAME_T, so 5 high), the driver and
+# head access over H02, and the clearances to the switch openings and to the nut of the middle lap (0.3 below plate R)
+REAR_WIRE_Y, REAR_WIRE_W = (49.0, 64.0, 72.0), 4.0
+H02_ACCESS_W = 6.0
+REAR_OPENING_CLR, LAP_NUT_CLR = 0.3, 0.6
+REAR_SO3_Y = 82.5                  # behind this line the drawn SO3 plateau is used as it is
+REAR_SO3_JOIN_Y = 88.0             # the seam plateau runs on beside it up to here
 # Document parameters of the SO insert bosses (added by build_seam_v5.py to the production and mount-only models)
 PARAMS = [
     ('v5_so_insert_D', f'{INSERT_D:g} mm', '[보유품 2026-11-12] SO 열압입 인서트 외경. 원형 황동 M3 인서트 20개(외경 Ø5 × 높이 4, '
@@ -186,6 +198,31 @@ def flange_keep():
     return box(x0 + c, y0 + c, x1 - c, y1 - c)
 
 
+def rear_pads(outline, so3):
+    """Top plateaus of the Rear mount from its outline and the drawn SO3 plateau."""
+    openings = unary_union([Polygon(rect(k['x'], k['y'], 16.5, 16.5, k['rot'])) for k in load_keys(.693, .667)])
+    openings = openings.buffer(REAR_OPENING_CLR, join_style='mitre')
+    x0, y0, x1, y1 = outline.buffer(1).bounds
+    _, h02, axis, half, _ = CASE_ANCHORS['H02']
+    cuts = [box(x0, y - REAR_WIRE_W / 2, x1, y + REAR_WIRE_W / 2) for y in REAR_WIRE_Y]
+    cuts.append(slot(h02, axis, half, H02_ACCESS_W))
+    cuts.append(box(x0, y0, x1, seam_v5.LAPS['MID'].screw[1] + seam_v5.NUT_CORNER_R + LAP_NUT_CLR))
+    front = outline.intersection(box(x0, y0, x1, REAR_SO3_Y)).difference(unary_union([*cuts, openings]))
+    front = front.buffer(-MIN_WALL).buffer(MIN_WALL, join_style='mitre').intersection(front)      # no slivers
+    beside = outline.intersection(box(x0, REAR_SO3_Y - 0.5, x1, REAR_SO3_JOIN_Y)).difference(openings)
+    pads = unary_union([front, beside, so3]).simplify(0.005)
+    return sorted((p for p in parts(pads) if p.area > 8), key=lambda p: (p.bounds[1], p.bounds[0]))
+
+
+def plain(pocket):
+    """A pocket with a plateau standing free inside, cut into pieces without holes: a sketch profile is a plain outline."""
+    if not pocket.interiors:
+        return [pocket]
+    x, (x0, y0, x1, y1) = Polygon(pocket.interiors[0]).centroid.x, pocket.buffer(1).bounds
+    return [q for half in (box(x0, y0, x + 0.02, y1), box(x - 0.02, y0, x1, y1))
+            for piece in parts(pocket.intersection(half)) for q in plain(piece)]
+
+
 def read_drawing(path=DRAWING):
     """Outlines, pads and the hole/relief layers of the CADCraft drawing."""
     entities = list(ezdxf.readfile(path).modelspace())
@@ -232,9 +269,10 @@ def read_drawing(path=DRAWING):
         'R': sorted([p for p in layer0 if p.bounds[0] >= 239], key=lambda p: -p.bounds[3]),
         'REAR': sorted(polylines('REAR_PLATE_SEATS'), key=lambda p: (p.bounds[1], p.bounds[0])),
     }
-    for suffix, count in [('L', 1), ('R', 2), ('REAR', 3), ('FRONT', 1)]:
+    for suffix, count in [('L', 1), ('R', 2), ('REAR', 1), ('FRONT', 1)]:
         if len(pads[suffix]) != count or any(not p.is_valid for p in pads[suffix]):
             raise ValueError(f'{suffix} must have {count} valid plate pad profiles')
+    pads['REAR'] = rear_pads(outlines['REAR'], pads['REAR'][0])
     # Pads are drawn to the rail edges; keep them clear of the plate's downturned flanges.
     keep = flange_keep()
     pads = {suffix: [clean(p.intersection(keep)) for p in shapes] for suffix, shapes in pads.items()}
@@ -402,7 +440,7 @@ def profiles(drawing=None):
                   for name, a in so.items()}
         slots = {name: slot(a, axis, half, CASE_SLOT_W) for name, (a, axis, half, _) in case.items()}
         pads_union = unary_union(pads)
-        step_pockets = parts(clean(outline.difference(pads_union)))
+        step_pockets = [q for p in parts(clean(outline.difference(pads_union))) for q in plain(p)]
         heads = {name: slot(a, axis, half, CASE_HEAD_W) for name, (a, axis, half, head) in case.items() if head is True}
         ears = {name: ear_pocket(name, slot(a, axis, half, CASE_HEAD_W), outline, step_pockets)
                 for name, (a, axis, half, head) in case.items() if head == EAR}

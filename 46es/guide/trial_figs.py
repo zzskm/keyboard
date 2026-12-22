@@ -25,6 +25,7 @@ ROOT = Path(__file__).resolve().parent.parent
 COUPON, MATE, TAB = '#a9c6e8', '#b5d69a', '#dfe9ee'
 EDGE, INK = '#3c4852', '#1a2128'
 STEEL, BRASS, MAGNET = '#59636c', '#d9a640', '#8c959d'
+LAP_NAMES = {'MID': '가운데', 'REAR': '뒤'}
 SMOOTH = 0.06                                # mm: facets of the round walls
 LIGHT = (-0.45, -0.75)                       # plan direction the light comes from
 
@@ -194,6 +195,9 @@ def placed():
     ax, ay = mate_v5.from_plate(seam_v5.R_EDGE_X, seam_v5.TAB_Y[0])
     bx, by = cp._seam_to_coupon(seam_v5.R_EDGE_X, seam_v5.TAB_Y[0], cp.SEAM_R_U0['S1'])
     out['coupon_seam'] = cp._place(coupon, lambda s: translate(s, ax - bx, ay - by), lambda z: z + top - T)
+    (ax, ay), (bx, by) = (mate_v5.on_rail(seam_v5.R_EDGE_X, seam_v5.TAB_Y[0]),
+                          cp._seam_to_coupon(seam_v5.R_EDGE_X, seam_v5.TAB_Y[0], cp.LAP_U0))
+    out['coupon_laps'] = cp._place(coupon, lambda s: translate(rotate(s, 90, origin=(bx, by)), ax - bx, ay - by), lambda z: z + top - T)
     (x0, y0), (x1, y1) = cp._cover_to_tab(*cp.BOSS_AT), mate_v5.from_plate(*cp.BOSS_AT)
     out['tab_cover'] = cp._place(tab, lambda s: affine_transform(s, [0, 1, 1, 0, x1 - y0, y1 - x0]), lambda z: top + t - z)
 
@@ -245,6 +249,8 @@ def part_panels(p):
     for name, u0 in cp.SEAM_R_U0.items():
         x, y = cp._seam_to_coupon(*seats[name].screw, u0)
         a.note((x, y, T - seats[name].tab_T), name, 0, -58, 18, d.RISK, weight=700)
+    for name, (_, (x, y), lap) in cp.lap_pockets().items():
+        a.note((x, y, T - lap.tab_T), LAP_NAMES[name], 0, -84, 18, d.RISK, weight=700)
     a.note((X + 14, Y + cp.ROW_C_Y - 8.6, T), f'{first:g}', 0, 0, 14)
     a.note((X + 7 * v['SMP_pitch'] - 6, Y + cp.ROW_C_Y - 8.6, T), f'{last:g}', 0, 0, 14)
     a.note((X + 1.5, Y + 1.5, T), '깎인 모서리 = 가장 작은 쪽', 0, 92, 15, anchor='start')
@@ -262,6 +268,8 @@ def part_panels(p):
         offset = [o for n, _, o in mate_v5.ctrl_v5.trial_seats() if n == name][0]
         x, y = mate_v5.ctrl_v5.PCB_X + offset[0], mate_v5.ctrl_v5.PCB_Y + offset[1]
         b.note((x + 14, y + 9, top), f'{name}(점 {dots}개)' if dots else f'{name}(점 없음)', 40, -66, 16)
+    rail = mate_v5.rail_box().bounds
+    b.note((rail[2] - 2, (rail[1] + rail[3]) / 2 + 9, top), '이음 레일(탭 3개)', -90, 70, 18, d.RISK, weight=700)
     b.note((mate_v5.insert_x(0), mate_v5.INSERT_Y, top), 'mount 끝', 30, -58, 18, d.RISK, weight=700)
     b.note((mate_v5.insert_x(3), mate_v5.INSERT_Y, 1.5), '인서트 보스 4개', -30, 52, 15)
     b.note((mate_v5.REST_X, mate_v5.rest_face(), 5), '받침 블록', 20, 76, 15)
@@ -275,8 +283,8 @@ def part_panels(p):
     c.note((*cp._cover_to_tab(*cp.RELIEF_AT), t - .6), '나사머리 피하는 홈', -10, 76)
     rib = cp._tab_box(cp.TAB_WIN_X[0], cp.TAB_Y1 - cp.TAB_RIB_W, cp.TAB_WIN_X[1], cp.TAB_Y1).centroid
     c.note((rib.x, rib.y, t), f'얇은 살 {cp.TAB_RIB_W:g}', 30, -40)
-    return [(a.svg('B 쿠폰'), 'B 쿠폰(검정). plate에 파는 자리를 모았다. S1·S2·S3은 이음 포켓이고, 구멍은 깎인 모서리에서 멀수록 크다.'),
-            (b.svg('결합 시험편'), '결합 시험편(검정). 한 부품이며 떼어 쓰지 않는다. 양 끝과 가운데 세 자리를 따로 시험한다.'),
+    return [(a.svg('B 쿠폰'), 'B 쿠폰(검정). plate에 파는 자리를 모았다. S1·S2·S3과 가운데·뒤는 이음 포켓이고, 구멍은 깎인 모서리에서 멀수록 크다.'),
+            (b.svg('결합 시험편'), '결합 시험편(검정). 한 부품이며 떼어 쓰지 않는다. 양 끝, 이음 레일, 가운데 세 자리를 따로 시험한다.'),
             (c.svg('보스 탭'), '보스 탭(투명). 커버의 한 조각이다. 로고가 있는 면이 커버의 윗면이다.')]
 
 
@@ -291,7 +299,24 @@ def seam_view(p):
     hold = mate_v5.from_plate(mate_v5.STRIP_X0 + 9, 9)
     a.note((*hold, top + up), '여기를 잡는다', -40, -96, 25, d.ACCENT, weight=700)
     a.note((mate_v5.insert_x(1), mate_v5.INSERT_Y, top + up), '✕ 이 끝을 잡고 누르지 않는다', -110, -64, 24, d.RISK)
+    x0, y0, x1, y1 = mate_v5.rail_box().bounds
+    a.note(((x0 + x1) / 2, (y0 + y1) / 2 + 4, top + up), '✕ 레일도 손잡이로 쓰지 않는다', 20, 130, 24, d.RISK)
     return a.svg('결합 시험편의 탭을 B 쿠폰의 S1 포켓에 내린다')
+
+
+def laps_view(p):
+    a = View(62, 46, 5.2)
+    up, top = 16, p['top']
+    a.solid([(p['coupon_laps'], COUPON), (lifted(p['mate'], up), MATE)])
+    laps = {name: (mate_v5.on_rail(*at), tab_T) for name, _, at, tab_T, *_ in mate_v5.rail_laps()}
+    for name, label in (('FRONT', '① S1'), ('REAR', '② 뒤'), ('MID', '③ 가운데')):
+        (x, y), tab_T = laps[name]
+        a.drop((x, y), top + up - 5, top - 2)
+        a.note((x, y, top - tab_T), label, 60, 60, 25, d.RISK, 'start', weight=700)
+    x0, y0, x1, y1 = mate_v5.rail_box().bounds
+    a.note(((x0 + x1) / 2, (laps['FRONT'][0][1] + laps['MID'][0][1]) / 2, top + up), '이음 레일을 잡는다', -190, 40, 25, d.ACCENT, weight=700)
+    a.note((mate_v5.ctrl_v5.PCB_X + 3, (y0 + y1) / 2 - 18, top + up), '✕ 스냅 암은 누르지 않는다', -90, -84, 24, d.RISK)
+    return a.svg('결합 시험편의 이음 레일을 B 쿠폰의 S1, 가운데, 뒤 포켓에 한 번에 내린다')
 
 
 def cover_views(p):
@@ -299,9 +324,10 @@ def cover_views(p):
     a = View(62, 46, 9)
     x0 = p['coupon_seam'][0][1].bounds[0]
     near = box(x0 - 5, -230, x0 + v['SMP_margin'] + 3 * v['SMP_pitch'], mate_v5.STRIP_AT[1] + 3)      # three switch holes and the plate end
-    crop = lambda items: [(op, mate_v5.plan(s).intersection(near), z0, z1) for op, s, z0, z1 in items]
+    end = near.difference(box(mate_v5.RAIL_X0 - 1, -230, 1e3, 1e3))                                     # without the seam rail beside it
+    crop = lambda items, area=near: [(op, mate_v5.plan(s).intersection(area), z0, z1) for op, s, z0, z1 in items]
     up = 13
-    a.solid([(crop(p['mate']), MATE), (crop(p['coupon_seam']), COUPON)])
+    a.solid([(crop(p['mate'], end), MATE), (crop(p['coupon_seam']), COUPON)])
     seam_at, so, leg = (mate_v5.from_plate(*q) for q in (seam_v5.PRODUCTION.screw, mate_v5.SO6, mate_v5.LEGMAG_AT))
     cb = top - seam_v5.PRODUCTION.cb_D
     a.solid([(cylinder(*seam_at, seam_v5.SCREW_HEAD_D, cb, cb + seam_v5.SCREW_HEAD_H), STEEL)])
@@ -376,6 +402,7 @@ def groups():
     return {
         'trial-parts': part_panels(p),
         'trial-seam': [(seam_view(p), '탭을 S1에 위에서 내린다. S2와 S3도 같은 방법이다. plate 끝을 잡고 누른다.')],
+        'trial-laps': [(laps_view(p), '레일의 탭 3개를 S1, 가운데, 뒤 포켓에 한 번에 내린다. 숫자는 M2×6을 조이는 순서다.')],
         'trial-cover': [(cover[0], '조인 이음 위에 보스 탭을 얹는다. 로고가 있는 면이 위로 온다.'), (cover[1], '다 앉은 모습(나사와 자석을 지나게 자름).')],
         'trial-rest': [(rest[0], '결합 시험편을 뒤집어 놓고, B 쿠폰의 홈을 받침 블록에 내린다.'), (rest[1], '홈 옆을 자른 모습. 플랜지 밑면이 블록에 닿는다.'),
                        (rest[2], '홈 가운데를 자른 모습. 장부가 먼저 닿으면 안 된다.')],

@@ -56,7 +56,6 @@ PARTS = (
     *_rows('order2', [
         ('plate_L', 'PLATE_L_SPLIT_V1', MODEL, MJF, True),
         ('plate_R', 'PLATE_R_SPLIT_V1', MODEL, MJF, True),
-        ('spine', 'PLATE_SPINE_V1', MODEL, MJF, True),
         ('ctrl_bracket', 'CTRL_BRACKET_SPLIT_V1', MODEL, MJF, True),
         ('cover_L', 'COVER_L_DRAFT_TBD', MODEL, RESIN, True),
         ('cover_T', 'COVER_T_DRAFT_TBD', MODEL, RESIN, True),

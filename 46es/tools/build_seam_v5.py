@@ -5,16 +5,17 @@ logo floor on L, tools/cover_pattern_v5.py), a key-block silhouette window with 
 L/T/R split (straight split bands, cover_v5), and the magnet seats. The four mounts are extruded directly from the CADCraft drawing
 (tools/mounts_v5.py) and the Pro Micro bracket comes from tools/ctrl_v5.py (screwless
 snap, no gate). Three separate rest blocks stand on the PSD60 rear-wall bosses under the rear plate flanges
-(REAR_RESTS; the plates themselves carry no foot). The front seam of the plate halves (half-lap tab, M2, nut pocket)
-comes from tools/seam_v5.py. The base holds the plates; its reference-only switch envelopes and Wilmore housing stay suppressed (the review
-model re-enables the housing). The three cover pieces (tools/cover_v5.py, top decoration tools/cover_pattern_v5.py), the seam spine (tools/spine_v5.py) and
+(REAR_RESTS; the plates themselves carry no foot). The three half-laps that join the plate halves (tab, M2, nut pocket)
+come from tools/seam_v5.py. The base holds the plates; its reference-only switch envelopes and Wilmore housing stay suppressed (the review
+model re-enables the housing). The three cover pieces (tools/cover_v5.py, top decoration tools/cover_pattern_v5.py) and
 the reference screws, nuts and magnets (tools/hardware_v5.py) are code since 2026-11-10 and run after the base.
 
 model/seam_v5_base.json is source, one parameter or feature per line. It was cut from the v4 document on 2026-11-10
 (suppressed v4 mount/bracket chains, orphan sketches and dimensions dropped, the fixed v5 edits folded in, every
 body's BRep unchanged); the v4 file is in git history (tag 46es-pre-cleanup-2026-11-09 and earlier). Parts of it
-move into generator code step by step when the shape stays identical (plan 4-5): covers, spine and reference
-hardware, and since the 2026-11-10 seam redesign the front seam; the plate bodies themselves stay
+move into generator code step by step when the shape stays identical (plan 4-5): covers and reference
+hardware, and since the 2026-11-10 seam redesign the front seam. The seam spine (tools/spine_v5.py, its plate seats and
+four M2) was replaced by two more laps on 2026-12-22; the plate bodies themselves stay
 (their outlines and openings are the r2 drawing's sketches).
 
 Outputs: model/46es_mount_seam_v5.sc (production), model/ctrl_trials_v5.sc (order-1 trial parts: the mate coupon of
@@ -58,7 +59,6 @@ import cover_pattern_v5
 import hardware_v5
 import mate_v5
 import seam_v5
-import spine_v5
 from cad_eval_cache import seed as seed_evaluation
 from export_print_v5 import prebuild, seal_prebuilt
 from common import ROOT, CLI, sha, fingerprints, write_json
@@ -128,8 +128,8 @@ REFERENCE_FEATURES = ('HOUSING_OUTER_REF_WIL', 'HOUSING_CAVITY_TBD', 'HOUSING_PO
 # Everything the production CAD is generated from. check_repository.py recomputes these fingerprints and the
 # output hash, so a commit that changes an input without regenerating the CAD (or the reverse) fails CI.
 BUILD_INPUTS = ('tools/build_seam_v5.py', 'tools/mounts_v5.py', 'tools/ctrl_v5.py', 'tools/cover_v5.py',
-                'tools/cover_pattern_v5.py', 'tools/cover_logo_xifiction.json', 'tools/spine_v5.py', 'tools/hardware_v5.py', 'tools/seam_v5.py', 'tools/coupon_v5.py', 'tools/mate_v5.py',
-                'tools/make_key_dxf.py',
+                'tools/cover_pattern_v5.py', 'tools/cover_logo_xifiction.json', 'tools/hardware_v5.py', 'tools/seam_v5.py', 'tools/coupon_v5.py',
+                'tools/mate_v5.py', 'tools/make_key_dxf.py',
                 'model/mounts_cadcraft_phase1.dxf', 'inspection/data/features_by_panel.json',
                 'firmware/46es_kbfirmware.json', 'model/seam_v5_base.json')
 BUILD_RECORD = ROOT / 'model/seam_v5_build.json'
@@ -747,13 +747,33 @@ def switch_openings():
 
 
 def emit_seam(doc, feature, sketch):
-    """Front seam on the plate halves, right after the base timeline; its sketches are hidden like the base's."""
+    """The three laps on the plate halves, right after the base timeline; their sketches are hidden like the base's."""
     first = doc['next_id']
     seam_v5.emit(feature, sketch)
+    seam_v5.emit_laps(feature, sketch)
     doc['visibility']['hidden_sketches'] += [f['id'] for f in doc['features'] if f['id'] >= first and f['type'] == 'sketch']
 
 
-def check_seam(evaluated):
+LAP_PARAM_COMMENTS = (
+    '[2026-12-22 tools/seam_v5.py] 뒤·가운데 반턱의 tab 두께(plate 윗면에서). 앞 이음은 seam_tab_T',
+    '[2026-12-22 tools/seam_v5.py] 뒤·가운데 반턱의 M2 머리 자리 깊이. 머리 윗면이 커버 밑 0.3이라 커버에 회피 포켓이 없다',
+    '[2026-12-22 tools/seam_v5.py] 뒤·가운데 tab의 M2 구멍. 너트는 plate R에 있어 tab이 나사에서 편측 0.4 움직인다(위치는 앞 이음만 잡는다)',
+    '[2026-12-22 tools/seam_v5.py] 뒤·가운데 반턱의 M2 머리 자리 지름',
+    '[2026-12-22 tools/seam_v5.py] 뒤 반턱 M2 X', '[2026-12-22 tools/seam_v5.py] 뒤 반턱 M2 Y',
+    '[2026-12-22 tools/seam_v5.py] 가운데 반턱 M2 X', '[2026-12-22 tools/seam_v5.py] 가운데 반턱 M2 Y')
+
+
+def lap_params():
+    """Documentation parameters of the middle and rear laps: [(name, value)] from seam_v5.LAPS."""
+    rear, mid = seam_v5.LAPS['REAR'], seam_v5.LAPS['MID']
+    sizes = [(lap.tab_T, lap.cb_D, lap.clear_D, lap.head_D) for lap in (rear, mid)]
+    assert sizes[0] == sizes[1], sizes
+    return [*zip(('v5_lap_tab_T', 'v5_lap_cb_D', 'v5_lap_M2_clear_D', 'v5_lap_M2_head_D'), sizes[0]),
+            ('v5_lap_rear_M2_X', rear.screw[0]), ('v5_lap_rear_M2_Y', rear.screw[1]),
+            ('v5_lap_mid_M2_X', mid.screw[0]), ('v5_lap_mid_M2_Y', mid.screw[1])]
+
+
+def check_seam(evaluated, mounts):
     """The document's seam_* parameters and plate levels are the numbers tools/seam_v5.py drew; every variant passes
     its wall rules."""
     s, seam = seam_v5, seam_v5.PRODUCTION
@@ -770,11 +790,16 @@ def check_seam(evaluated):
                - s.RABBET_INNER_Y) < 1e-9
     assert abs(-values['TBD_pcb0_dy'] + values['TBD_plate_gap'] - s.PLATE_FRONT_Y) < 1e-9
     assert (seam.screw, s.FRONT_PAD_HOLE_R) == SEAM_NUT_CLEARANCE, SEAM_NUT_CLEARANCE
-    assert s.FRONT_PAD_HOLE_Z == PAD_ROOT_Z and s.SCREW_L == hardware_v5.SPINE_SCREW_L      # one M2 length (2026-12-22)
+    assert s.FRONT_PAD_HOLE_Z == PAD_ROOT_Z and s.SCREW_L == ctrl_v5.M2_L      # one M2 length (2026-12-22)
     openings = switch_openings()
     report = dict(production=s.check(seam, openings))
+    mount_tops = [p for profile in mounts.values() for p in profile['pads']]
+    report['laps'] = {name: s.check_lap(lap, openings, mount_tops) for name, lap in s.LAPS.items()}
+    for name, value in lap_params():
+        assert abs(values[name] - value) < 1e-9, (name, values[name], value)
     bodies = {b['name']: b for b in evaluated['bodies']}
-    for name in ('PLATE_L_SPLIT_V1', 'PLATE_R_SPLIT_V1', 'REF_M2_SEAM_FRONT', 'REF_M2_SEAM_FRONT_NUT'):
+    screws = [f'REF_M2_SEAM_{name}{part}' for name in ('FRONT', *s.LAPS) for part in ('', '_NUT')]
+    for name in ('PLATE_L_SPLIT_V1', 'PLATE_R_SPLIT_V1', *screws):
         assert bodies[name]['closed'], name
     assert abs(bodies['PLATE_L_SPLIT_V1']['bbox']['max'][0] - s.TAB_END_X) < 1e-6, bodies['PLATE_L_SPLIT_V1']['bbox']
     report['variants'] = {name: s.check(variant) for name, variant in s.VARIANTS.items()}
@@ -810,6 +835,7 @@ def ctrl_params():
          f"시험편 자리 A {a['end_d']} / C {t['end_d']}"),
         ('ctrl5_stop_gap', c.STOP_GAP, f"[v5 2단계 시험 후보] 암 끝 바깥면 ↔ 레일. 해제 이동 겸 과변형 제한(시험편 자리 C {t['stop_gap']})"),
         ('ctrl5_clr_z', c.CLR_Z, f'[v5 2단계 설계 후보] PCB 면 ↔ 립·받침 Z 여유(편측). 립 윗면 Z {c.CATCH_Z:.2f}, 받침 Z {c.SUPPORT_Z:.2f}'),
+        ('ctrl5_nut_AF', c.NUT_POCKET_AF, '[v5 2단계 2026-11-09, 매개변수로 2026-12-22] 브래킷 M2 너트 포켓 맞변. 아래가 열린 포켓에 너트를 돌지 않게 넣는다(이음 3곳의 닫힌 포켓은 v5_seam_nut_AF)'),
         ('ctrl5_M2_1_X', x1, '[v5 2단계 2026-11-09] 브래킷 M2 앞(옛 125, 17: 배선 5번 패드 위 0.8에 너트 보스). 미배선 1–4번 구역, 패드 열 사이'),
         ('ctrl5_M2_1_Y', round(y1, 6), f'[v5 2단계 2026-11-09] 브래킷 M2 앞 Y = PCB 중심선 − {m2_offset:.1f}'),
         ('ctrl5_M2_2_X', x2, '[v5 2단계 2026-11-09] 브래킷 M2 뒤(옛 125, 25)'),
@@ -949,16 +975,7 @@ def emit_cover_cuts(doc, feature, sketch, plates=True):
 
 
 def emit_plate_fixes(feature):
-    """Restore PLATE_L SO3 seat (Z 8.0-8.55, R 4.10) with non-coplanar bore reopen, and cut H05 flange notch."""
-    so3_xy = ('REF_SO_dX3 - TBD_pcb0_dx', 'REF_SO_dY3 - TBD_pcb0_dy')
-    feature('cylinder', 'PLATE_SO3_SEAT_RESTORE_V5', axis=[0., 0., 1.],
-            base=[*so3_xy, 'TBD_frame_T + TBD_standoff_H'],
-            height='split_spine_seat_D + 0.05', radius='4.1',
-            operation='join', participants=['PLATE_L_SPLIT_V1'])
-    feature('cylinder', 'PLATE_SO3_BORE_REOPEN_V5', axis=[0., 0., 1.],
-            base=[*so3_xy, 'TBD_frame_T + TBD_standoff_H - 0.5'],
-            height='2.5', radius='(TBD_so_screw_D + TBD_so_clr) / 2',
-            operation='cut', participants=['PLATE_L_SPLIT_V1'])
+    """The notch in the left flange of plate L over the H05 case screw."""
     feature('box', 'PLATE_FLANGE_L_H05_NOTCH_V5',
             corner=['-TBD_pcb0_dx + TBD_plate_gap - 0.5', 'CAND_H05_Y - 2.8',
                     'plate_top_Z - TBD_plate_T - split_flange_H - 0.5'],
@@ -967,12 +984,10 @@ def emit_plate_fixes(feature):
 
 
 def emit_code_bodies(doc, feature):
-    """Covers, spine and reference hardware come from code (plan 4-5 steps 2-3): only their own features touch them,
-    so they run after the base timeline with the BRep of the base-era chain. Sketch visibility is the base's:
-    cover and spine sketches hidden, the four reference nut sketches shown."""
+    """Covers and reference hardware come from code (plan 4-5 steps 2-3): only their own features touch them, so they run
+    after the base timeline with the BRep of the base-era chain. The cover sketches are hidden, as in the base."""
     first = doc['next_id']
     cover_v5.emit(feature, cover_windows())
-    spine_v5.emit(feature)
     doc['visibility']['hidden_sketches'] += [f['id'] for f in doc['features']
                                              if f['id'] >= first and f['type'] == 'sketch']
     hardware_v5.emit(feature)
@@ -981,10 +996,6 @@ def emit_code_bodies(doc, feature):
 def build(probe=False):
     CACHE.mkdir(parents=True, exist_ok=True)
     doc, container = read_source()
-    for p in doc['params']:
-        if p['name'] == 'split_nut_AF':
-            p['expr'] = '4.2 mm'
-            break
     new_param = cover_params(doc)
     add_mount_params(doc)
     feature, sketch = helpers(doc)
@@ -997,6 +1008,8 @@ def build(probe=False):
               f'주문 1 B 쿠폰의 S2 포켓은 {s2.nut_AF:g}')
     new_param('v5_seam_tab_end_X', seam_v5.TAB_END_X, '[2026-11-10 tools/seam_v5.py] 앞 이음 tab 끝 X(L 조각의 오른쪽 끝). '
               f'걸림 턱은 X {seam_v5.NECK_END_X:g}부터 +Y로 {seam_v5.HOOK_Y:g}')
+    for (name, value), comment in zip(lap_params(), LAP_PARAM_COMMENTS, strict=True):
+        new_param(name, value, comment)
     emit_code_bodies(doc, feature)
     emit_cover_cuts(doc, feature, sketch)
 
@@ -1091,7 +1104,6 @@ def build(probe=False):
     values = {p['name']: p['value'] for p in evaluated['params'] if p.get('value') is not None}
     bodies = {b['name']: b for b in evaluated['bodies']}
     top_z = values['v5_cover_top_Z']
-    spine_v5.check(values)
     cover_v5.check(bodies)
     assert values['v5_legmag_skin'] >= values['v5_legmag_skin_min']
     assert abs((values['TBD_magnet_D'] + 2 * values['TBD_magnet_clr']) / 2 - LEGMAG_POCKET_R) < 1e-9
@@ -1103,7 +1115,7 @@ def build(probe=False):
         assert abs(bodies[name]['bbox']['max'][2] - top_z) < 1e-6, name
     mount_report = check_mounts(evaluated, mounts)
     ctrl_report['bodies'] = check_ctrl(evaluated, trials)
-    seam_report = check_seam(evaluated)
+    seam_report = check_seam(evaluated, mounts)
     rest_report = check_rear_rests(evaluated, rests)
     rest_report['plan_clearance_mm'] = rear_rest_clearance(rests, mounts, bodies)
     coupon_report = dict(coupon_v5.check(trials, values, cover_windows()), **{mate_v5.BODY: mate_v5.check(trials, values)})
@@ -1155,10 +1167,6 @@ def trials_document(parts=True):
     bodies (no plate cut, no reference screws), so they need the parameters and nothing else: the base's, the cover
     parameters (cover thickness, leg magnet clearance) and the coupons' own SMP_*. parts=False: parameters only."""
     doc, container = read_source()
-    for p in doc['params']:
-        if p['name'] == 'split_nut_AF':
-            p['expr'] = '4.2 mm'
-            break
     doc['features'] = []
     doc['next_id'] = 1
     doc['visibility'] = {key: [] for key in doc['visibility']}
@@ -1208,16 +1216,12 @@ def build_ctrl():
 
 def build_covers():
     """Fast loop for cover work (plan 3-2): the three cover pieces alone, from a parameter-only document, with the
-    silhouette window and the leg magnet cuts (no plate, spine or reference parts). Checks the flat top, the piece
+    silhouette window and the leg magnet cuts (no plate or reference parts). Checks the flat top, the piece
     ranges and the magnet skin, and reports whether each piece matches the production CAD's BRep."""
     sys.path.insert(0, str(ROOT / 'inspection/scripts'))
     from cad_model import live_shapes
     CACHE.mkdir(parents=True, exist_ok=True)
     doc, container = read_source()
-    for p in doc['params']:
-        if p['name'] == 'split_nut_AF':
-            p['expr'] = '4.2 mm'
-            break
     doc['features'] = []
     doc['next_id'] = 1
     doc['visibility'] = {key: [] for key in doc['visibility']}
@@ -1254,10 +1258,6 @@ def build_mounts():
     from mesh_section import read_stl, compare
     CACHE.mkdir(parents=True, exist_ok=True)
     doc, container = read_source()
-    for p in doc['params']:
-        if p['name'] == 'split_nut_AF':
-            p['expr'] = '4.2 mm'
-            break
     doc['features'] = []
     doc['next_id'] = 1
     doc['visibility'] = {key: [] for key in doc['visibility']}

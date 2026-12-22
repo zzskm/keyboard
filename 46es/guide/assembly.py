@@ -27,8 +27,8 @@ def _body_center(box):
 
 
 def _fastener_trace_id(prefix, body_name, idx):
-    """Deterministic human-readable CAD trace ID for each of the 42 physical fasteners."""
-    m = re.search(r'(SO\d+|H0\d|LEGMAG_[LR]_(?:COVER|PLATE)|PLATE_\d+|SEAM_FRONT)', body_name)
+    """Deterministic human-readable CAD trace ID for each of the physical fasteners."""
+    m = re.search(r'(SO\d+|H0\d|LEGMAG_[LR]_(?:COVER|PLATE)|PLATE_\d+|SEAM_(?:FRONT|MID|REAR))', body_name)
     if m:
         tag = m.group(1).replace('_', '-')
         return f'{prefix}-{tag}'
@@ -139,17 +139,18 @@ def _export_keys_and_pads(ctx, base):
                 z=solder_z,
             ))
 
-    spine_box = ctx.bodies['PLATE_SPINE_V1']['bbox']
+    # the row wires cross the seam in the channels of the Rear mount
+    rear_box = ctx.bodies[diagrams.REAR_MOUNT]['bbox']
     plates = [ctx.bodies[n]['bbox'] for n in ('PLATE_L_SPLIT_V1', 'PLATE_R_SPLIT_V1')]
     seam_x = round(float(ctx.params.get('split_center_X', (plates[0]['max'][0] + plates[1]['min'][0]) / 2)), 3)
-    spine_grooves = dict(
-        x_min=round(spine_box['min'][0], 3),
-        x_max=round(spine_box['max'][0], 3),
-        ys=list(diagrams.SPINE_GROOVES_Y),
-        z=round(float(ctx.params.get('split_spine_bottom_Z', 3.05)) + 0.9, 3),
+    wire_channels = dict(
+        x_min=round(rear_box['min'][0], 3),
+        x_max=round(rear_box['max'][0], 3),
+        ys=list(diagrams.REAR_WIRE_Y),
+        z=round(float(ctx.params['TBD_frame_T']) + 0.95, 3),
         seam_x=seam_x,
     )
-    return keys_out, pads_out, spine_grooves, pins_spec
+    return keys_out, pads_out, wire_channels, pins_spec
 
 
 # Meshes for the page only: a chord of 0.015 mm keeps an Ø2 circle at 20° a facet, under the edge-line angle of the viewer.
@@ -169,6 +170,8 @@ def step_data(ctx, config, quantity, bodies, die):
         highlight = step.get('highlight', adds or moves)
         stages = [[p] for p in used if p in fasteners and p in highlight]
         staged = {p for s in stages for p in s}
+        for pid in {p for slot in step.get('sequence', []) for p in slot} - {*used}:
+            die(f"step {step['id']}: the sequence moves {pid}, which the step does not use")
         for name, _ in step.get('labels', []):
             if name not in bodies:
                 die(f"step {step['id']}: label on unknown body {name}")
@@ -176,6 +179,7 @@ def step_data(ctx, config, quantity, bodies, die):
             id=step['id'], n=step['n'], title=ctx.text(step['title']), pieces=sum(quantity[p] for p in adds),
             visible=work_steps.visible(steps, i, printed), highlight=highlight,
             stages=stages, travel=step.get('travel', [p for p in used if p not in staged]),
+            sequence=step.get('sequence', []), lift_out=step.get('lift_out', []),
             lift=step.get('lift', {}), fade=step.get('fade', []), from_below=bool(step.get('from_below')),
             labels=step.get('labels', []), view=step['view']))
     return out
@@ -254,7 +258,7 @@ def prepare(ctx, base, out, cli, model, model_sha, cache, expand, run, die, asse
                 die(f"interactive: part {pid} assigned to multiple visibility_layers")
             layer_by_part[pid] = layer['id']
 
-    keys_out, pads_out, spine_grooves, pins_spec = _export_keys_and_pads(ctx, base)
+    keys_out, pads_out, wire_channels, pins_spec = _export_keys_and_pads(ctx, base)
     cad_verification = _load_cad_verification(base, model_sha, config['closeup_key_id'], die)
 
     fastener_instances = []
@@ -425,7 +429,7 @@ def prepare(ctx, base, out, cli, model, model_sha, cache, expand, run, die, asse
         parts=parts,
         keys=keys_out,
         controller_pads=pads_out,
-        spine_grooves=spine_grooves,
+        wire_channels=wire_channels,
         matrix_pins=pins_spec,
         cad_verification=cad_verification,
         model_sha=model_sha,

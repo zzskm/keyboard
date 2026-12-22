@@ -82,8 +82,8 @@
    ]
   },
   "MOUNT_H02_SO3_MIN_V2": {
-   "shape_sha256": "c61fdf6fa53ac741e88bc7a259be255bbce119f7066436dc92f6da07cbc94177",
-   "volume_mm3": 2350.123,
+   "shape_sha256": "169e15cbba992db636f0ac40fc7d8dacda20c99c3a29f3c52fd622d723612eaa",
+   "volume_mm3": 3407.423,
    "bbox": [
     [
      123.045,
@@ -146,8 +146,8 @@
    ]
   },
   "PLATE_L_SPLIT_V1": {
-   "shape_sha256": "dda13517e8d2475ef460af21cc92f79f832963dbe4d3d3945a4be16f39ca89d6",
-   "volume_mm3": 38210.242,
+   "shape_sha256": "7ba7c49f80c5b959d1998aa915b888b713f51b805e589cfe587f1e8466e7294f",
+   "volume_mm3": 38862.974,
    "bbox": [
     [
      -0.393,
@@ -162,8 +162,8 @@
    ]
   },
   "PLATE_R_SPLIT_V1": {
-   "shape_sha256": "d1c59efa249a0e1d896680699965dab5e6cd56386dc081c946239ecbc755c5a6",
-   "volume_mm3": 40452.999,
+   "shape_sha256": "517fa57f97d4735565b42b8925a98b739577a09c07f6d606fcdae96f407ef964",
+   "volume_mm3": 40101.764,
    "bbox": [
     [
      131.131,
@@ -174,22 +174,6 @@
      285.388,
      94.967,
      13.0
-    ]
-   ]
-  },
-  "PLATE_SPINE_V1": {
-   "shape_sha256": "56280f6e5a534dc15080d2cda98f80f2eed4c8e3209f591877cd07b149a5d0fb",
-   "volume_mm3": 1821.243,
-   "bbox": [
-    [
-     115.881,
-     38.0,
-     3.05
-    ],
-    [
-     147.281,
-     87.0,
-     8.5
     ]
    ]
   },
@@ -465,134 +449,6 @@
     ]
    ]
   },
-  "REF_M2_PLATE_3": {
-   "shape_sha256": "80020ecd5c79d2b0dbcf35d4dfaf4649bf7ef65d8444f337182cffa2f83da54b",
-   "volume_mm3": 33.593,
-   "bbox": [
-    [
-     124.481,
-     40.1,
-     4.2
-    ],
-    [
-     128.281,
-     43.9,
-     11.5
-    ]
-   ]
-  },
-  "REF_M2_PLATE_3_NUT": {
-   "shape_sha256": "3a3c55ceafed0e3336580d19e1fe097e18043d6001a9ea348eaed85fdda72ad9",
-   "volume_mm3": 17.144,
-   "bbox": [
-    [
-     124.0716,
-     40.0,
-     5.2
-    ],
-    [
-     128.6904,
-     44.0,
-     6.8
-    ]
-   ]
-  },
-  "REF_M2_PLATE_4": {
-   "shape_sha256": "aef43c7998a618ee4ec1565b31c30a1f31b13386a2f61918cc6a622d29cbe3bc",
-   "volume_mm3": 33.593,
-   "bbox": [
-    [
-     133.481,
-     40.1,
-     4.2
-    ],
-    [
-     137.281,
-     43.9,
-     11.5
-    ]
-   ]
-  },
-  "REF_M2_PLATE_4_NUT": {
-   "shape_sha256": "2e74cf0cdd5463aea230f2350502e105bd644c3f9293adb29e453f5309f858b5",
-   "volume_mm3": 17.144,
-   "bbox": [
-    [
-     133.0716,
-     40.0,
-     5.2
-    ],
-    [
-     137.6904,
-     44.0,
-     6.8
-    ]
-   ]
-  },
-  "REF_M2_PLATE_5": {
-   "shape_sha256": "647563e2c66cc95f202267a5aa5206199b519cd993e8e6f7338ba693c97fa06f",
-   "volume_mm3": 33.593,
-   "bbox": [
-    [
-     119.981,
-     81.1,
-     4.2
-    ],
-    [
-     123.781,
-     84.9,
-     11.5
-    ]
-   ]
-  },
-  "REF_M2_PLATE_5_NUT": {
-   "shape_sha256": "ad24fa3a4f23258ff39b551c95dadb40d8b8b58a07275a11cdf037bc65d4b1f1",
-   "volume_mm3": 17.144,
-   "bbox": [
-    [
-     119.5716,
-     81.0,
-     5.2
-    ],
-    [
-     124.1904,
-     85.0,
-     6.8
-    ]
-   ]
-  },
-  "REF_M2_PLATE_6": {
-   "shape_sha256": "8f5c26e2520137f058c3448ac68745820eaac4735b671947802dd74c1c33cd10",
-   "volume_mm3": 33.593,
-   "bbox": [
-    [
-     140.981,
-     81.1,
-     4.2
-    ],
-    [
-     144.781,
-     84.9,
-     11.5
-    ]
-   ]
-  },
-  "REF_M2_PLATE_6_NUT": {
-   "shape_sha256": "447e5d1cd5dd84b467977af46a4c3818060c54c25c8e0d5c9e0543e125316990",
-   "volume_mm3": 17.144,
-   "bbox": [
-    [
-     140.5716,
-     81.0,
-     5.2
-    ],
-    [
-     145.1904,
-     85.0,
-     6.8
-    ]
-   ]
-  },
   "REF_M2_SEAM_FRONT": {
    "shape_sha256": "a8c23fbd25ea3a386dc2a5390354683b76251a20fcfdcebb8db2dc2de956c847",
    "volume_mm3": 33.593,
@@ -621,6 +477,70 @@
     [
      142.35,
      8.8517,
+     9.3
+    ]
+   ]
+  },
+  "REF_M2_SEAM_MID": {
+   "shape_sha256": "1996b16b467cbe942eb040e85456c7996ca6aec2a608a5fd5f1b2e8c01976b00",
+   "volume_mm3": 33.593,
+   "bbox": [
+    [
+     133.0,
+     36.8,
+     5.4
+    ],
+    [
+     136.8,
+     40.6,
+     12.7
+    ]
+   ]
+  },
+  "REF_M2_SEAM_MID_NUT": {
+   "shape_sha256": "9269cc254f495cdc57dbc9149ef76726d2a2e541f9e60e8f1d59c6c1f88c898b",
+   "volume_mm3": 16.049,
+   "bbox": [
+    [
+     132.95,
+     36.4483,
+     7.7
+    ],
+    [
+     136.85,
+     40.9517,
+     9.3
+    ]
+   ]
+  },
+  "REF_M2_SEAM_REAR": {
+   "shape_sha256": "b27a3799e2a4378ce8e2d9b29244f0466cd7238acccbccec6fa581794edc2fa4",
+   "volume_mm3": 33.593,
+   "bbox": [
+    [
+     138.5,
+     84.4,
+     5.4
+    ],
+    [
+     142.3,
+     88.2,
+     12.7
+    ]
+   ]
+  },
+  "REF_M2_SEAM_REAR_NUT": {
+   "shape_sha256": "07c32cc60ff0e8b5eb64011ef0710368dee54598659c432c5f9ce83af70a4ec8",
+   "volume_mm3": 16.049,
+   "bbox": [
+    [
+     138.45,
+     84.0483,
+     7.7
+    ],
+    [
+     142.35,
+     88.5517,
      9.3
     ]
    ]
@@ -948,8 +868,8 @@
    ]
   },
   "CTRL_SNAP_TRIAL": {
-   "shape_sha256": "635f67f4c49b6558cb174c0364dff778657ef99ee28f27474ff73e119bd2ad88",
-   "volume_mm3": 9208.486,
+   "shape_sha256": "0a189a6a9ebe72fb015a9c7c6be288f760b1e61dc89be82d9a5f1883107a77f3",
+   "volume_mm3": 12881.819,
    "bbox": [
     [
      113.0,
@@ -957,15 +877,15 @@
      0.0
     ],
     [
-     149.181,
+     165.95,
      -52.6355,
      8.0
     ]
    ]
   },
   "SW_HOLE_SAMPLE": {
-   "shape_sha256": "f7c0e09304d8fb2e3168ed3593a741566eed6ab248f6a75d5f6addef70c1c5ee",
-   "volume_mm3": 13860.14,
+   "shape_sha256": "cffa91581184aaf77b27cc38e4216c9d3876f47e3b878a45b26adb42a296f1c8",
+   "volume_mm3": 13280.965,
    "bbox": [
     [
      0.0,
@@ -1131,6 +1051,7 @@
   "ctrl5_clr_z": "0.15",
   "ctrl5_end_d": "0.98",
   "ctrl5_hook_e": "0.4",
+  "ctrl5_nut_AF": "4.2",
   "ctrl5_stop_gap": "1.0",
   "plate_top_Z": "TBD_frame_T + TBD_standoff_H + TBD_plate_T",
   "seam_M2_X": "140.4 mm",
@@ -1140,8 +1061,6 @@
   "seam_tab_T": "2.4 mm",
   "side_pair_bridge_W": "8 mm",
   "side_pair_bridge_end_setback": "3.7 mm",
-  "spine_wire_H": "2.95 mm",
-  "spine_wire_W": "3 mm",
   "split_H05_adjust": "0.9 mm",
   "split_M2_clear_D": "2.4 mm",
   "split_M2_head_D": "4.4 mm",
@@ -1150,20 +1069,11 @@
   "split_bracket_T": "1.5 mm",
   "split_bracket_gap": "0.3 mm",
   "split_center_X": "REF_SO_dX6 - TBD_pcb0_dx",
-  "split_fit_X": "0.15 mm",
-  "split_fit_rear_Y": "0.4 mm",
   "split_flange_H": "3 mm",
   "split_flange_W": "2 mm",
   "split_gate_cap_Z": "split_gate_ear_Z+1.6 mm",
   "split_gate_ear_Z": "4.8 mm",
-  "split_nut_AF": "4.2 mm",
-  "split_nut_depth": "1.8 mm",
   "split_plate_gap": "0.5 mm",
-  "split_spine_W": "4 mm",
-  "split_spine_bottom_Z": "3.05 mm",
-  "split_spine_seat_D": "0.5 mm",
-  "split_support_Y": "56 mm",
-  "split_support_gap": "0.05 mm",
   "stab_2u": "0",
   "v5_cover_pattern_depth": "0.5",
   "v5_cover_pattern_skin": "v5_cover_top_Z - v5_cover_pattern_depth - plate_top_Z - TBD_magnet_T - TBD_magnet_clr",
@@ -1180,6 +1090,14 @@
   "v5_key_margin": "1.0",
   "v5_keycap_bottom_above_seat": "6.0",
   "v5_keycap_bottom_rest_Z": "plate_top_Z - TBD_upper_plate_T + v5_keycap_bottom_above_seat",
+  "v5_lap_M2_clear_D": "2.8",
+  "v5_lap_M2_head_D": "4.8",
+  "v5_lap_cb_D": "1.6",
+  "v5_lap_mid_M2_X": "134.9",
+  "v5_lap_mid_M2_Y": "38.7",
+  "v5_lap_rear_M2_X": "140.4",
+  "v5_lap_rear_M2_Y": "86.3",
+  "v5_lap_tab_T": "2.6",
   "v5_legmag_L_X": "94.0",
   "v5_legmag_L_Y": "2.5",
   "v5_legmag_R_X": "167.7",
@@ -1371,6 +1289,7 @@
   "ctrl5_clr_z": 0.15,
   "ctrl5_end_d": 0.98,
   "ctrl5_hook_e": 0.4,
+  "ctrl5_nut_AF": 4.2,
   "ctrl5_stop_gap": 1.0,
   "plate_top_Z": 13.0,
   "seam_M2_X": 140.4,
@@ -1380,8 +1299,6 @@
   "seam_tab_T": 2.4,
   "side_pair_bridge_W": 8.0,
   "side_pair_bridge_end_setback": 3.7,
-  "spine_wire_H": 2.95,
-  "spine_wire_W": 3.0,
   "split_H05_adjust": 0.9,
   "split_M2_clear_D": 2.4,
   "split_M2_head_D": 4.4,
@@ -1390,20 +1307,11 @@
   "split_bracket_T": 1.5,
   "split_bracket_gap": 0.3,
   "split_center_X": 130.881,
-  "split_fit_X": 0.15,
-  "split_fit_rear_Y": 0.4,
   "split_flange_H": 3.0,
   "split_flange_W": 2.0,
   "split_gate_cap_Z": 6.4,
   "split_gate_ear_Z": 4.8,
-  "split_nut_AF": 4.2,
-  "split_nut_depth": 1.8,
   "split_plate_gap": 0.5,
-  "split_spine_W": 4.0,
-  "split_spine_bottom_Z": 3.05,
-  "split_spine_seat_D": 0.5,
-  "split_support_Y": 56.0,
-  "split_support_gap": 0.05,
   "stab_2u": 0.0,
   "v5_cover_pattern_depth": 0.5,
   "v5_cover_pattern_skin": 3.4,
@@ -1420,6 +1328,14 @@
   "v5_key_margin": 1.0,
   "v5_keycap_bottom_above_seat": 6.0,
   "v5_keycap_bottom_rest_Z": 17.3,
+  "v5_lap_M2_clear_D": 2.8,
+  "v5_lap_M2_head_D": 4.8,
+  "v5_lap_cb_D": 1.6,
+  "v5_lap_mid_M2_X": 134.9,
+  "v5_lap_mid_M2_Y": 38.7,
+  "v5_lap_rear_M2_X": 140.4,
+  "v5_lap_rear_M2_Y": 86.3,
+  "v5_lap_tab_T": 2.6,
   "v5_legmag_L_X": 94.0,
   "v5_legmag_L_Y": 2.5,
   "v5_legmag_R_X": 167.7,

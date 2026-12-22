@@ -4,10 +4,10 @@
   GUIDE_URL=http://127.0.0.1:8766/ python 46es/guide/check_browser.py
 
 Verifies:
-  1. Overview, live metrics parity (7 groups, 9 layers, 16 BOM cards, 197 pcs, 42 fasteners, CAD verification).
+  1. Overview, live metrics parity (7 groups, 9 layers, 16 BOM cards, 192 pcs, 38 fasteners, CAD verification).
   2. All 36.0 s timeline phases (dims, explode, M3x10 bolts, hold, X-ray, core, seat sim, BOM, CAD report).
   3. 9 layer toggles, SOLO, ALL reset; 2-mode camera; 7 group buttons; the link to the drawings.
-  4. 17 work steps: the parts in the 3D view are exactly those of the step, quantities sum to 197, instructions,
+  4. 16 work steps: the parts in the 3D view are exactly those of the step, quantities sum to 192, instructions,
      figures and CAD stills are there, the 3D labels neither overlap nor leave the view.
   5. Moving between steps (buttons, keys, links, list), progress kept over a reload, large figures.
      A step opens at the same place by address, reload, back/forward, link and button, with the 3D view on screen.
@@ -38,7 +38,7 @@ VIEWPORTS = (
     ('390x844', 390, 844),
 )
 VERIFICATION = Path(__file__).resolve().parents[1] / 'inspection/data/assembly-reference-v5-verification.json'
-STEPS, PIECES, GROUPS = 17, 197, 7
+STEPS, PIECES, GROUPS = 16, 192, 7
 IMAGES_LOADED = ("(root) => Promise.all(Array.from(document.querySelectorAll(root + ' img')).filter(i => i.getAttribute('src')).map(i => "
                  "{ i.loading = 'eager'; return i.decode().then(() => i.naturalWidth > 0, () => false); }))")
 FRAMES = '() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))'
@@ -102,8 +102,8 @@ def check_overview(page, base_url, shot_prefix):
     assert m['pins'] == 92, m
     assert m['wires'] == 16, m
     assert m['pads'] == 16, m
-    assert m['fasteners'] == 42, m
-    assert m['scanPointsTotal'] == 150, m
+    assert m['fasteners'] == 38, m
+    assert m['scanPointsTotal'] == 146, m
     assert m['stepsCount'] == GROUPS, m
     assert abs(m['durationSec'] - 36.0) < 0.01, m
     assert len(m['layers']) == 9, m['layers']
@@ -113,7 +113,7 @@ def check_overview(page, base_url, shot_prefix):
         assert sum(row['count'] for row in m[key]) == PIECES, m[key]
     assert sum(s['pieces'] for s in m['workSteps']) == PIECES, m['workSteps']
     assert m['keycapsByWidth'] == {'1': 43, '1.25': 1, '2': 1, '2.25': 1}, m['keycapsByWidth']
-    assert m['printStats']['bodyCount'] == 14 and m['printStats']['uniqueStls'] == 12, m['printStats']
+    assert m['printStats']['bodyCount'] == 13 and m['printStats']['uniqueStls'] == 11, m['printStats']
     assert m['cadVerification'] and m['cadVerification']['overlaps'] == 0, m['cadVerification']
     assert 280.0 < m['widthMm'] < 340.0 and 100.0 < m['depthMm'] < 140.0, m
     assert 1.5 < m['tiltDeg'] < 3.5, m['tiltDeg']
@@ -128,12 +128,21 @@ def check_overview(page, base_url, shot_prefix):
     seek_and_wait(3.4)
     page.screenshot(path=shot_prefix + 't03-explode.png')
 
-    seek_and_wait(7.6)
+    # the plate module: screwed into the case, taken out again without its screws, screwed in for good
+    shown = lambda: set(page.evaluate('window.__motionControl.getState()')['shownParts'])
+    seek_and_wait(6.5)
+    assert {'m3-upper', 'switches', 'PLATE_L_SPLIT_V1'} <= shown() and not {'diodes', 'controller'} & shown(), shown()
+    page.screenshot(path=shot_prefix + 't06-switches.png')
+    seek_and_wait(7.9)
+    assert 'm3-upper' not in shown() and {'diodes', 'controller', 'switches', 'housing'} <= shown(), shown()
+    page.screenshot(path=shot_prefix + 't07-wiring.png')
+
+    seek_and_wait(8.7)
     bolt_tag = page.locator('#hud-bolt-tag')
     assert bolt_tag.is_visible() and 'M3×10' in bolt_tag.inner_text(), bolt_tag.inner_text()
-    st76 = page.evaluate('window.__motionControl.getState()')
-    assert st76['activeBoltGuides'] >= 6, st76
-    page.screenshot(path=shot_prefix + 't07-bolts.png')
+    st87 = page.evaluate('window.__motionControl.getState()')
+    assert st87['activeBoltGuides'] >= 6, st87
+    page.screenshot(path=shot_prefix + 't08-bolts.png')
 
     seek_and_wait(10.7)
     assert not page.locator('#hud-bolt-tag').is_visible()
@@ -179,7 +188,7 @@ def check_overview(page, base_url, shot_prefix):
     assert page.locator('#hud-report').is_visible()
     assert 'mm' in page.locator('#rep-env').inner_text()
     assert 'cm³' in page.locator('#rep-print').inner_text()
-    assert '42개' in page.locator('#rep-fast').inner_text()
+    assert '38개' in page.locator('#rep-fast').inner_text()
     assert '46키' in page.locator('#rep-keys').inner_text()
     assert '4행 × 12열' in page.locator('#rep-matrix').inner_text()
     assert f'겹침 0 ✓ ({PIECES}개)' in page.locator('#rep-fit').inner_text(), page.locator('#rep-fit').inner_text()
@@ -281,10 +290,10 @@ def check_steps(page, base_url, shot_prefix, data):
     page.keyboard.press('d')
     assert now()['current'] == 2 and set(now()['done']) == {'prep', 'magnet'}, now()
     page.locator('#step-list-box > summary').click()
-    page.locator('#step-list a[data-n="12"]').click()
+    page.locator('#step-list a[data-n="11"]').click()
     assert now()['id'] == 'wire' and not page.locator('#step-list-box').evaluate('(e) => e.open'), now()
     page.locator('#card-wire .tick input').check()
-    assert '3 / 17' in page.locator('#step-progress').inner_text(), page.locator('#step-progress').inner_text()
+    assert f'3 / {STEPS}' in page.locator('#step-progress').inner_text(), page.locator('#step-progress').inner_text()
 
     # Progress stays over a reload, which goes to the linked step; without a link to the first open one
     page.reload()
@@ -361,7 +370,7 @@ def check_places(browser, base_url, errors):
         page.evaluate("location.hash = '#step-wire'")
         found.append(where('address changed by hand', 'wire'))
         page.locator('#step-list-box > summary').click()
-        page.locator('#step-list a[data-n="7"]').click()
+        page.locator('#step-list a[data-n="6"]').click()
         found.append(where('step list', 'trial'))
         page.evaluate("window.__guide.open('start')")
         page.locator('#card-start a[href="#step-insert"]').first.click()
@@ -409,15 +418,26 @@ def check_viewports(page, shot_prefix, data):
     return results
 
 
-def check_movement(browser, base_url, errors):
+def check_movement(browser, base_url, data, errors):
     page = browser.new_page(viewport={'width': 1280, 'height': 800})
     page.on('pageerror', lambda e: errors.append(str(e)))
-    page.goto(base_url + '#step-spine')
+    page.goto(base_url + '#step-seam')
     page.wait_for_function(READY, timeout=120000)
     page.evaluate("window.__guide.open('trial')")
     page.wait_for_function("window.__motionControl.getState().stepProgress === 1", timeout=60000)
     state = page.evaluate('window.__motionControl.getState()')
-    assert state['workStep'] == 7 and 'REAR_REST_1_V5' in state['shownParts'], state
+    assert state['workStep'] == 6 and 'REAR_REST_1_V5' in state['shownParts'], state
+
+    # Taking the module out: at first everything is seated, at the end only the module and its M3 screws are up
+    page.evaluate("window.__guide.open('press')")
+    heights = "() => { const s = window.__motionControl.getState(); return [s.stepProgress, s.offsets]; }"
+    first = page.evaluate(heights)
+    assert first[0] < .5 and not any(first[1].values()), first
+    page.wait_for_function("window.__motionControl.getState().stepProgress === 1", timeout=60000)
+    page.evaluate(FRAMES)
+    up = page.evaluate(heights)[1]
+    lifted = {pid for pid, z in up.items() if z > 20}
+    assert lifted == set(next(s for s in data['work_steps'] if s['id'] == 'press')['lift_out']), up
     page.close()
 
 
@@ -464,7 +484,7 @@ def check_missing_scripts(browser, base_url, data, errors):
             route.abort('connectionrefused')
 
         page.route(f'**/{name}*', refuse)
-        page.goto(base_url + '#step-spine')
+        page.goto(base_url + '#step-seam')
         page.wait_for_function(gave_up, timeout=12000)
         assert len(asked) == 2, f'{name}: asked for {len(asked)} times'
         assert page.locator('#motion-loading').is_hidden() and page.locator('#motion-fallback').is_visible(), name
@@ -474,8 +494,8 @@ def check_missing_scripts(browser, base_url, data, errors):
         else:
             page.click('#step-next')
             step = page.evaluate('window.__guide.getState()')
-            following = [s['id'] for s in data['work_steps']].index('spine') + 1
-            assert step['id'] == data['work_steps'][following]['id'] and step['done'] == ['spine'], (name, step)
+            following = [s['id'] for s in data['work_steps']].index('seam') + 1
+            assert step['id'] == data['work_steps'][following]['id'] and step['done'] == ['seam'], (name, step)
             assert page.locator(f"#card-{step['id']} .todo li").first.is_visible(), name
             if page.locator('.card img.still').count():
                 assert page.locator(f"#card-{step['id']} img.still").is_visible(), name
@@ -573,7 +593,7 @@ def run(base_url, shot_prefix, executable=None, parts=PARTS):
             result.update(work_steps=len(data['work_steps']), viewports=check_viewports(page, shot_prefix, data))
         if 'places' in parts:
             result['step_scroll_y'] = check_places(browser, base_url, errors)
-            check_movement(browser, base_url, errors)
+            check_movement(browser, base_url, data, errors)
         if 'quality' in parts:
             result['quality_colours'] = check_quality(browser, base_url, errors)
             result.update(stills=check_reading(browser, base_url, data), fallback='passed')
