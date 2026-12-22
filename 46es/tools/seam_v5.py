@@ -1,6 +1,7 @@
 """Front seam between the plate halves: a half-lap tab on plate L over a pocket in plate R, one M2 screw from above
-and a nut in the underside of R. Also the order-1 seam coupon, built by the same code: one L tab (COUPON_PIECES)
-that is tried in the three R pockets (VARIANTS S1/S2/S3) along the edge of the B coupon (tools/coupon_v5.py).
+and a nut in the underside of R. The order-1 seam test uses the same outlines: the L tab on the plate end of the mate
+coupon (tools/mate_v5.py) is tried in the three R pockets (VARIANTS S1/S2/S3) along the edge of the B coupon
+(tools/coupon_v5.py).
 
 2026-11-10 (decision, docs/design.md): the v4 dovetail tab with a shallow nut pocket open to the seam face became a
 straight half-lap with a locating hook and a closed press-fit nut pocket.
@@ -18,6 +19,8 @@ at Z 12.9 (0.1 under the cover) and the tab keeps MIN_WALL under the head.
 two pieces, each with an R-type pocket end and an L-type tab end: piece 1 = S2 pocket + S1 tab, piece 2 = S1 pocket +
 S2 tab. Piece 1 then piece 2 (left to right) tests S1, piece 2 then piece 1 tests S2. The S0 control was dropped: the
 dovetail was replaced for its slanted faces and open pocket, and its result could not bring it back.
+2026-11-21 (decision): the pockets moved to the B coupon and one standalone L tab was left; 2026-12-22 (decision) that
+tab moved onto the mate coupon.
 
 The numbers here are the source; the seam_* parameters of the document are documentation and are checked against
 them after evaluation (build_seam_v5.check_seam). Features are fixed numbers, as for the mounts and the bracket.
@@ -34,6 +37,7 @@ TAB_ROOT_X = 136.3                            # tab sketch starts inside plate L
 POCKET_X0 = 137.0                             # pocket sketch starts in the seam gap
 TAB_Y = (3.0, 10.2)                           # tab neck sides
 NECK_END_X, TAB_END_X, HOOK_Y = 144.2, 147.4, 2.4   # hook: the last 3.2 mm of the tab is 2.4 wider towards +Y
+PLATE_FRONT_Y = -0.367                        # -TBD_pcb0_dy + TBD_plate_gap
 RABBET_INNER_Y = 1.933                        # -TBD_pcb0_dy + TBD_plate_gap + TBD_cover_wall + TBD_cover_lip_clr
 COVER_LIP_H = 1.0                             # TBD_cover_lip_H
 M2_CLEAR_D, M2_HEAD_D = 2.4, 4.4              # split_M2_clear_D, split_M2_head_D
@@ -62,18 +66,13 @@ class Seam:
 
 
 PRODUCTION = Seam()
-# Order-1 seam test: the L tab is identical across all straight half-lap variants, so order 1 prints one standalone
-# L tab piece (COUPON_PIECES: SEAM_COUPON_L) and integrates three R-side pockets (VARIANTS: S1/S2/S3) along the +Y
-# edge of the consolidated B coupon (tools/coupon_v5.py).
+# Order-1 seam test: the L tab is the same for every variant (mate coupon, tools/mate_v5.py); the variants differ in the
+# R pocket (B coupon, tools/coupon_v5.py).
 VARIANTS = {
     'S1': PRODUCTION,
     'S2': replace(PRODUCTION, fit=0.25, nut_AF=4.2),
     'S3': replace(PRODUCTION, fit=0.35, nut_AF=4.4),
 }
-COUPON_BOX = (118.0, -0.367, 154.0, 21.2)     # blank before the split: plate front edge to behind the seam bend
-# body: (tab variant, offset from the plate position)
-COUPON_PIECES = {'SEAM_COUPON_L': ('S1', (0.0, -60.0))}
-COUPON_COLOR = [143, 191, 106]
 
 
 def outlines(seam):
@@ -127,54 +126,35 @@ def check(seam, openings=()):
     return report
 
 
-def expected_volumes(seam):
-    """Volume the seam adds to plate L and removes from plate R is not closed-form (rabbet, counterbores); the
-    coupon check compares the two bodies' plan boxes instead. Kept for the tab alone."""
-    from shapely.geometry import Polygon
-    tab, _ = outlines(seam)
-    return Polygon(tab).area * seam.tab_T
-
-
-def emit(feature, sketch, seam=PRODUCTION, left='PLATE_L_SPLIT_V1', right='PLATE_R_SPLIT_V1', offset=(0.0, 0.0),
-         tag='', references=True):
-    """Seam features on the two bodies. `left` (tab side) or `right` (pocket side) may be None for a coupon end that
-    carries one side only. `tag` keeps feature names unique per coupon end; `references` adds the reference screw
-    and nut (production only)."""
-    dx, dy = offset
-    move = lambda poly: [(round(x + dx, 6), round(y + dy, 6)) for x, y in poly]
+def emit(feature, sketch, seam=PRODUCTION, left='PLATE_L_SPLIT_V1', right='PLATE_R_SPLIT_V1'):
+    """Seam features on the plate halves (`left` the tab side, `right` the pocket side), then the reference screw and
+    nut."""
     plane = lambda z: dict(type='offset', base=dict(type='origin', name='XY'), distance=str(z))
     cut = lambda distance: dict(convention='total_distance', direction='positive', distance=str(distance))
-    tab, pocket = outlines(seam)
-    sx, sy = seam.screw[0] + dx, seam.screw[1] + dy
+    tab, pocket = ([(round(x, 6), round(y, 6)) for x, y in poly] for poly in outlines(seam))
+    sx, sy = seam.screw
     lap_Z = round(PLATE_TOP_Z - seam.tab_T, 6)
-    name = lambda base: f'{base}{tag}'
 
-    if right:
-        sk = sketch(name('SK_SEAM_FRONT_POCKET'), plane(lap_Z), [move(pocket)])
-        feature('extrude', name('SEAM_FRONT_POCKET_R'), sketch=sk, profiles=dict(type='all'), extent=cut(seam.tab_T + 1),
-                operation='cut', targets=[right])
-    if left:
-        sk = sketch(name('SK_SEAM_FRONT_TAB'), plane(lap_Z), [move(tab)])
-        feature('extrude', name('SEAM_FRONT_TAB_L'), sketch=sk, profiles=dict(type='all'), extent=cut(seam.tab_T),
-                operation='join', targets=[left])
-    feature('cylinder', name('SEAM_FRONT_M2_CLEAR'), axis=[0.0, 0.0, 1.0], base=[sx, sy, PLATE_BOTTOM_Z - 1],
+    sk = sketch('SK_SEAM_FRONT_POCKET', plane(lap_Z), [pocket])
+    feature('extrude', 'SEAM_FRONT_POCKET_R', sketch=sk, profiles=dict(type='all'), extent=cut(seam.tab_T + 1),
+            operation='cut', targets=[right])
+    sk = sketch('SK_SEAM_FRONT_TAB', plane(lap_Z), [tab])
+    feature('extrude', 'SEAM_FRONT_TAB_L', sketch=sk, profiles=dict(type='all'), extent=cut(seam.tab_T),
+            operation='join', targets=[left])
+    feature('cylinder', 'SEAM_FRONT_M2_CLEAR', axis=[0.0, 0.0, 1.0], base=[sx, sy, PLATE_BOTTOM_Z - 1],
             height=str(PLATE_TOP_Z - PLATE_BOTTOM_Z + 2), radius=str(M2_CLEAR_D / 2), operation='cut',
-            participants=[b for b in (left, right) if b])
-    if left:
-        feature('cylinder', name('SEAM_FRONT_M2_HEAD'), axis=[0.0, 0.0, 1.0], base=[sx, sy, round(PLATE_TOP_Z - seam.cb_D, 6)],
-                height='2', radius=str(M2_HEAD_D / 2), operation='cut', participants=[left])
-    if right:
-        sk = sketch(name('SK_SEAM_FRONT_NUT'), plane(PLATE_BOTTOM_Z - 0.5), [hexagon(sx, sy, seam.nut_AF)])
-        feature('extrude', name('SEAM_FRONT_NUT_POCKET_R'), sketch=sk, profiles=dict(type='all'), extent=cut(0.5 + seam.nut_D),
-                operation='cut', targets=[right])
-        # The strip between the cover lip rabbet and the pocket would be a 0.9 mm fin above the rabbet floor: remove it.
-        front = min(y for _, y in pocket)
-        end = max(x for x, _ in pocket)
-        feature('box', name('SEAM_FRONT_RABBET_MERGE_R'), corner=[POCKET_X0 + dx, 1.7 + dy, PLATE_TOP_Z - COVER_LIP_H],
-                length=str(round(end - POCKET_X0, 6)), width=str(round(front + 0.75 - 1.7, 6)), height=str(COVER_LIP_H + 0.5),
-                operation='cut', participants=[right])
-    if not references:
-        return
+            participants=[left, right])
+    feature('cylinder', 'SEAM_FRONT_M2_HEAD', axis=[0.0, 0.0, 1.0], base=[sx, sy, round(PLATE_TOP_Z - seam.cb_D, 6)],
+            height='2', radius=str(M2_HEAD_D / 2), operation='cut', participants=[left])
+    sk = sketch('SK_SEAM_FRONT_NUT', plane(PLATE_BOTTOM_Z - 0.5), [hexagon(sx, sy, seam.nut_AF)])
+    feature('extrude', 'SEAM_FRONT_NUT_POCKET_R', sketch=sk, profiles=dict(type='all'), extent=cut(0.5 + seam.nut_D),
+            operation='cut', targets=[right])
+    # The strip between the cover lip rabbet and the pocket would be a 0.9 mm fin above the rabbet floor: remove it.
+    front = min(y for _, y in pocket)
+    end = max(x for x, _ in pocket)
+    feature('box', 'SEAM_FRONT_RABBET_MERGE_R', corner=[POCKET_X0, 1.7, PLATE_TOP_Z - COVER_LIP_H],
+            length=str(round(end - POCKET_X0, 6)), width=str(round(front + 0.75 - 1.7, 6)), height=str(COVER_LIP_H + 0.5),
+            operation='cut', participants=[right])
     screw, nut = 'REF_M2_SEAM_FRONT', 'REF_M2_SEAM_FRONT_NUT'
     seat = round(PLATE_TOP_Z - seam.cb_D, 6)
     feature('cylinder', screw, axis=[0.0, 0.0, 1.0], base=[sx, sy, seat - SCREW_L], body_names=[screw],
@@ -187,39 +167,3 @@ def emit(feature, sketch, seam=PRODUCTION, left='PLATE_L_SPLIT_V1', right='PLATE
             body_names=[nut])
     feature('cylinder', f'{nut}_THREAD_VOID', axis=[0.0, 0.0, 1.0], base=[sx, sy, nut_Z - 0.2], height='2',
             operation='cut', participants=[nut], radius='(2 mm) / 2')
-
-
-def coupon_blank(body):
-    """Plan polygon of the standalone L tab coupon: the L part of the coupon box split along the plate seam line."""
-    from shapely.geometry import LineString, box
-    from shapely.affinity import translate
-    x0, y0, x1, y1 = COUPON_BOX
-    gap = LineString(SPLIT_LINE).buffer(SPLIT_GAP / 2, cap_style='flat', join_style='mitre')
-    left, _ = sorted(box(x0, y0, x1, y1).difference(gap).geoms, key=lambda g: g.bounds[0])
-    _, offset = COUPON_PIECES[body]
-    piece = translate(left, *offset)
-    return [(round(x, 6), round(y, 6)) for x, y in piece.exterior.coords[:-1]]
-
-
-def coupon_box(body):
-    """Expected bounding box (x0, y0, z0, x1, y1, z1) of the standalone L tab coupon."""
-    _, (dx, dy) = COUPON_PIECES[body]
-    x0, y0, _, y1 = COUPON_BOX
-    return (x0 + dx, y0 + dy, PLATE_BOTTOM_Z, TAB_END_X + dx, y1 + dy, PLATE_TOP_Z)
-
-
-def emit_coupons(feature, sketch, doc):
-    """Standalone L tab coupon: flat blank of the plate thickness with the front cover-lip rabbet, plus the L-side
-    tab, M2 clearance hole and button-head counterbore. Mates with the S1/S2/S3 R pockets on the B coupon."""
-    plane = dict(type='offset', base=dict(type='origin', name='XY'), distance=str(PLATE_BOTTOM_Z))
-    for body, (tab, offset) in COUPON_PIECES.items():
-        sk = sketch(f'SK_{body}', plane, [coupon_blank(body)])
-        feature('extrude', f'{body}_BLANK', sketch=sk, profiles=dict(type='all'),
-                extent=dict(convention='total_distance', direction='positive', distance=str(PLATE_TOP_Z - PLATE_BOTTOM_Z)),
-                operation='new_body', body_names=[body])
-        doc['appearances']['bodies'][body] = dict(name='Custom', color=COUPON_COLOR, opacity=1.0)
-        x0, y0, _, x1, _, _ = coupon_box(body)
-        feature('box', f'{body}_RABBET', corner=[round(x0 - 1, 6), round(y0 - 1, 6), PLATE_TOP_Z - COVER_LIP_H],
-                length=str(round(x1 - x0 + 2, 6)), width=str(round(RABBET_INNER_Y - COUPON_BOX[1] + 1, 6)),
-                height=str(COVER_LIP_H + 1), operation='cut', participants=[body])
-        emit(feature, sketch, VARIANTS[tab], left=body, right=None, offset=offset, tag=f'_{body[-1]}T', references=False)

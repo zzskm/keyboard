@@ -10,6 +10,7 @@ Verifies:
   4. 17 work steps: the parts in the 3D view are exactly those of the step, quantities sum to 197, instructions,
      figures and CAD stills are there, the 3D labels neither overlap nor leave the view.
   5. Moving between steps (buttons, keys, links, list), progress kept over a reload, large figures.
+     A step opens at the same place by address, reload, back/forward, link and button, with the 3D view on screen.
   6. 6 viewports in both modes without horizontal overflow; every step at phone width.
   7. The movement of a step ends at the same place as with reduced motion.
   8. Without WebGL and without JavaScript, and in print, all steps can be read with their stills and figures.
@@ -243,12 +244,12 @@ def check_steps(page, base_url, shot_prefix, data):
         shown, wanted = set(state['shownParts']), set(step['visible'])
         assert shown - procedural == wanted - procedural, (step['id'], sorted(shown ^ wanted))
         assert (shown ^ wanted) <= procedural, (step['id'], sorted(shown ^ wanted))
-        card = page.locator(f"#step-{step['id']}")
+        card = page.locator(f"#card-{step['id']}")
         assert card.is_visible() and page.locator('.card:visible').count() == 1, step['id']
         for part in ('.todo li', '.good dd'):
             assert card.locator(part).count() >= 1, (step['id'], part)
         assert step['title'] in card.locator('h2').inner_text(), step['id']
-        assert all(page.evaluate(IMAGES_LOADED, f"#step-{step['id']}")), f"step {step['id']}: an image did not load"
+        assert all(page.evaluate(IMAGES_LOADED, f"#card-{step['id']}")), f"step {step['id']}: an image did not load"
         labels = page.evaluate(LABELS)
         assert len(labels) == len(step['labels']), (step['id'], len(labels), len(step['labels']))
         problems += [f"step {step['n']}: {p}" for p in label_problems(labels)]
@@ -272,7 +273,7 @@ def check_steps(page, base_url, shot_prefix, data):
     page.locator('#step-list-box > summary').click()
     page.locator('#step-list a[data-n="12"]').click()
     assert now()['id'] == 'wire' and not page.locator('#step-list-box').evaluate('(e) => e.open'), now()
-    page.locator('#step-wire .tick input').check()
+    page.locator('#card-wire .tick input').check()
     assert '3 / 17' in page.locator('#step-progress').inner_text(), page.locator('#step-progress').inner_text()
 
     # Progress stays over a reload, which goes to the linked step; without a link to the first open one
@@ -288,7 +289,7 @@ def check_steps(page, base_url, shot_prefix, data):
 
     # Large figure
     page.evaluate("window.__guide.open('wire')")
-    page.locator('#step-wire .diagrams a').last.click()
+    page.locator('#card-wire .diagrams a').last.click()
     big = page.locator('#figure-box')
     assert big.is_visible() and page.locator('#figure-img').evaluate('(i) => i.decode().then(() => i.naturalWidth > 0)')
     page.keyboard.press('ArrowRight')
@@ -309,6 +310,62 @@ def check_steps(page, base_url, shot_prefix, data):
     assert now()['mode'] == 'overview' and page.evaluate('window.__motionControl.getState().viewMode') == 'overview'
     page.locator('[data-open="steps"]').first.click()
     assert now()['mode'] == 'steps' and now()['id'] == 'wire', now()
+
+
+def check_places(browser, base_url, errors):
+    """A step opens at the same scroll position however it is opened, and the 3D view is on the screen."""
+    places = {}
+    for width, height in ((390, 844), (768, 1024), (1440, 900)):
+        # animations and smooth scrolling stay on, as for most readers
+        page = browser.new_page(viewport={'width': width, 'height': height})
+        page.on('pageerror', lambda e: errors.append(str(e)))
+
+        def load(address=None):
+            page.goto('about:blank') if address else None
+            page.goto(base_url + address) if address else page.reload()
+            page.wait_for_function(READY, timeout=120000)
+
+        def where(how, step):
+            page.wait_for_function('(id) => window.__guide.getState().id === id', arg=step, timeout=10000)
+            page.wait_for_timeout(700)   # a smooth scroll or a late scroll of the browser would show by now
+            y, top, bottom, screen = page.evaluate("""() => { const b = document.getElementById('motion-canvas').getBoundingClientRect();
+                return [window.scrollY, b.top, b.bottom, window.innerHeight]; }""")
+            assert top >= -1 and bottom <= screen + 1, f'{width} px, {how}: the 3D view is off the screen (scrollY {y}, {top}..{bottom})'
+            return how, round(y)
+
+        load('#step-mcu')
+        found = [where('address', 'mcu')]
+        page.locator('#step-prev').click()
+        found.append(where('button', 'wire'))
+        page.evaluate('window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" })')
+        page.locator('#step-next').evaluate('(b) => b.click()')
+        found.append(where('button from the end of the page', 'mcu'))
+        page.go_back()
+        found.append(where('back', 'wire'))
+        page.evaluate('window.scrollTo({ top: 900, behavior: "instant" })')
+        page.go_forward()
+        found.append(where('forward', 'mcu'))
+        page.evaluate('window.scrollTo({ top: 900, behavior: "instant" })')
+        load()
+        found.append(where('reload', 'mcu'))
+        page.evaluate("location.hash = '#step-wire'")
+        found.append(where('address changed by hand', 'wire'))
+        page.locator('#step-list-box > summary').click()
+        page.locator('#step-list a[data-n="7"]').click()
+        found.append(where('step list', 'trial'))
+        page.evaluate("window.__guide.open('start')")
+        page.locator('#card-start a[href="#step-insert"]').first.click()
+        found.append(where('link in the text', 'insert'))
+        page.evaluate("document.getElementById('parts').scrollIntoView({ behavior: 'instant' })")
+        page.evaluate("location.hash = '#parts'")
+        page.go_back()
+        found.append(where('back from the parts table', 'insert'))
+        assert len({y for _, y in found}) == 1, f'{width} px: steps open at different places: {found}'
+        page.go_forward()
+        page.wait_for_function("Math.abs(document.getElementById('parts').getBoundingClientRect().top) < innerHeight / 2", timeout=10000)
+        places[width] = found[0][1]
+        page.close()
+    return places
 
 
 def check_viewports(page, shot_prefix, data):
@@ -334,6 +391,10 @@ def check_viewports(page, shot_prefix, data):
             box = page.locator('#motion-canvas').bounding_box()
             assert box['x'] >= 0 and box['x'] + box['width'] <= vw + 1, (label, step['id'], box)
         page.screenshot(path=f'{shot_prefix}vp-{label}-step.png')
+        if vw == 390:
+            hidden = page.evaluate("Array.from(document.querySelectorAll('.docs .tbl')).filter(t => t.scrollWidth > t.clientWidth + 1).length")
+            assert not hidden, f'{hidden} tables are cut off at {label}'
+            assert page.locator('.docs td:not([data-label])').count() == 0
         results[label] = 'ok'
     return results
 
@@ -364,10 +425,10 @@ def check_reading(browser, base_url, data):
     page.wait_for_function("document.documentElement.dataset.motionFallback === '1'", timeout=30000)
     assert page.locator('#motion-fallback').is_visible()
     page.evaluate("window.__guide.open('trial')")
-    assert page.locator('#step-trial .todo li').first.is_visible()
+    assert page.locator('#card-trial .todo li').first.is_visible()
     has_stills = page.locator('.card img.still').count()
     if has_stills:
-        assert has_stills >= STEPS and page.locator('#step-trial img.still').is_visible()
+        assert has_stills >= STEPS and page.locator('#card-trial img.still').is_visible()
         assert all(page.evaluate(IMAGES_LOADED, '.card')), 'a still or a figure did not load'
     page.emulate_media(media='print')
     assert page.locator('.card .todo:visible').count() == STEPS, page.locator('.card .todo:visible').count()
@@ -400,6 +461,7 @@ def run(base_url, shot_prefix, executable=None):
         page.goto('about:blank')
         check_steps(page, base_url, shot_prefix, data)
         viewport_results = check_viewports(page, shot_prefix, data)
+        places = check_places(browser, base_url, errors)
         check_movement(browser, base_url, errors)
         stills = check_reading(browser, base_url, data)
         browser.close()
@@ -419,6 +481,7 @@ def run(base_url, shot_prefix, executable=None):
         'tilt_deg': m['tiltDeg'],
         'cad_overlaps': m['cadVerification']['overlaps'],
         'viewports': viewport_results,
+        'step_scroll_y': places,
         'stills': stills,
         'page_errors': errors,
         'fallback': 'passed',

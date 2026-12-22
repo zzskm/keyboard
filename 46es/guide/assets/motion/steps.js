@@ -3,6 +3,11 @@
 const body = document.body;
 const cards = Array.from(document.querySelectorAll('.card[data-n]'));
 const ids = cards.map((c) => c.id.replace(/^step-/, ''));
+const anchors = cards.map((c) => `#${c.id}`); // the addresses of the steps
+// The browser scrolls to an element whose id is in the address, which would push the 3D view off the screen: with
+// scripts on, the cards give up those ids and place() alone decides where a step opens. Without scripts they stay.
+cards.forEach((c, i) => { c.id = `card-${ids[i]}`; });
+history.scrollRestoration = 'manual';
 const last = cards.length - 1;
 const $ = (id) => document.getElementById(id);
 const STORE = `${document.documentElement.dataset.store}-steps`;
@@ -50,13 +55,33 @@ function setMode(mode) {
   body.dataset.step = String(current);
 }
 
-/** Open a step (number or id) or 'overview'. `write` puts it in the address, so a step can be linked. */
+// Where every step opens: on a phone the 3D view at the top edge, on a wide screen the whole page from its top
+const phone = window.matchMedia('(max-width: 900px)');
+let placedAt = null;
+function place() {
+  const top = body.dataset.mode === 'steps' && phone.matches ? Math.round($('work').getBoundingClientRect().top + window.scrollY) : 0;
+  window.scrollTo({ top, behavior: 'instant' });
+  placedAt = window.scrollY;
+}
+// fonts change the height of the page head: place again, unless the reader has scrolled meanwhile
+function settle() {
+  if (placedAt !== null && Math.abs(window.scrollY - placedAt) < 2) place();
+}
+
+function remember(hash) {
+  const state = { open: body.dataset.mode === 'overview' ? 'overview' : ids[current] };
+  if (location.hash === hash) history.replaceState(state, '');
+  else history.pushState(state, '', hash);
+}
+
+/** Open a step (number or id) or 'overview'. `write` puts it in the address and in the history of the browser. */
 function open(target, { write = true, scroll = true, animate = true } = {}) {
   if (target === 'overview') {
     setMode('overview');
     sync();
     window.__motionControl?.showOverview();
-    if (write) history.replaceState(null, '', '#overview');
+    if (write) remember('#overview');
+    if (scroll) place();
     return;
   }
   current = Math.max(0, Math.min(last, typeof target === 'number' ? target : ids.indexOf(target)));
@@ -64,11 +89,10 @@ function open(target, { write = true, scroll = true, animate = true } = {}) {
   sync();
   $('step-list-box').open = false;
   window.__motionControl?.showWorkStep(current, animate);
-  if (write) history.replaceState(null, '', `#${cards[current].id}`);
+  if (write) remember(anchors[current]);
   if (scroll) {
     $('step-cards').scrollTop = 0;
-    // on a phone the text runs under the 3D view: go back to its start
-    if (window.scrollY > $('work').offsetTop) window.scrollTo({ top: $('work').offsetTop, behavior: 'auto' });
+    place();
   }
 }
 
@@ -102,7 +126,6 @@ document.addEventListener('click', (ev) => {
   const tab = ev.target.closest('[data-open]');
   if (tab) {
     open(tab.dataset.open === 'overview' ? 'overview' : current);
-    window.scrollTo({ top: 0 });
     return;
   }
   const link = ev.target.closest('a[href^="#step-"], a[href="#start"]');
@@ -111,9 +134,11 @@ document.addEventListener('click', (ev) => {
     open(link.hash === '#start' ? 0 : link.hash.slice(6));
   }
 });
-window.addEventListener('hashchange', () => {
-  const target = fromHash();
-  if (target !== null) open(target, { write: false });
+// Back, forward and an address typed by hand
+window.addEventListener('popstate', (ev) => {
+  const target = fromHash() ?? (location.hash ? null : ev.state?.open);
+  if (target !== null && target !== undefined) open(target, { write: false });
+  else if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
 });
 
 // Clearing the progress takes two presses
@@ -183,6 +208,13 @@ window.addEventListener('beforeprint', () => { loadAll(); });
 window.__guide = { open, getState: () => ({ current, id: ids[current], done: [...done], mode: body.dataset.mode }) };
 const wanted = fromHash();
 const next = ids.findIndex((id, i) => i > 0 && !done.has(id));
+const elsewhere = location.hash && wanted === null; // a link to the parts, the tests or the drawings
 open(wanted ?? (done.size ? (next < 0 ? last : next) : 0), { write: false, scroll: false, animate: false });
-if (location.hash && wanted === null) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+if (elsewhere) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+else {
+  if (wanted !== null || current > 0) place();
+  history.replaceState({ open: body.dataset.mode === 'overview' ? 'overview' : ids[current] }, '');
+  window.addEventListener('load', settle);
+  document.fonts?.ready.then(settle);
+}
 document.documentElement.dataset.stepsReady = '1';

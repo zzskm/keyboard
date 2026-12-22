@@ -76,7 +76,7 @@ def capture(site, evidence, steps, views):
                 images = []
                 for kind, page in (('desktop', desktop), ('phone', phone)):
                     page.evaluate('(id) => window.__guide.open(id)', step['id'])
-                    page.evaluate(IMAGES_LOADED, f"#step-{step['id']}")
+                    page.evaluate(IMAGES_LOADED, f"#card-{step['id']}")
                     page.evaluate(FRAMES)
                     name = f"step{n:02}-{step['id']}-{kind}.png"
                     if kind == 'phone':

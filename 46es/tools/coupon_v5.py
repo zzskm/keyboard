@@ -1,19 +1,25 @@
-"""Order-1 test coupons built from the current parameters: the consolidated MJF master coupon (v5 plate row C switch
-holes, M2/M3/counterbore/leg magnet pockets, realistic Ø8 SO insert bosses with 5 mm depth + SO4-clipped wall, and
-three integrated front-seam R pockets S1/S2/S3) and the boss tab (cover boss, magnet pockets, cover name engraving
-and a 1.1 mm thin-bezel test rib, 8001 resin). build_seam_v5.py puts them into model/ctrl_trials_v5.sc.
+"""Two of the three order-1 test coupons, built from the current parameters: the B coupon (MJF, what is cut into the
+plate) and the boss tab (8001 resin, what the cover has). The third, the mate coupon (tools/mate_v5.py), carries what
+meets the plate from below or from the side. build_seam_v5.py puts all three into model/ctrl_trials_v5.sc.
 
-2026-11-20 (decision, docs/design.md): consolidated order-1 coupons from 9 to 8 parts while expanding test coverage:
-  - Dropped unused rows A (r2 latch notch) and B (flat top) from the B coupon, keeping row C (v5 plate layers).
-  - Integrated 3 front-seam R pockets (S1: fit 0.15 / nut AF 4.0, S2: 0.25 / 4.2, S3: 0.35 / 4.4) along the +Y edge
-    of the B coupon, tested against the single standalone SEAM_COUPON_L tab (dropping separate SEAM_COUPON_1/2).
-  - Replaced flat 4 mm insert holes with 4 protruding Ø8.0 bosses (5 mm tall since 2026-12-22, total height 10 mm; hole
-    depth 5 mm = 4 insert + 1 melt relief over Ø3.4 bore), with the nominal Ø4.2 boss clipped on one side to 1.56 mm wall (matching mount SO4).
-  - Extended boss_tab to 30 x 38 mm with a through window leaving a 1.1 x 18 x 6 mm thin-bezel test rib.
+2026-11-21 (decision, docs/design.md): order 1 from 9 to 8 parts: rows A and B dropped from the B coupon, three front
+seam R pockets on its +Y edge, Ø8 insert bosses, a thin bezel rib in the boss tab.
+2026-12-22 (decision): from 8 to 7 parts, more joints tested.
+  - B coupon: the insert bosses moved to the mate coupon, so its underside is flat, like the plate's, and a counterbore
+    can be bolted onto a mount. The hardware holes went into the free spans between the seam pockets (width 43.5 ->
+    33; the length is the order-2 width gate and stays). New: a piece of the plate's rear flange with the rest notch.
+  - Boss tab: a piece of the front leg of cover T at its real distances - boss, leg magnet, lip, seam screw relief with
+    the thin wall to the window. It lies on the plate end of the mate coupon as the cover lies on the plate.
+check_fits() puts the coupons together (and the B coupon on the real mounts) in plan and height.
 """
 import math
 
+from shapely.affinity import affine_transform, rotate, scale, translate
+from shapely.geometry import Point, Polygon, box
+
 import cover_pattern_v5
+import ctrl_v5
+import mate_v5
 import mounts_v5
 import seam_v5
 
@@ -21,58 +27,58 @@ COUPON, TAB = 'SW_HOLE_SAMPLE', 'BOSS_TAB_SAMPLE'
 BODIES = (COUPON, TAB)
 COUPON_AT = (0.0, -300.0)          # coupon corner (chamfered orientation corner) in the trials model
 TAB_AT = (160.0, -300.0)
+COLOR = mate_v5.COLOR
+
+# --- B coupon; positions from its corner. Every range grows away from the chamfer, as S1, S2, S3 do ----------------
 POCKET = 16.5                      # upper switch opening (r2 P3), as build_seam_v5.switch_openings
 COLUMNS = 7
 CHAMFER = 3.0
-ROW_C_Y = 12.0                     # Y centre of row C switch holes from the coupon corner
-ROW_D_Y = 26.5                     # Y centre of row D hardware & SO insert bosses from the coupon corner
-COUPON_W = 43.5                    # coupon width Y: row C + row D + integrated seam-R pockets on +Y edge
-BOSS_PROTRUSION = 5.0              # SO insert boss below Z=0: the whole 5 mm insert hole stands in the Ø8 boss, as on the mounts (Z 3..8)
-SO4_WALL = 1.56                    # mount SO4 minimum boss wall (reproduced on the nominal Ø4.2 boss #1)
-SO4_CLIP_INDEX = 1                 # index in ROW_D['INSERT'] for the nominal Ø4.2 boss
-# Row D: (name, X of each feature from the coupon corner); diameters come from the SMP_* parameters below
-ROW_D = dict(M2=(7.0, 13.0, 19.0, 25.0), M3=(32.0, 39.0, 46.0, 53.0), CB=(62.0, 71.0, 80.0),
-             INSERT=(90.0, 100.0, 110.0, 120.0), LEGMAG=(129.0, 134.5, 140.0))
-# Integrated front-seam R pockets along the +Y edge (y_local = COUPON_W), rotated -90 deg CW so seam face is +Y edge.
-# Tested against the single standalone SEAM_COUPON_L piece. Left-to-right from chamfered corner: S1, S2, S3.
+ROW_C_Y = 12.0                     # centre of the row C switch holes
+COUPON_W = 33.0                    # row C, then the seam pockets and the hardware side by side
+# Front-seam R pockets on the +Y edge, rotated -90 degrees so that the seam face is the edge: X of the tab's front side
 SEAM_R_U0 = {'S1': 20.0, 'S2': 65.0, 'S3': 110.0}
-TAB_SIZE_X = 30.0
-TAB_SIZE_Y = 38.0                  # extended from 30 to host the 1.1 mm thin-bezel test window
-TAB_FLAT = (7.0, 15.0, 23.0)       # flat magnet pockets, X from the tab corner, at Y 6
-TAB_FLAT_Y = 6.0
-TAB_RIB_W = 1.1                    # v5_cover_silhouette_min_rail: thin-bezel rib width along +Y edge
-TAB_WIN_X = (6.0, 24.0)            # 18 mm wide through-window (approx 1u span)
-TAB_WIN_H = 4.5                    # window depth in Y (y = 32.4 .. 36.9, leaving 1.1 mm rib at 36.9 .. 38.0)
-# Cover name on the tab's cosmetic face: (scale, centre from the tab corner). Scale 1 is the cover_L engraving.
-TAB_TEXT = {'X1': (1.0, (15.0, 23.5)), 'X1_3': (1.3, (15.0, 11.0))}
+HARDWARE_Y = 26.6
+HARDWARE = dict(M2=(4.0, 8.0, 12.0, 16.0), M3=(35.0, 42.0, 49.0, 56.0), CB=(82.0, 91.0, 100.0), LEGMAG=(126.0, 132.5, 139.0))
+# Counterbores: as far from the +Y edge as SO6 is from the lip rabbet, so the boss tab's lip hangs over the edge
+CB_Y = COUPON_W - (mate_v5.SO6[1] - seam_v5.RABBET_INNER_Y)
+FLANGE_X, FLANGE_L = 72.675, 24.0  # rear flange piece on the -Y edge: centre (= the rest notch) and length
+
+# --- boss tab: cover T coordinates (px, py) -> tab; boss side up as modelled, so X is mirrored ----------------------
+WINDOW_EDGE = ((144.412885, seam_v5.PLATE_FRONT_Y), (140.357, 20.383))    # right window along the front leg of cover T
+TAB_X0, TAB_Y1 = 113.0, 22.6       # left edge (past the leg magnet) and rear edge
+BOSS_AT = mate_v5.SO6
+MAGNETS = (mate_v5.LEGMAG_AT, (118.0, 13.0), (124.0, 13.0))   # flat pockets: the first is the leg magnet of the cover
+RELIEF_AT, RELIEF_R, RELIEF_D = seam_v5.PRODUCTION.screw, 2.3, 0.6        # COVER_T_SEAM_M2_RELIEF_V5
+RELIEF_WALL = 0.302                # relief to the window, as in cover T (docs/validation.md, 인터페이스 계약)
+LIP_W, LIP_H = 2.0, 1.0            # TBD_cover_wall, TBD_cover_lip_H
+LIP_X = (mate_v5.LEGMAG_AT[0] + mate_v5.LEGPAD_HALF + 0.3, 136.3)         # v5_lip_relief_clr past the pad .. the seam
+TAB_RIB_W = 1.1                    # v5_cover_silhouette_min_rail: the thin bezel
+TAB_WIN_X, TAB_WIN_H = (117.5, 135.5), 4.5    # through window that leaves the rib (18 mm, about 1u)
+# Cover name on the cosmetic face: (scale, centre). Scale 1 is the cover_L engraving.
+TAB_TEXT = {'X1': (1.0, (126.0, 12.5)), 'X1_3': (1.3, (128.0, 6.0))}
 TEXT_EDGE = 1.0
-COLOR = [143, 191, 106]
 
 PARAMS = [
     # name, expression, comment
     ('SMP_pitch', 'TBD_sw_pitch', '[쿠폰 2026-11-10] B 쿠폰 열 간격 = 키 간격'),
     ('SMP_margin', '6 mm', '[쿠폰] B 쿠폰 좌우 가장자리 ↔ 첫 열 칸 경계'),
-    ('SMP_L', f'{COLUMNS} * SMP_pitch + 2 * SMP_margin', '[쿠폰] B 쿠폰 길이 X'),
-    ('SMP_W', f'{COUPON_W:g} mm', '[쿠폰 2026-11-20] B 쿠폰 폭 Y(행 C + 행 D 보스 + +Y 이음 R 포켓 3종)'),
+    ('SMP_L', f'{COLUMNS} * SMP_pitch + 2 * SMP_margin', '[쿠폰] B 쿠폰 길이 X(주문 2 폭 판정의 기준)'),
+    ('SMP_W', f'{COUPON_W:g} mm', '[쿠폰 2026-12-22] B 쿠폰 폭 Y(행 C + 이음 R 포켓 3종과 그 사이의 나사·자석 자리)'),
     ('SMP_T', 'TBD_plate_T', '[쿠폰 2026-11-10] B 쿠폰 판 두께 = plate 두께(옛 10은 FDM 최소 크기. MJF는 5×5×5)'),
     ('SMP_upper', 'TBD_upper_plate_T', '[쿠폰] 행 C 상부 16.5 개구 층 = v5 upper plate 층'),
     ('SMP_ledge', 'TBD_sw_ledge_T', '[쿠폰] 홀 층(걸쇠가 걸리는 남김) 두께'),
     ('SMP_hole_step', '0.1 mm', '[쿠폰] 스위치 홀 단계'),
     ('SMP_hole_min', 'TBD_sw_hole - 3 * SMP_hole_step', '[쿠폰] 열 0 홀. 열 3이 TBD_sw_hole'),
     ('SMP_pocket', f'{POCKET:g} mm', '[쿠폰] 행 C 상부/아래 개구 = r2 P3 16.5'),
-    ('SMP_m2_step', '0.2 mm', '[쿠폰] 행 D M2 구멍 단계'),
-    ('SMP_m2_min', 'split_M2_clear_D - 2 * SMP_m2_step', '[쿠폰] 행 D M2 구멍 첫 값. 셋째가 split_M2_clear_D'),
-    ('SMP_m3_step', '0.2 mm', '[쿠폰] 행 D M3 관통 단계'),
-    ('SMP_m3_min', 'TBD_so_screw_D + TBD_so_clr - 2 * SMP_m3_step', '[쿠폰] 행 D M3 관통 첫 값. 셋째가 plate·mount M3 구멍'),
-    ('SMP_cb_step', '0.2 mm', '[쿠폰] 행 D 카운터보어 단계'),
-    ('SMP_cb_min', 'TBD_so_head_D - SMP_cb_step', '[쿠폰] 행 D 카운터보어 첫 값. 둘째가 plate 카운터보어(보스 편측 여유 0.2/0.3/0.4)'),
-    ('SMP_ins_step', '0.2 mm', '[쿠폰 2026-11-12] 행 D SO 인서트 열압입 구멍 단계'),
-    ('SMP_ins_min', 'v5_so_insert_hole_D - SMP_ins_step', '[쿠폰 2026-11-20] 행 D 인서트 구멍 첫 값. 둘째가 mount 보스 구멍(Ø8 보스, 깊이 5 = 인서트 4 + 여유 1, SO4 살 1.56 재현)'),
-    ('SMP_legmag_step', '0.1 mm', '[쿠폰] 행 D plate 다리 자석 포켓 단계'),
+    ('SMP_m2_step', '0.2 mm', '[쿠폰] M2 구멍 단계'),
+    ('SMP_m2_min', 'split_M2_clear_D - 2 * SMP_m2_step', '[쿠폰] M2 구멍 첫 값. 셋째가 split_M2_clear_D'),
+    ('SMP_m3_step', '0.2 mm', '[쿠폰] M3 관통 단계'),
+    ('SMP_m3_min', 'TBD_so_screw_D + TBD_so_clr - 2 * SMP_m3_step', '[쿠폰] M3 관통 첫 값. 셋째가 plate·mount M3 구멍'),
+    ('SMP_cb_step', '0.2 mm', '[쿠폰] 카운터보어 단계'),
+    ('SMP_cb_min', 'TBD_so_head_D - SMP_cb_step', '[쿠폰] 카운터보어 첫 값. 둘째가 plate 카운터보어(보스 편측 여유 0.2/0.3/0.4)'),
+    ('SMP_legmag_step', '0.1 mm', '[쿠폰] plate 다리 자석 포켓 단계'),
     ('SMP_legmag_min', 'TBD_magnet_D + 2 * v5_legmag_plate_clr - SMP_legmag_step',
-     '[쿠폰 2026-11-10] 행 D plate 다리 자석 포켓(MJF) 첫 값. 둘째가 plate 포켓 Ø3.3'),
-    ('SMP_tab', f'{TAB_SIZE_X:g} mm', '[쿠폰] 보스 탭 폭 X'),
-    ('SMP_tab_Y', f'{TAB_SIZE_Y:g} mm', '[쿠폰 2026-11-20] 보스 탭 깊이 Y(1.1 mm 얇은 베젤 살 시험 창 포함)'),
+     '[쿠폰 2026-11-10] plate 다리 자석 포켓(MJF) 첫 값. 둘째가 plate 포켓 Ø3.3'),
     ('SMP_tab_T', 'TBD_cover_T', '[쿠폰 2026-11-10] 보스 탭 두께 = 커버 두께(옛 10은 FDM 최소 크기)'),
     ('SMP_magf_step', '0.1 mm', '[쿠폰] 보스 탭 평면 자석 포켓 단계'),
     ('SMP_magf_min', 'TBD_magnet_D + 2 * TBD_magnet_clr', '[쿠폰] 보스 탭 평면 자석 포켓 첫 값 = 커버 다리 자석 포켓'),
@@ -86,121 +92,155 @@ def add_params(doc):
         doc['params'].append(dict(name=name, expr=expr, comment=comment, model=False, unit='mm'))
 
 
+def with_params(values):
+    """The production values plus the SMP_* parameters worked out here, for checks that run without SolidCraft."""
+    out = dict(values)
+    for name, expr, _ in PARAMS:
+        out[name] = float(eval(expr.replace(' mm', ''), {'__builtins__': {}}, out))
+    return out
+
+
 def _num(x):
     return round(float(x), 6)
 
 
 def _seam_to_coupon(px, py, u0):
-    """Map plate seam coordinates (px, py) to coupon XY by -90 deg CW rotation onto the +Y edge (y_local = COUPON_W)."""
+    """Plate seam coordinates to coupon XY: -90 degrees, the seam face of plate R on the +Y edge."""
     X, Y = COUPON_AT
     return (_num(X + u0 + (py - seam_v5.TAB_Y[0])),
             _num(Y + COUPON_W - (px - seam_v5.R_EDGE_X)))
 
 
-def text_shape(scale, centre):
+def _cover_to_tab(px, py):
+    """Cover T plan coordinates to the tab, which lies boss side up (turned about Y)."""
+    return _num(TAB_AT[0] + WINDOW_EDGE[0][0] - px), _num(TAB_AT[1] + py - seam_v5.PLATE_FRONT_Y)
+
+
+def _tab_box(x0, y0, x1, y1):
+    (a, b), (c, d) = _cover_to_tab(x0, y0), _cover_to_tab(x1, y1)
+    return box(min(a, c), min(b, d), max(a, c), max(b, d))
+
+
+def tab_outline():
+    (x_front, y0), (x_rear, y_rear) = WINDOW_EDGE
+    return [_cover_to_tab(x, y) for x, y in [(TAB_X0, y0), (x_front, y0), (x_rear, y_rear), (x_rear, TAB_Y1), (TAB_X0, TAB_Y1)]]
+
+
+def text_shape(size, centre):
     """The cover name scaled about its centre, mirrored in X (it is read from the face printed down), at `centre`
     in the trials model."""
-    from shapely.affinity import scale as shapely_scale, translate
     shape = cover_pattern_v5.text_shape()
     cx, cy = cover_pattern_v5.TEXT_AT
-    shape = shapely_scale(shape, -scale, scale, origin=(cx, cy))
+    shape = scale(shape, -size, size, origin=(cx, cy))
     return translate(shape, centre[0] - cx, centre[1] - cy)
 
 
 def tab_texts():
-    x0, y0 = TAB_AT
-    return {name: text_shape(scale, (x0 + c[0], y0 + c[1])) for name, (scale, c) in TAB_TEXT.items()}
+    return {name: text_shape(size, _cover_to_tab(*centre)) for name, (size, centre) in TAB_TEXT.items()}
+
+
+def relief_box():
+    """Plan box around the seam screw relief, for the thin wall scan (export_print_v5.write_engravings)."""
+    x, y = _cover_to_tab(*RELIEF_AT)
+    return [x - 3.0, y - 3.0, x + 3.0, y + 3.0]
+
+
+def notch():
+    """(length, height) of the rest notch in the rear flange."""
+    r = mate_v5.REST
+    return r['tenon_L'] + 2 * r['fit'], r['tenon_H'] + r['fit_Z']
 
 
 def emit(feature, sketch, doc):
-    """The two consolidated coupon bodies, after the other trials."""
+    """The B coupon and the boss tab, after the mate coupon."""
     X, Y = (_num(v) for v in COUPON_AT)
     col = lambda c: f'{X} + SMP_margin + SMP_pitch * {c + 0.5}'
     hole = lambda c: f'(SMP_hole_min + {c} * SMP_hole_step)'
     plane = lambda z: dict(type='offset', base=dict(type='origin', name='XY'), distance=str(z))
     cut_ext = lambda d: dict(convention='total_distance', direction='positive', distance=str(d))
 
-    def box(name, cx, cy, sx, sy, z0, h, op='cut', body=COUPON, **extra):
+    def centred(name, cx, cy, sx, sy, z0, h):
         feature('box', name, corner=[f'({cx}) - ({sx}) / 2', f'({cy}) - ({sy}) / 2', z0], length=sx, width=sy,
-                height=h, operation=op, participants=[body], **extra)
+                height=h, operation='cut', participants=[COUPON])
+
+    def plan_box(name, shape, z0, h, body, op):
+        x0, y0, x1, y1 = (_num(v) for v in shape.bounds)
+        feature('box', name, corner=[x0, y0, z0], length=str(_num(x1 - x0)), width=str(_num(y1 - y0)), height=h,
+                operation=op, participants=[body])
 
     def cyl(name, x, y, d, z0, h, body=COUPON, op='cut'):
-        feature('cylinder', name, axis=[0.0, 0.0, 1.0], base=[x, y, z0], height=h, radius=f'({d}) / 2',
+        feature('cylinder', name, axis=[0.0, 0.0, 1.0], base=[_num(x), _num(y), z0], height=h, radius=f'({d}) / 2',
                 operation=op, participants=[body])
 
     feature('box', 'SMP_BASE', corner=[X, Y, 0.0], length='SMP_L', width='SMP_W', height='SMP_T',
             operation='new_body', body_names=[COUPON])
     doc['appearances']['bodies'][COUPON] = dict(name='Custom', color=COLOR, opacity=1.0)
 
-    # Row C only: exact v5 plate layers (16.5 upper 1.7, hole ledge 1.5, 16.5 relief 1.8)
+    # Row C: the v5 plate layers (16.5 upper 1.7, hole ledge 1.5, 16.5 relief 1.8)
     row_c_y = _num(Y + ROW_C_Y)
     for c in range(COLUMNS):
-        box(f'SMP_HOLE_C{c}', col(c), row_c_y, hole(c), hole(c), -1.0, 'SMP_T + 2')
-        box(f'SMP_UPPER_C{c}', col(c), row_c_y, 'SMP_pocket', 'SMP_pocket', 'SMP_T - SMP_upper', 'SMP_upper + 1')
-        box(f'SMP_RELIEF_C{c}', col(c), row_c_y, 'SMP_pocket', 'SMP_pocket', -1.0, 'SMP_T - SMP_upper - SMP_ledge + 1')
+        centred(f'SMP_HOLE_C{c}', col(c), row_c_y, hole(c), hole(c), -1.0, 'SMP_T + 2')
+        centred(f'SMP_UPPER_C{c}', col(c), row_c_y, 'SMP_pocket', 'SMP_pocket', 'SMP_T - SMP_upper', 'SMP_upper + 1')
+        centred(f'SMP_RELIEF_C{c}', col(c), row_c_y, 'SMP_pocket', 'SMP_pocket', -1.0, 'SMP_T - SMP_upper - SMP_ledge + 1')
 
-    # Row D: M2, M3, counterbores, realistic Ø8 SO insert bosses (Z -3..5, depth 5), plate leg magnet pockets
-    y_d = _num(Y + ROW_D_Y)
-    for i, x in enumerate(ROW_D['M2']):
-        cyl(f'SMP_M2_{i}', X + x, y_d, f'SMP_m2_min + {i} * SMP_m2_step', -1.0, 'SMP_T + 2')
-    for i, x in enumerate(ROW_D['M3']):
-        cyl(f'SMP_M3_{i}', X + x, y_d, f'SMP_m3_min + {i} * SMP_m3_step', -1.0, 'SMP_T + 2')
-    for i, x in enumerate(ROW_D['CB']):          # plate counterbore from the top over the M3 hole
-        cyl(f'SMP_CB_{i}', X + x, y_d, f'SMP_cb_min + {i} * SMP_cb_step', 'SMP_T - TBD_so_cb_D', 'TBD_so_cb_D + 1')
-        cyl(f'SMP_CB_HOLE_{i}', X + x, y_d, 'TBD_so_screw_D + TBD_so_clr', -1.0, 'SMP_T + 2')
-    for i, x in enumerate(ROW_D['INSERT']):      # SO insert: Ø8 boss below the plate, 5 mm deep hole inside it + M3 bore
-        cyl(f'SMP_INS_BOSS_{i}', X + x, y_d, 'v5_so_boss_D', -BOSS_PROTRUSION, f'{BOSS_PROTRUSION:g} + 0.5', op='join')
-        if i == SO4_CLIP_INDEX:
-            # Clip -Y side of the nominal Ø4.2 boss to reproduce mount SO4's 1.56 mm minimum wall
-            clip_d = mounts_v5.INSERT_HOLE_D / 2 + SO4_WALL
-            feature('box', f'SMP_INS_BOSS_SO4_CLIP_{i}',
-                    corner=[_num(X + x - 5.0), _num(y_d - clip_d - 2.0), -BOSS_PROTRUSION - 0.5],
-                    length='10', width='2', height=f'{BOSS_PROTRUSION + 0.5:g}', operation='cut', participants=[COUPON])
-        cyl(f'SMP_INSERT_{i}', X + x, y_d, f'SMP_ins_min + {i} * SMP_ins_step',
-            -BOSS_PROTRUSION - 0.5, 'v5_so_insert_hole_depth + 0.5')
-        cyl(f'SMP_INSERT_BORE_{i}', X + x, y_d, 'TBD_so_screw_D + TBD_so_clr',
-            -BOSS_PROTRUSION - 0.5, f'SMP_T + {BOSS_PROTRUSION + 1.0:g}')
-    for i, x in enumerate(ROW_D['LEGMAG']):      # plate leg magnet pocket, from the plate top
-        cyl(f'SMP_LEGMAG_{i}', X + x, y_d, f'SMP_legmag_min + {i} * SMP_legmag_step',
+    # Hardware: M2, M3, counterbores from the top over the M3 hole, plate leg magnet pockets from the top
+    y_h, y_cb = Y + HARDWARE_Y, Y + CB_Y
+    for i, x in enumerate(HARDWARE['M2']):
+        cyl(f'SMP_M2_{i}', X + x, y_h, f'SMP_m2_min + {i} * SMP_m2_step', -1.0, 'SMP_T + 2')
+    for i, x in enumerate(HARDWARE['M3']):
+        cyl(f'SMP_M3_{i}', X + x, y_h, f'SMP_m3_min + {i} * SMP_m3_step', -1.0, 'SMP_T + 2')
+    for i, x in enumerate(HARDWARE['CB']):
+        cyl(f'SMP_CB_{i}', X + x, y_cb, f'SMP_cb_min + {i} * SMP_cb_step', 'SMP_T - TBD_so_cb_D', 'TBD_so_cb_D + 1')
+        cyl(f'SMP_CB_HOLE_{i}', X + x, y_cb, 'TBD_so_screw_D + TBD_so_clr', -1.0, 'SMP_T + 2')
+    for i, x in enumerate(HARDWARE['LEGMAG']):
+        cyl(f'SMP_LEGMAG_{i}', X + x, y_h, f'SMP_legmag_min + {i} * SMP_legmag_step',
             'SMP_T - TBD_magnet_T - TBD_magnet_clr', 'TBD_magnet_T + TBD_magnet_clr + 1')
 
-    # Integrated front-seam R pockets (S1, S2, S3) along the +Y edge, mating with SEAM_COUPON_L
+    # Front-seam R pockets (S1, S2, S3) on the +Y edge, for the seam tab of the mate coupon
     for name, u0 in SEAM_R_U0.items():
         variant = seam_v5.VARIANTS[name]
         _, pocket = seam_v5.outlines(variant)
-        pocket_rot = [_seam_to_coupon(px, py, u0) for px, py in pocket]
-        sk = sketch(f'SK_SMP_SEAM_{name}_POCKET', plane(f'SMP_T - {variant.tab_T:g}'), [pocket_rot])
+        sk = sketch(f'SK_SMP_SEAM_{name}_POCKET', plane(f'SMP_T - {variant.tab_T:g}'),
+                    [[_seam_to_coupon(px, py, u0) for px, py in pocket]])
         feature('extrude', f'SMP_SEAM_{name}_POCKET', sketch=sk, profiles=dict(type='all'),
                 extent=cut_ext(variant.tab_T + 1.0), operation='cut', targets=[COUPON])
-        sx, sy = _seam_to_coupon(*variant.screw, u0)
-        cyl(f'SMP_SEAM_{name}_M2', sx, sy, str(seam_v5.M2_CLEAR_D), -1.0, 'SMP_T + 2')
-        hex_rot = [_seam_to_coupon(px, py, u0) for px, py in seam_v5.hexagon(*variant.screw, variant.nut_AF)]
-        sk = sketch(f'SK_SMP_SEAM_{name}_NUT', plane(-0.5), [hex_rot])
+        cyl(f'SMP_SEAM_{name}_M2', *_seam_to_coupon(*variant.screw, u0), str(seam_v5.M2_CLEAR_D), -1.0, 'SMP_T + 2')
+        sk = sketch(f'SK_SMP_SEAM_{name}_NUT', plane(-0.5),
+                    [[_seam_to_coupon(px, py, u0) for px, py in seam_v5.hexagon(*variant.screw, variant.nut_AF)]])
         feature('extrude', f'SMP_SEAM_{name}_NUT', sketch=sk, profiles=dict(type='all'),
                 extent=cut_ext(0.5 + variant.nut_D), operation='cut', targets=[COUPON])
 
-    c = CHAMFER                                   # orientation mark: column 0 corner (S1 is left, S3 is right)
+    # Rear flange of the plate with the rest notch, on the -Y edge
+    length, height = notch()
+    feature('box', 'SMP_FLANGE', corner=[_num(X + FLANGE_X - FLANGE_L / 2), Y, '-split_flange_H'], length=str(FLANGE_L),
+            width='split_flange_W', height='split_flange_H + 0.5', operation='join', participants=[COUPON])
+    feature('box', 'SMP_FLANGE_NOTCH', corner=[_num(X + FLANGE_X - length / 2), Y - 0.5, '-split_flange_H - 0.5'],
+            length=str(_num(length)), width='split_flange_W + 1', height=str(_num(height + 0.5)), operation='cut',
+            participants=[COUPON])
+
+    c = CHAMFER                                   # orientation mark: the column 0 corner
     sk = sketch('SK_SMP_CORNER', plane(-0.5), [[(X - 1, Y - 1), (X + c + 1, Y - 1), (X - 1, Y + c + 1)]])
     feature('extrude', 'SMP_CORNER', sketch=sk, profiles=dict(type='all'),
             extent=cut_ext('SMP_T + 1'), operation='cut', targets=[COUPON])
 
-    # boss tab: a piece of cover, boss side up as modelled (printed as modelled, cosmetic face down)
-    TX, TY = (_num(v) for v in TAB_AT)
-    centre = (TX + TAB_SIZE_X / 2, TY + TAB_SIZE_X / 2)
-    feature('box', 'SMP_TAB_BASE', corner=[TX, TY, 0.0], length='SMP_tab', width='SMP_tab_Y', height='SMP_tab_T',
+    # Boss tab, boss side up as modelled (printed as modelled, cosmetic face down)
+    sk = sketch('SK_SMP_TAB', plane(0), [tab_outline()])
+    feature('extrude', 'SMP_TAB_BASE', sketch=sk, profiles=dict(type='all'), extent=cut_ext('SMP_tab_T'),
             operation='new_body', body_names=[TAB])
     doc['appearances']['bodies'][TAB] = dict(name='Custom', color=[200, 220, 235], opacity=0.6)
-    cyl('SMP_TAB_BOSS', *centre, 'TBD_cover_boss_D', 'SMP_tab_T', 'TBD_cover_boss_H', body=TAB, op='join')
-    cyl('SMP_TAB_BOSS_MAGNET', *centre, 'TBD_magnet_D + 2 * TBD_magnet_clr',
+    plan_box('SMP_TAB_LIP', _tab_box(LIP_X[0], seam_v5.PLATE_FRONT_Y, LIP_X[1], seam_v5.PLATE_FRONT_Y + LIP_W),
+             'SMP_tab_T - 0.5', 'TBD_cover_lip_H + 0.5', TAB, 'join')
+    boss = _cover_to_tab(*BOSS_AT)
+    cyl('SMP_TAB_BOSS', *boss, 'TBD_cover_boss_D', 'SMP_tab_T - 0.5', 'TBD_cover_boss_H + 0.5', body=TAB, op='join')
+    cyl('SMP_TAB_BOSS_MAGNET', *boss, 'TBD_magnet_D + 2 * TBD_magnet_clr',
         'SMP_tab_T + TBD_cover_boss_H - TBD_magnet_T - TBD_magnet_clr', 'TBD_magnet_T + TBD_magnet_clr + 1', body=TAB)
-    for i, x in enumerate(TAB_FLAT):
-        cyl(f'SMP_TAB_MAG_{i}', TX + x, TY + TAB_FLAT_Y, f'SMP_magf_min + {i} * SMP_magf_step',
+    for i, at in enumerate(MAGNETS):
+        cyl(f'SMP_TAB_MAG_{i}', *_cover_to_tab(*at), f'SMP_magf_min + {i} * SMP_magf_step',
             'SMP_tab_T - TBD_magnet_T - TBD_magnet_clr', 'TBD_magnet_T + TBD_magnet_clr + 1', body=TAB)
-    # Thin-bezel test window along +Y edge: leaves a 1.1 mm x 18 mm x 6 mm rib matching cover_L/T/R minimum bezel
-    win_y0 = _num(TY + TAB_SIZE_Y - TAB_RIB_W - TAB_WIN_H)
-    feature('box', 'SMP_TAB_BEZEL_WINDOW', corner=[_num(TX + TAB_WIN_X[0]), win_y0, -1.0],
-            length=str(_num(TAB_WIN_X[1] - TAB_WIN_X[0])), width=str(TAB_WIN_H), height='SMP_tab_T + 2',
-            operation='cut', participants=[TAB])
+    cyl('SMP_TAB_SEAM_RELIEF', *_cover_to_tab(*RELIEF_AT), str(2 * RELIEF_R), f'SMP_tab_T - {RELIEF_D:g}',
+        str(RELIEF_D + 0.5), body=TAB)
+    plan_box('SMP_TAB_BEZEL_WINDOW', _tab_box(TAB_WIN_X[0], TAB_Y1 - TAB_RIB_W - TAB_WIN_H, TAB_WIN_X[1], TAB_Y1 - TAB_RIB_W),
+             -1.0, 'SMP_tab_T + 2', TAB, 'cut')
     for name, shape in tab_texts().items():
         loops, outers, n = [], [], 0
         for outer, islands in cover_pattern_v5._loops(shape):
@@ -213,114 +253,192 @@ def emit(feature, sketch, doc):
                 extent=cut_ext(cover_pattern_v5.DEPTH), operation='cut', targets=[TAB])
 
 
-def _circle_segment_area(r, d):
-    """Area of circular segment cut off at distance d from centre (0 <= d <= r)."""
-    return r * r * math.acos(d / r) - d * math.sqrt(r * r - d * d)
+def solids(values):
+    """{body: [('add' | 'cut', plan shape or (x, y, diameter), z0, z1)]} in feature order, from the evaluated
+    parameters: the expected volume, the plan walls and the fit checks all read this."""
+    v = values
+    (X, Y), p, m, T = COUPON_AT, v['SMP_pitch'], v['SMP_margin'], v['SMP_T']
+    L, W, ledge0 = COLUMNS * p + 2 * m, v['SMP_W'], T - v['SMP_upper'] - v['SMP_ledge']
+    bore, magnet = v['TBD_so_screw_D'] + v['TBD_so_clr'], v['TBD_magnet_T'] + v['TBD_magnet_clr']
+    c = CHAMFER
+    coupon = [('add', Polygon([(X + c, Y), (X + L, Y), (X + L, Y + W), (X, Y + W), (X, Y + c)]), 0.0, T)]
+    square = lambda i, s: box(X + m + p * (i + .5) - s / 2, Y + ROW_C_Y - s / 2, X + m + p * (i + .5) + s / 2, Y + ROW_C_Y + s / 2)
+    for i in range(COLUMNS):
+        coupon += [('cut', square(i, v['SMP_hole_min'] + i * v['SMP_hole_step']), 0.0, T),
+                   ('cut', square(i, POCKET), 0.0, ledge0), ('cut', square(i, POCKET), T - v['SMP_upper'], T)]
+    h = Y + HARDWARE_Y
+    coupon += [('cut', (X + x, h, v['SMP_m2_min'] + i * v['SMP_m2_step']), 0.0, T) for i, x in enumerate(HARDWARE['M2'])]
+    coupon += [('cut', (X + x, h, v['SMP_m3_min'] + i * v['SMP_m3_step']), 0.0, T) for i, x in enumerate(HARDWARE['M3'])]
+    for i, x in enumerate(HARDWARE['CB']):
+        coupon += [('cut', (X + x, Y + CB_Y, bore), 0.0, T),
+                   ('cut', (X + x, Y + CB_Y, v['SMP_cb_min'] + i * v['SMP_cb_step']), T - v['TBD_so_cb_D'], T)]
+    coupon += [('cut', (X + x, h, v['SMP_legmag_min'] + i * v['SMP_legmag_step']), T - magnet, T)
+               for i, x in enumerate(HARDWARE['LEGMAG'])]
+    for name, u0 in SEAM_R_U0.items():
+        s = seam_v5.VARIANTS[name]
+        move = lambda points: Polygon([_seam_to_coupon(px, py, u0) for px, py in points])
+        coupon += [('cut', move(seam_v5.outlines(s)[1]), T - s.tab_T, T),
+                   ('cut', (*_seam_to_coupon(*s.screw, u0), seam_v5.M2_CLEAR_D), 0.0, T),
+                   ('cut', move(seam_v5.hexagon(*s.screw, s.nut_AF)), 0.0, s.nut_D)]
+    (length, height), fx, H = notch(), X + FLANGE_X, v['split_flange_H']
+    coupon += [('add', box(fx - FLANGE_L / 2, Y, fx + FLANGE_L / 2, Y + v['split_flange_W']), -H, 0.0),
+               ('cut', box(fx - length / 2, Y, fx + length / 2, Y + v['split_flange_W']), -H, height - H)]
+
+    t, boss_h, boss = v['SMP_tab_T'], v['TBD_cover_boss_H'], _cover_to_tab(*BOSS_AT)
+    tab = [('add', Polygon(tab_outline()), 0.0, t),
+           ('add', _tab_box(LIP_X[0], seam_v5.PLATE_FRONT_Y, LIP_X[1], seam_v5.PLATE_FRONT_Y + LIP_W), t, t + LIP_H),
+           ('add', (*boss, v['TBD_cover_boss_D']), t, t + boss_h),
+           ('cut', (*boss, v['SMP_magf_min']), t + boss_h - magnet, t + boss_h)]
+    tab += [('cut', (*_cover_to_tab(*at), v['SMP_magf_min'] + i * v['SMP_magf_step']), t - magnet, t) for i, at in enumerate(MAGNETS)]
+    tab += [('cut', (*_cover_to_tab(*RELIEF_AT), 2 * RELIEF_R), t - RELIEF_D, t),
+            ('cut', _tab_box(TAB_WIN_X[0], TAB_Y1 - TAB_RIB_W - TAB_WIN_H, TAB_WIN_X[1], TAB_Y1 - TAB_RIB_W), 0.0, t)]
+    tab += [('cut', Polygon(o, i), 0.0, cover_pattern_v5.DEPTH)
+            for s in tab_texts().values() for o, i in cover_pattern_v5._loops(s)]
+    return {COUPON: coupon, TAB: tab}
 
 
 def expected(values):
     """{body: (volume, (x0, y0, z0, x1, y1, z1))} from the evaluated parameters."""
-    from shapely.geometry import Polygon, box as sbox
-    v = values
-    p, m, T = v['SMP_pitch'], v['SMP_margin'], v['SMP_T']
-    L, W = COLUMNS * p + 2 * m, v['SMP_W']
-    disc = lambda d: math.pi * d * d / 4
-    vol = L * W * T
-    # Corner chamfer
-    vol -= CHAMFER * CHAMFER / 2 * T
-    # Row C switch holes (7 columns)
-    for c in range(COLUMNS):
-        s = v['SMP_hole_min'] + c * v['SMP_hole_step']
-        vol -= s * s * T + (POCKET * POCKET - s * s) * (T - v['SMP_ledge'])
-    # Row D: M2, M3, CB, LEGMAG
-    bore = v['TBD_so_screw_D'] + v['TBD_so_clr']
-    vol -= sum(disc(v['SMP_m2_min'] + i * v['SMP_m2_step']) * T for i in range(len(ROW_D['M2'])))
-    vol -= sum(disc(v['SMP_m3_min'] + i * v['SMP_m3_step']) * T for i in range(len(ROW_D['M3'])))
-    for i in range(len(ROW_D['CB'])):
-        cb = v['TBD_so_cb_D']
-        vol -= disc(v['SMP_cb_min'] + i * v['SMP_cb_step']) * cb + disc(bore) * (T - cb)
-    # Row D: 4 protruding Ø8 SO insert bosses (Z -5..0) with 5 mm hole (Z -5..0) and Ø3.4 bore (Z 0..5)
-    boss_r = v['v5_so_boss_D'] / 2
-    ins_depth = v['v5_so_insert_hole_depth']
-    for i in range(len(ROW_D['INSERT'])):
-        d_ins = v['SMP_ins_min'] + i * v['SMP_ins_step']
-        boss_area = disc(v['v5_so_boss_D'])
-        if i == SO4_CLIP_INDEX:
-            boss_area -= _circle_segment_area(boss_r, mounts_v5.INSERT_HOLE_D / 2 + SO4_WALL)
-        vol += boss_area * BOSS_PROTRUSION
-        vol -= disc(d_ins) * ins_depth + disc(bore) * (T + BOSS_PROTRUSION - ins_depth)
-    mag_h = v['TBD_magnet_T'] + v['TBD_magnet_clr']
-    vol -= sum(disc(v['SMP_legmag_min'] + i * v['SMP_legmag_step']) * mag_h for i in range(len(ROW_D['LEGMAG'])))
-    # 3 integrated front-seam R pockets along +Y edge
-    x, y = COUPON_AT
-    blank = sbox(x, y, x + L, y + W)
-    for name, u0 in SEAM_R_U0.items():
-        variant = seam_v5.VARIANTS[name]
-        _, pocket = seam_v5.outlines(variant)
-        pocket_in = Polygon([_seam_to_coupon(px, py, u0) for px, py in pocket]).intersection(blank)
-        hex_area = Polygon([_seam_to_coupon(px, py, u0) for px, py in seam_v5.hexagon(*variant.screw, variant.nut_AF)]).area
-        vol -= pocket_in.area * variant.tab_T
-        vol -= disc(seam_v5.M2_CLEAR_D) * (variant.floor - variant.nut_D)
-        vol -= hex_area * variant.nut_D
-    out = {COUPON: (vol, (x, y, -BOSS_PROTRUSION, x + L, y + W, T))}
-
-    t, H = v['SMP_tab_T'], v['TBD_cover_boss_H']
-    tvol = TAB_SIZE_X * TAB_SIZE_Y * t + disc(v['TBD_cover_boss_D']) * H
-    tvol -= disc(v['TBD_magnet_D'] + 2 * v['TBD_magnet_clr']) * mag_h
-    tvol -= sum(disc(v['SMP_magf_min'] + i * v['SMP_magf_step']) * mag_h for i in range(len(TAB_FLAT)))
-    tvol -= (TAB_WIN_X[1] - TAB_WIN_X[0]) * TAB_WIN_H * t
-    tvol -= sum(Polygon(o, i).area for s in tab_texts().values() for o, i in cover_pattern_v5._loops(s)) * cover_pattern_v5.DEPTH
-    tx, ty = TAB_AT
-    out[TAB] = (tvol, (tx, ty, 0.0, tx + TAB_SIZE_X, ty + TAB_SIZE_Y, t + H))
+    out = {}
+    for body, items in solids(values).items():
+        added = [(mate_v5.plan(shape).bounds, z0, z1) for op, shape, z0, z1 in items if op == 'add']
+        low = [min(b[k] for b, _, _ in added) for k in (0, 1)] + [min(z for _, z, _ in added)]
+        high = [max(b[k] for b, _, _ in added) for k in (2, 3)] + [max(z for _, _, z in added)]
+        out[body] = (mate_v5.slab_volume(items), (*low, *high))
     return out
 
 
 def walls(values):
-    """Plan-view material left between neighbouring features (mm); every one must keep the MJF / resin wall."""
+    """Material left between features in plan or height (mm); every one must keep the MJF / resin wall."""
     v = values
-    p, m = v['SMP_pitch'], v['SMP_margin']
-    L, W = COLUMNS * p + 2 * m, v['SMP_W']
-    largest = dict(M2=v['SMP_m2_min'] + 3 * v['SMP_m2_step'], M3=v['SMP_m3_min'] + 3 * v['SMP_m3_step'],
-                   CB=v['SMP_cb_min'] + 2 * v['SMP_cb_step'], INSERT=v['v5_so_boss_D'],
-                   LEGMAG=v['SMP_legmag_min'] + 2 * v['SMP_legmag_step'])
-    xs = sorted((x, largest[k] / 2) for k, row in ROW_D.items() for x in row)
-    seam_inward = seam_v5.TAB_END_X + seam_v5.PRODUCTION.end_gap - seam_v5.R_EDGE_X
-    seam_nut_wall = min(variant.screw[0] - variant.nut_AF / 2 - seam_v5.R_EDGE_X
-                        for variant in seam_v5.VARIANTS.values())
+    X, Y = COUPON_AT
+    plate = solids(values)[COUPON]
+    edge = Polygon([(X, Y), (X + v['SMP_L'], Y), (X + v['SMP_L'], Y + v['SMP_W']), (X, Y + v['SMP_W'])])
+    holes, pockets = [mate_v5.plan(s) for op, s, _, z1 in plate if op == 'cut' and z1 > 0 and isinstance(s, tuple)], []
+    screws = [Point(_seam_to_coupon(*s.screw, SEAM_R_U0[n])) for n, s in seam_v5.VARIANTS.items()]
+    holes = [h for h in holes if not any(h.contains(p) for p in screws)]
+    # a counterbore and its bore share one place
+    holes = [h for h in holes if not any(o is not h and o.contains(h) for o in holes)]
+    for n, s in seam_v5.VARIANTS.items():
+        pockets.append(Polygon([_seam_to_coupon(*q, SEAM_R_U0[n]) for q in seam_v5.outlines(s)[1]]))
+    openings = [s for op, s, z0, _ in plate if op == 'cut' and z0 == 0.0 and not isinstance(s, tuple)
+                and abs(s.area - POCKET ** 2) < 1e-6]
+    apart = lambda a, b: min(p.distance(q) for p in a for q in b if p is not q)
     out = dict(
-        row_D_between=round(min(b[0] - b[1] - a[0] - a[1] for a, b in zip(xs, xs[1:])), 3),
-        row_D_ends=round(min(xs[0][0] - xs[0][1], L - xs[-1][0] - xs[-1][1]), 3),
-        row_D_to_row_C=round((ROW_D_Y - max(r for _, r in xs)) - (ROW_C_Y + POCKET / 2), 3),
-        row_D_to_seam=round((W - seam_inward) - (ROW_D_Y + max(r for _, r in xs)), 3),
-        row_C_front=round(ROW_C_Y - POCKET / 2, 3),
-        switch_cells=round(p - POCKET, 3),
-        ledge=v['SMP_ledge'],
-        under_counterbore=round(v['SMP_T'] - v['TBD_so_cb_D'], 3),
-        over_leg_magnet=round(v['SMP_T'] - v['TBD_magnet_T'] - v['TBD_magnet_clr'], 3),
-        over_insert=round(v['SMP_T'] + BOSS_PROTRUSION - v['v5_so_insert_hole_depth'], 3),
-        insert_boss_wall=round(min((v['v5_so_boss_D'] - (v['SMP_ins_min'] + 3 * v['SMP_ins_step'])) / 2, SO4_WALL), 3),
-        seam_nut_to_edge=round(seam_nut_wall, 3),
-        boss_magnet_wall=round((v['TBD_cover_boss_D'] - v['TBD_magnet_D'] - 2 * v['TBD_magnet_clr']) / 2, 3),
-        tab_bezel_rib=round(TAB_RIB_W, 3),
-    )
-    from shapely.geometry import box
-    tx, ty = TAB_AT
-    tab = box(tx, ty, tx + TAB_SIZE_X, ty + TAB_SIZE_Y)
-    out['text_to_tab_edge'] = round(min(tab.exterior.distance(s) for s in tab_texts().values()), 3)
+        hardware_between=apart(holes, holes), hardware_to_edge=min(edge.exterior.distance(h) for h in holes),
+        hardware_to_row_C=apart(holes, openings), hardware_to_seam=apart(holes, pockets), seam_to_row_C=apart(pockets, openings),
+        row_C_front=ROW_C_Y - POCKET / 2, switch_cells=v['SMP_pitch'] - POCKET, ledge=v['SMP_ledge'],
+        under_counterbore=v['SMP_T'] - v['TBD_so_cb_D'], over_leg_magnet=v['SMP_T'] - v['TBD_magnet_T'] - v['TBD_magnet_clr'],
+        seam_nut_to_edge=min(s.screw[0] - s.nut_AF / 2 - seam_v5.R_EDGE_X for s in seam_v5.VARIANTS.values()),
+        flange_over_notch=v['split_flange_H'] - notch()[1], flange_beside_notch=(FLANGE_L - notch()[0]) / 2)
+    names = list(tab_texts().values())
+    tab, relief = Polygon(tab_outline()), Point(_cover_to_tab(*RELIEF_AT)).buffer(RELIEF_R, quad_segs=256)
+    pocket = [mate_v5.circle(*_cover_to_tab(*at), v['SMP_magf_min'] + i * v['SMP_magf_step']) for i, at in enumerate(MAGNETS)]
+    window = _tab_box(TAB_WIN_X[0], TAB_Y1 - TAB_RIB_W - TAB_WIN_H, TAB_WIN_X[1], TAB_Y1 - TAB_RIB_W)
+    others = [window, relief, mate_v5.circle(*_cover_to_tab(*BOSS_AT), v['TBD_cover_boss_D'])]
+    resin = dict(
+        boss_magnet_wall=(v['TBD_cover_boss_D'] - v['SMP_magf_min']) / 2, tab_bezel_rib=TAB_RIB_W,
+        tab_magnet_to_edge=min(tab.exterior.distance(q) for q in pocket), tab_magnet_between=apart(pocket, pocket + others),
+        text_to_tab_edge=min(tab.exterior.distance(s) for s in names), text_to_window=min(window.distance(s) for s in names),
+        text_between=apart(names, names))
+    relief_wall = tab.exterior.distance(relief)
+    return {k: round(x, 3) for k, x in out.items()}, {k: round(x, 3) for k, x in resin.items()}, round(relief_wall, 3)
+
+
+def _section(items, z):
+    out = Polygon()
+    for op, shape, z0, z1 in items:
+        if z0 < z < z1:
+            out = out.union(mate_v5.plan(shape)) if op == 'add' else out.difference(mate_v5.plan(shape))
     return out
 
 
-def check(evaluated, production_values):
+def _place(items, plan=lambda s: s, z=lambda h: h):
+    """The items moved by a plan transform and a height map (which may turn the part over)."""
+    out = []
+    for op, shape, z0, z1 in items:
+        a, b = sorted((round(z(z0), 6), round(z(z1), 6)))
+        out.append((op, plan(mate_v5.plan(shape)), a, b))
+    return out
+
+
+def _overlap(a, b):
+    """Largest plan overlap (mm2) of two placed item lists over the heights they share."""
+    span = [(min(i[2] for i in items if i[0] == 'add'), max(i[3] for i in items if i[0] == 'add')) for items in (a, b)]
+    low, high = max(s[0] for s in span), min(s[1] for s in span)
+    zs = sorted({low, high, *(z for i in (*a, *b) for z in i[2:] if low < z < high)})
+    return max((_section(a, (p + q) / 2).intersection(_section(b, (p + q) / 2)).area
+                for p, q in zip(zs, zs[1:]) if q - p > 1e-6), default=0.0)
+
+
+def check_fits(values):
+    """Every way the coupons (and the B coupon and a mount) are put together, as solids: no overlap anywhere, so nothing
+    but the joint under test touches. Heights are those of the first-named part."""
+    parts, mate = solids(values), mate_v5.items()
+    coupon, tab = parts[COUPON], parts[TAB]
+    T, t, top = values['SMP_T'], values['SMP_tab_T'], mate_v5.TOP_Z
+    X, Y = COUPON_AT
+    report = {}
+
+    # 1. seam tab of the mate coupon in the pockets: tops flush
+    seated = {}
+    for name, u0 in SEAM_R_U0.items():
+        ax, ay = mate_v5.from_plate(seam_v5.R_EDGE_X, seam_v5.TAB_Y[0])
+        bx, by = _seam_to_coupon(seam_v5.R_EDGE_X, seam_v5.TAB_Y[0], u0)
+        seated[name] = _place(coupon, lambda s: translate(s, ax - bx, ay - by), lambda z: z + top - T)
+        report[f'seam_{name}'] = _overlap(mate, seated[name])
+
+    # 2. boss tab on the plate end, with the seam closed: cosmetic face up, boss in the SO6 counterbore
+    # (tab (tx, ty) -> plate (-tx, ty) -> mate (ty, tx), turned over)
+    (x0, y0), (x1, y1) = _cover_to_tab(*BOSS_AT), mate_v5.from_plate(*BOSS_AT)
+    cover = _place(tab, lambda s: affine_transform(s, [0, 1, 1, 0, x1 - y0, y1 - x0]), lambda z: top + t - z)
+    report['cover_on_mate'] = _overlap(mate, cover)
+    for name, items in seated.items():
+        report[f'cover_on_seam_{name}'] = _overlap(items, cover)
+
+    # 3. boss tab on the counterbores of the B coupon, lip over the +Y edge
+    for i, x in enumerate(HARDWARE['CB']):
+        turn = lambda s: translate(scale(s, 1, -1, origin=(x0, y0)), X + x - x0, Y + CB_Y - y0)
+        report[f'cover_on_counterbore_{i}'] = _overlap(coupon, _place(tab, turn, lambda z: T + t - z))
+
+    # 4. rear flange of the B coupon on the rest block (the mate coupon turned over: height = TOP_Z - Z)
+    turned = _place(mate, lambda s: scale(s, -1, 1, origin=(mate_v5.REST_X, 0)), lambda z: top - z)
+    on_rest = _place(coupon, lambda s: translate(s, mate_v5.REST_X - X - FLANGE_X, mate_v5.rest_face() - Y), lambda z: z + top)
+    report['flange_on_rest'] = _overlap(turned, on_rest)
+
+    # 5. B coupon bolted onto each insert boss of the mate coupon, +Y edge towards the snap seats
+    centre = X + HARDWARE['CB'][1], Y + CB_Y
+    for i in range(len(mate_v5.INSERT_D)):
+        put = lambda s: translate(rotate(s, 180, origin=centre), 2 * mate_v5.REST_X - mate_v5.insert_x(i) - centre[0],
+                                  mate_v5.INSERT_Y - centre[1])
+        report[f'stack_on_insert_{i}'] = _overlap(turned, _place(coupon, put, lambda z: z + top))
+
+    # 6. B coupon bolted onto a real mount: the plan turns (0, 90, 180, 270) that keep its flange off the mount
+    turns = {}
+    for profile in mounts_v5.profiles().values():
+        solid = [('add', shape, z0, z1) for z0, z1, shape in mounts_v5.layers(profile)]
+        for so, (_, at, _) in mounts_v5.SO_ANCHORS.items():
+            if not profile['outline'].contains(Point(at)):
+                continue
+            turns[so] = [a for a in (0, 90, 180, 270) if _overlap(solid, _place(
+                coupon, lambda s: translate(rotate(s, a, origin=centre), at[0] - centre[0], at[1] - centre[1]),
+                lambda z: z + seam_v5.PLATE_BOTTOM_Z)) < 1e-6]
+    assert max(report.values()) < 1e-6, report
+    assert set(turns) == set(mounts_v5.SO_ANCHORS) and all(turns.values()), turns
+    return dict(overlap_mm2={k: round(x, 6) for k, x in report.items()}, stack_on_mount_turns=turns)
+
+
+def check(evaluated, production_values, windows=()):
     """Both coupons are closed single bodies with the volume and box of their parameters; the parameters follow the
-    production model; walls keep the material limits. Returns the report."""
+    production model; walls keep the material limits; everything that is put together fits. Returns the report."""
     values = {q['name']: q['value'] for q in evaluated['params'] if q.get('value') is not None}
     for name in ('TBD_plate_T', 'TBD_upper_plate_T', 'TBD_sw_ledge_T', 'TBD_sw_hole', 'TBD_so_cb_D', 'TBD_so_head_D',
-                 'TBD_cover_boss_D', 'TBD_cover_T', 'TBD_magnet_D', 'v5_legmag_plate_clr', 'v5_so_insert_hole_D',
-                 'v5_so_insert_H', 'v5_so_boss_D', 'v5_so_insert_hole_depth'):
+                 'TBD_cover_boss_D', 'TBD_cover_T', 'TBD_magnet_D', 'v5_legmag_plate_clr', 'split_flange_W', 'split_flange_H'):
         assert abs(values[name] - production_values[name]) < 1e-9, (name, values[name], production_values[name])
-    assert abs(values['SMP_ins_min'] + values['SMP_ins_step'] - mounts_v5.INSERT_HOLE_D) < 1e-9, 'insert row is stale'
+    assert all(abs(x - values[name]) < 1e-9 for name, x in with_params(values).items()), 'with_params differs from the CAD'
     assert abs(values['SMP_T'] - values['SMP_upper'] - values['SMP_ledge'] - production_values['TBD_sw_notch_H']) < 1e-9
-    assert abs(TAB_RIB_W - production_values['v5_cover_silhouette_min_rail']) < 1e-9
+    for name, number in (('v5_cover_silhouette_min_rail', TAB_RIB_W), ('TBD_cover_wall', LIP_W), ('TBD_cover_lip_H', LIP_H)):
+        assert abs(production_values[name] - number) < 1e-9, (name, production_values[name], number)
     bodies = {b['name']: b for b in evaluated['bodies']}
     report = {}
     for name, (volume, bbox) in expected(values).items():
@@ -330,21 +448,21 @@ def check(evaluated, production_values):
         assert abs(b['volume_mm3'] - volume) / volume < 1e-4, (name, b['volume_mm3'], volume)
         report[name] = dict(volume_mm3=round(b['volume_mm3'], 3), expected_mm3=round(volume, 3),
                             size=[round(bbox[k + 3] - bbox[k], 3) for k in range(3)])
-    w = walls(values)
-    assert min(v for k, v in w.items() if k not in ('boss_magnet_wall', 'text_to_tab_edge', 'tab_bezel_rib')) >= 1.0 - 1e-9, w
-    assert w['boss_magnet_wall'] >= 0.8 - 1e-9 and w['tab_bezel_rib'] >= 0.8 - 1e-9 and w['text_to_tab_edge'] >= TEXT_EDGE, w
-    report['walls_mm'] = w
+    mjf, resin, relief_wall = walls(values)
+    assert min(mjf.values()) >= 1.0 - 1e-9 and min(resin.values()) >= 0.8 - 1e-9 and resin['text_to_tab_edge'] >= TEXT_EDGE, (mjf, resin)
+    assert abs(relief_wall - RELIEF_WALL) < 0.002, relief_wall
+    if windows:          # the tab's slanted edge is the window edge of cover T
+        edges = [Polygon(w).exterior for w in windows]
+        assert min(max(e.distance(Point(q)) for q in WINDOW_EDGE) for e in edges) < 1e-3, WINDOW_EDGE
+        assert abs(min(e.distance(Point(RELIEF_AT)) for e in edges) - RELIEF_R - relief_wall) < 0.002, relief_wall
+    report['walls_mm'] = dict(mjf, **resin, seam_relief_to_window=relief_wall)
+    report['fits'] = check_fits(values)
+    steps = lambda key, n: [round(values[f'SMP_{key}_min'] + i * values[f'SMP_{key}_step'], 3) for i in range(n)]
     report['ranges'] = dict(
-        hole=[round(values['SMP_hole_min'] + i * values['SMP_hole_step'], 3) for i in range(COLUMNS)],
-        m2=[round(values['SMP_m2_min'] + i * values['SMP_m2_step'], 3) for i in range(len(ROW_D['M2']))],
-        m3=[round(values['SMP_m3_min'] + i * values['SMP_m3_step'], 3) for i in range(len(ROW_D['M3']))],
-        counterbore=[round(values['SMP_cb_min'] + i * values['SMP_cb_step'], 3) for i in range(len(ROW_D['CB']))],
-        insert_hole=[round(values['SMP_ins_min'] + i * values['SMP_ins_step'], 3) for i in range(len(ROW_D['INSERT']))],
-        plate_leg_magnet=[round(values['SMP_legmag_min'] + i * values['SMP_legmag_step'], 3) for i in range(len(ROW_D['LEGMAG']))],
-        seam_R_fit=[v.fit for v in seam_v5.VARIANTS.values()],
-        seam_R_nut_AF=[v.nut_AF for v in seam_v5.VARIANTS.values()],
-        tab_flat_magnet=[round(values['SMP_magf_min'] + i * values['SMP_magf_step'], 3) for i in range(len(TAB_FLAT))],
-        tab_bezel_rib_mm=TAB_RIB_W,
+        hole=steps('hole', COLUMNS), m2=steps('m2', 4), m3=steps('m3', 4), counterbore=steps('cb', 3),
+        plate_leg_magnet=steps('legmag', 3), seam_R_fit=[v.fit for v in seam_v5.VARIANTS.values()],
+        seam_R_nut_AF=[v.nut_AF for v in seam_v5.VARIANTS.values()], insert_hole=list(mate_v5.INSERT_D),
+        tab_flat_magnet=steps('magf', 3), tab_bezel_rib_mm=TAB_RIB_W,
         tab_text_stroke=[round(cover_pattern_v5.stroke() * s, 3) for s, _ in TAB_TEXT.values()],
         tab_text_rib=[round(cover_pattern_v5.rib() * s, 3) for s, _ in TAB_TEXT.values()])
     return report
