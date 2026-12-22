@@ -1025,6 +1025,7 @@ async function main() {
 
   function setQuality(level) {
     studio.setLevel(level);
+    document.documentElement.dataset.quality = studio.level;
     renderNow(performance.now());
   }
 

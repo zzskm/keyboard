@@ -53,7 +53,7 @@ function cloneSampleForThumbnail(item, sampleObjects, partsById, finishes, clear
       geo = geo.clone();
     }
     const mat = finishes.get(obj.material)();
-    if (sampleKey.startsWith('COVER_')) {
+    if (/resin/i.test(partMeta?.material)) {
       mat.transmission = clear ? 1 : 0;
       if (!clear) {
         Object.assign(mat, { transparent: true, opacity: 0.25, depthWrite: false });
@@ -67,7 +67,7 @@ function cloneSampleForThumbnail(item, sampleObjects, partsById, finishes, clear
     m.scale.copy(obj.scale);
     m.castShadow = m.receiveShadow = true;
     root.add(m);
-    if (sampleKey.startsWith('COVER_')) {
+    if (/resin/i.test(partMeta?.material)) {
       const ink = new THREE.LineBasicMaterial({ color: PALETTE.ink, transparent: true, opacity: 0.4, depthWrite: false });
       root.add(createEdgesOverlay(geo, ink));
       buildEdges(ink);

@@ -26,23 +26,11 @@ export const OWNED = {
   keycapWide: 0xddd7cb, // provisional: the three wider keycaps
 };
 
-// Finish and colour of each part as it is in the hand. All black nylon is the same neutral dark grey; the small steps in
-// lightness only keep the parts apart where they overlap.
-const BLACK_NYLON = {
-  PLATE_L_SPLIT_V1: 0x2e2f30,
-  PLATE_R_SPLIT_V1: 0x333435,
-  PLATE_SPINE_V1: 0x474849,
-  CTRL_BRACKET_SPLIT_V1: 0x3d3e40,
-  REAR_REST_1_V5: 0x3d3e40,
-};
+// Finish and colour as in the hand. Printed parts, the case and the hardware follow the material, colour and layer in the
+// data, so new or renamed bodies need nothing here; this table is for the parts made of several materials.
 const PART_FINISH = {
-  housing: ['paint', OWNED.case],
   keycaps: ['keycap'], // coloured by width in sceneBuilder.js
-  inserts: ['brass', 0xd9a648],
-  'm3-upper': ['blackOxide', 0x43464b],
   usb: ['steel', 0x9aa1a8],
-  'magnets-plate': ['nickel', 0xe3e4e4],
-  'magnets-cover': ['nickel', 0xe3e4e4],
   'switch-lower': ['milky', 0xe4ddc8],
   'switch-upper': ['milky', 0xf1ecde],
   'switch-stem': ['stem', 0xf0b91f],
@@ -60,19 +48,32 @@ const CONTROLLER_FINISH = {
   '#a5abaf': ['steel', 0xc3c7ca],
 };
 const DIODE_FINISH = { '#e06d2b': ['glass', 0xd8561c], '#1e1e1e': ['band', 0x141414], '#b89f78': ['lead', 0xd2cdc4] };
-const HARDWARE = new Set(['inserts', 'm3-upper', 'case-screws', 'm2-bracket', 'm2-plate', 'm2-5', 'm2-nuts-bracket', 'm2-nut-seam', 'm2-nuts-spine', 'magnets-plate', 'magnets-cover']);
 
-function finishOf(partId, baseHex, isCover) {
+/** Black nylon is one neutral dark grey; the lightness in the data only keeps parts apart where they overlap. */
+function nylonColor(baseHex) {
+  const { l } = new THREE.Color(baseHex).getHSL({}, THREE.SRGBColorSpace);
+  return new THREE.Color().setHSL(0, 0, 0.66 * l, THREE.SRGBColorSpace).getHex();
+}
+
+function hardwareFinish(baseHex, layer) {
+  if (layer === 'magnets') return ['nickel', 0xe3e4e4];
+  const { h, s, l } = new THREE.Color(baseHex).getHSL({}, THREE.SRGBColorSpace);
+  if (l < 0.25) return ['blackOxide', 0x43464b];
+  return s > 0.4 && h < 0.17 ? ['brass', 0xd9a648] : ['steel', 0xb4babf];
+}
+
+function finishOf(partId, baseHex, isCover, layer, part) {
   if (isCover) return ['resin', 0xf2f8fa];
   if (partId === 'controller') return CONTROLLER_FINISH[baseHex] || ['chip'];
   if (partId === 'diodes') return DIODE_FINISH[baseHex] || ['band'];
   if (PART_FINISH[partId]) return PART_FINISH[partId];
-  if (HARDWARE.has(partId)) return ['steel', 0xb4babf];
-  return ['pa12', BLACK_NYLON[partId] ?? 0x2a2c2e];
+  if (part?.fastener) return hardwareFinish(baseHex, layer);
+  if (/alumin/i.test(part?.material)) return ['paint', OWNED.case];
+  return ['pa12', nylonColor(baseHex)];
 }
 
-export function createPartMaterials(partId, groupCode, baseHex, isCover = false, layer = '') {
-  const [finish, hex] = finishOf(partId, baseHex, isCover);
+export function createPartMaterials(partId, groupCode, baseHex, isCover = false, layer = '', part = null) {
+  const [finish, hex] = finishOf(partId, baseHex, isCover, layer, part);
   const color = new THREE.Color(hex ?? baseHex ?? '#87959f');
   const procedural = partId === 'diodes' || partId === 'matrix-wires';
   const surface = createFinish(finish, color, !procedural);
@@ -91,7 +92,7 @@ export function createPartMaterials(partId, groupCode, baseHex, isCover = false,
     xrayColor: new THREE.Color(PALETTE.xrayTint),
     remake: () => createFinish(finish, color, !procedural),
     isCover,
-    isFastener: HARDWARE.has(partId),
+    isFastener: Boolean(part?.fastener),
     groupCode,
     partId,
     layer,

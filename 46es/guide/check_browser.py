@@ -13,7 +13,9 @@ Verifies:
      A step opens at the same place by address, reload, back/forward, link and button, with the 3D view on screen.
   6. 6 viewports in both modes without horizontal overflow; every step at phone width.
   7. The movement of a step ends at the same place as with reduced motion.
-  8. Without WebGL and without JavaScript, and in print, all steps can be read with their stills and figures.
+  8. The three quality levels of the 3D view: chosen by itself or by ?quality=, a picture without shader errors in each,
+     no drawing while nothing moves, and the stills when WebGL is lost while the page is open.
+  9. Without WebGL and without JavaScript, and in print, all steps can be read with their stills and figures.
 """
 import argparse
 import json
@@ -46,6 +48,12 @@ CARD_OVERFLOW = """() => { const c = document.querySelector('.card.on'); const r
 LABELS = """() => { const s = document.getElementById('stage-frame').getBoundingClientRect();
   return Array.from(document.querySelectorAll('#motion-overlay [data-work-label] rect')).map(e => { const b = e.getBoundingClientRect();
     return { name: e.parentNode.textContent, x0: b.left - s.left, x1: b.right - s.left, y0: b.top - s.top, y1: b.bottom - s.top, w: s.width, h: s.height }; }); }"""
+
+COLOURS = """async (hex) => { const bytes = Uint8Array.from(hex.match(/../g), h => parseInt(h, 16));
+  const image = await createImageBitmap(new Blob([bytes])); const c = new OffscreenCanvas(image.width, image.height).getContext('2d');
+  c.drawImage(image, 0, 0); return new Set(new Uint32Array(c.getImageData(0, 0, image.width, image.height).data.buffer)).size; }"""
+LOSE_CONTEXT = """() => { const canvas = document.querySelector('#stage-frame canvas');
+  canvas.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext(); }"""
 
 
 class QuietHandler(SimpleHTTPRequestHandler):
@@ -411,6 +419,35 @@ def check_movement(browser, base_url, errors):
     page.close()
 
 
+def check_quality(browser, base_url, errors):
+    """Software rendering gets the low level; each level draws a picture, then stops; a lost context shows the stills."""
+    found = {}
+    for query in ('', 'high', 'medium', 'low'):
+        page = browser.new_page(viewport={'width': 390, 'height': 480}, reduced_motion='reduce')
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        page.on('console', lambda m: errors.append(m.text[:300]) if m.type == 'error' and 'THREE' in m.text else None)
+        page.goto(base_url + (f'?quality={query}&debug=1' if query else '') + '#step-cover')
+        page.wait_for_function(READY, timeout=120000)
+        page.wait_for_function('window.__motionControl.getState().idle', timeout=60000)
+        page.wait_for_timeout(300)
+        before = page.evaluate('window.__motionControl.getState()')
+        assert before['quality'] == (query or 'low') and before['qualityFixed'] == bool(query), (query, before)
+        page.wait_for_timeout(500)
+        assert page.evaluate('window.__motionControl.getState().frames') == before['frames'], f'{query}: drawing while still'
+        colours = page.evaluate(COLOURS, page.locator('#stage-frame').screenshot(type='png').hex())
+        assert colours > 200, f'{query or "auto"}: the picture is blank ({colours} colours)'
+        found[query or 'auto'] = colours
+        if not query:
+            for level in ('medium', 'low'):
+                page.evaluate('(level) => window.__motionControl.setQuality(level)', level)
+                assert page.evaluate('document.documentElement.dataset.quality') == level
+            page.evaluate(LOSE_CONTEXT)
+            page.wait_for_function("document.documentElement.dataset.motionFallback === '1'", timeout=30000)
+            assert page.locator('#card-cover .todo li').first.is_visible()
+        page.close()
+    return found
+
+
 def check_reading(browser, base_url, data):
     """No WebGL, no JavaScript, print: every step with its instructions, its still and its figures."""
     page = browser.new_page(viewport={'width': 1280, 'height': 800})
@@ -463,6 +500,7 @@ def run(base_url, shot_prefix, executable=None):
         viewport_results = check_viewports(page, shot_prefix, data)
         places = check_places(browser, base_url, errors)
         check_movement(browser, base_url, errors)
+        quality = check_quality(browser, base_url, errors)
         stills = check_reading(browser, base_url, data)
         browser.close()
 
@@ -483,6 +521,7 @@ def run(base_url, shot_prefix, executable=None):
         'viewports': viewport_results,
         'step_scroll_y': places,
         'stills': stills,
+        'quality_colours': quality,
         'page_errors': errors,
         'fallback': 'passed',
     }

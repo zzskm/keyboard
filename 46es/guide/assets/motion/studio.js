@@ -385,13 +385,13 @@ export function createStudio(renderer, scene, { floorSize, levelName }) {
     renderer.autoClear = alpha >= 1;
     draw(finishMat, out);
     renderer.autoClear = auto;
-    frames++;
   }
 
   let last = null;
   let drawnAt = 0;
   function drawView(camera, options, frame) {
     drawnAt = performance.now();
+    frames++;
     const mark = { ...options, frame, lineWidth: 2.1 * renderer.getPixelRatio() * (size.w < 560 ? 0.8 : 1) };
     if (frame === 0 || !targets.sum) {
       compose(scene, camera, targets, targets.sum, mark);

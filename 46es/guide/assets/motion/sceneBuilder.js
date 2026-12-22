@@ -4,6 +4,7 @@ import { createPartMaterials, createEdgesOverlay, OWNED, PALETTE } from './mater
 import { bakeSurface, mergeMeshes, splitTriangles } from './surface.js';
 
 const WIRE_R = 0.24;
+const SMALL_MM = 60; // printed parts up to this long show through what covers them
 export const PICK_LAYER = 5; // single switches, keycaps and diodes: found by the pointer, drawn as merged meshes
 
 function pickOnly(mesh) {
@@ -313,7 +314,7 @@ export async function buildAssemblyScene(data, onProgress) {
     const group = groups.get(part.group);
     if (!group) continue;
     partLayerById.set(part.id, part.layer);
-    const isCover = part.id.startsWith('COVER_');
+    const isCover = /resin/i.test(part.material);
 
     if (part.id === 'switches') {
       const container = new THREE.Group();
@@ -470,7 +471,7 @@ export async function buildAssemblyScene(data, onProgress) {
       const splitGeos = splitGeometryByFastenerInstances(baked, fInsts);
       baked.dispose();
 
-      const rec = createPartMaterials(part.id, part.group, piece.color || part.color, false, part.layer);
+      const rec = createPartMaterials(part.id, part.group, piece.color || part.color, false, part.layer, part);
       materialRecords.push(rec);
 
       for (let k = 0; k < fInsts.length; k++) {
@@ -524,7 +525,7 @@ export async function buildAssemblyScene(data, onProgress) {
         housingGeos.push(baked);
       }
       const hex = piece.color || part.color;
-      const rec = createPartMaterials(part.id, part.group, hex, isCover, part.layer);
+      const rec = createPartMaterials(part.id, part.group, hex, isCover, part.layer, part);
       materialRecords.push(rec);
 
       const m = new THREE.Mesh(baked, rec.surface);
@@ -828,14 +829,19 @@ export async function buildAssemblyScene(data, onProgress) {
   // Which meshes a material belongs to: the studio outlines and shades by part
   const recordOf = new Map(materialRecords.map((rec) => [rec.surface, rec]));
   let meshId = 0;
+  const clearGroups = new Set(materialRecords.filter((rec) => rec.isCover).map((rec) => rec.groupCode));
   assemblyRoot.traverse((obj) => {
     const rec = obj.isMesh && recordOf.get(obj.material);
     if (!rec || obj.userData.pickOnly) return;
     (rec.meshes ||= []).push(obj);
     obj.userData.markId = obj.geometry.attributes.aMark ? 100 : (meshId++ % 90) + 1; // aMark adds the key number
     obj.receiveShadow = true;
-    // Where a part in hand is covered by others, small ones still show through; a magnet is also seen through its cover
-    obj.userData.through = rec.partId === 'magnets-cover' ? 1 : rec.isFastener || /SPINE|REAR_REST/.test(rec.partId) ? 0.5 : 0;
+    // Where a part in hand is covered by others, hardware and small prints still show through; a magnet in a clear part fully
+    const part = partMetaById.get(rec.partId);
+    const bodies = Object.values(part?.body_meta || {});
+    const longest = Math.max(...(bodies.length ? bodies : [part]).map((b) => (b?.bbox ? Math.max(...b.bbox[1].map((v, i) => v - b.bbox[0][i])) : 0)));
+    const small = rec.finish === 'pa12' && longest < SMALL_MM;
+    obj.userData.through = rec.finish === 'nickel' && clearGroups.has(rec.groupCode) ? 1 : rec.isFastener || small ? 0.5 : 0;
   });
 
   return {

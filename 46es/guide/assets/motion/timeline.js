@@ -5,6 +5,8 @@ const lerp = (a, b, u) => a + (b - a) * u;
 export const easeInOutCubic = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
 export const easeInOutQuint = (u) => (u < 0.5 ? 16 * u * u * u * u * u : 1 - Math.pow(-2 * u + 2, 5) / 2);
 export const easeOutCubic = (u) => 1 - Math.pow(1 - u, 3);
+/** Height left (1 to 0) of a part being put down: it comes in, slows just above its seat, then is pressed home. */
+export const seatDown = (u) => (u < 0.74 ? 1 - 0.93 * easeInOutCubic(u / 0.74) : 0.07 * (1 - Math.pow((u - 0.74) / 0.26, 3)));
 
 const PHASES = [
   { start: 0, end: 11.0, index: 1, code: '조립 순서' },
@@ -388,7 +390,7 @@ export function evaluateManualStep(stepNum, elapsedMs, metrics, manualExplodeWei
   runFastenerStages(fasteners, metrics, spreadStages(list, bodyEnd), k);
   if (k >= 0.99 && list.length) fasteners.activeTag = fastenerTag(metrics, list[list.length - 1]);
 
-  const drop = (1 - easeOutCubic(bodyK)) * 22.0;
+  const drop = seatDown(bodyK) * 22.0;
   const pulse = Math.sin(bodyK * Math.PI);
   const groupExplodeZ = metrics.groups.map((g, i) => {
     const baseExp = i < stepNum ? g.explodeZ * manualExplodeWeight : 0;
@@ -445,7 +447,7 @@ export function evaluateWorkStep(step, elapsedMs, metrics, camera, explodeWeight
   const staged = step.stages;
   const travel = new Set(step.travel);
   const bodyEnd = staged.length ? (travel.size ? 0.45 : 0.05) : 1;
-  const drop = (1 - easeOutCubic(clamp01(k / bodyEnd))) * (step.from_below ? -26 : 26);
+  const drop = seatDown(clamp01(k / bodyEnd)) * (step.from_below ? -26 : 26);
   const fasteners = makeFastenerState(metrics, 1);
   runFastenerStages(fasteners, metrics, spreadStages(staged, bodyEnd), k, 0);
 
